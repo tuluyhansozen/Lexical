@@ -6,6 +6,7 @@ import LexicalCore
 class ArticlesViewModel: ObservableObject {
     @Published var articles: [GeneratedArticle] = []
     @Published var isGenerating: Bool = false
+    @Published var lastGenerationErrorMessage: String?
 
     private let articleStore = ArticleStore()
     private let generator: ArticleGenerator
@@ -35,6 +36,7 @@ class ArticlesViewModel: ObservableObject {
     ) async -> GeneratedArticle? {
         guard !isGenerating else { return nil }
         isGenerating = true
+        lastGenerationErrorMessage = nil
 
         do {
             let article = try await generator.generateArticle(
@@ -51,6 +53,7 @@ class ArticlesViewModel: ObservableObject {
             return article
         } catch {
             print("Failed to generate article: \(error)")
+            lastGenerationErrorMessage = "We couldn't generate a new article right now. Please try again in a moment."
             isGenerating = false
             return nil
         }

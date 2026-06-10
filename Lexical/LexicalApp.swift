@@ -6,24 +6,32 @@ import UIKit
 import UserNotifications
 #endif
 
+/// Single source of truth for UserDefaults keys also bound via @AppStorage in views.
+enum AppSettingsKeys {
+    static let notificationsEnabled = "notificationsEnabled"
+}
+
+extension UserDefaults {
+    var lexicalNotificationsEnabled: Bool {
+        object(forKey: AppSettingsKeys.notificationsEnabled) as? Bool ?? true
+    }
+}
+
 #if canImport(UIKit)
 class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         _ = BanditScheduler.shared
-        let notificationsEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") as? Bool ?? true
-        BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: notificationsEnabled)
+        BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: UserDefaults.standard.lexicalNotificationsEnabled)
         return true
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        let notificationsEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") as? Bool ?? true
-        BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: notificationsEnabled)
+        BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: UserDefaults.standard.lexicalNotificationsEnabled)
     }
 
     func applicationDidEnterBackground(_ application: UIApplication) {
-        let notificationsEnabled = UserDefaults.standard.object(forKey: "notificationsEnabled") as? Bool ?? true
-        BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: notificationsEnabled)
+        BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: UserDefaults.standard.lexicalNotificationsEnabled)
     }
     
     // Suppress app-owned reminder/ready notifications while foregrounded.

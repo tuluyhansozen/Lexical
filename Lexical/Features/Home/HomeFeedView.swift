@@ -316,7 +316,12 @@ struct HomeFeedView: View {
             articleStylePreference: articleStylePreference.rawValue
         )
 
-        guard let generatedArticle else { return }
+        guard let generatedArticle else {
+            if let message = viewModel.lastGenerationErrorMessage {
+                generationUnavailableMessage = message
+            }
+            return
+        }
 
         BanditScheduler.shared.scheduleArticleReadyNotificationIfNeeded(
             articleId: generatedArticle.id.uuidString,

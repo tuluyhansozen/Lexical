@@ -369,6 +369,47 @@ final class SessionManagerFallbackPracticeTests: XCTestCase {
         XCTAssertEqual(events.last?.reviewState, ReviewEvent.reviewState(for: 4))
     }
 
+    func testRemoveCurrentCardFromDeckRemovesImmediatelyAndIgnoresWord() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let userId = UserProfile.resolveActiveProfile(modelContext: context).userId
+        let now = Date()
+
+        seedLexeme("keepword", modelContext: context)
+        seedLexeme("dropword", modelContext: context)
+        for lemma in ["keepword", "dropword"] {
+            seedState(
+                userId: userId,
+                lemma: lemma,
+                status: .learning,
+                nextReviewDate: now.addingTimeInterval(-60),
+                stability: 2.0,
+                reviewCount: 1,
+                modelContext: context
+            )
+        }
+        try context.save()
+
+        let manager = SessionManager(modelContext: context)
+        manager.startSession(mode: .dueOnly)
+        XCTAssertEqual(manager.queue.count, 2)
+
+        let removedLemma = try XCTUnwrap(manager.currentCard?.lemma)
+        manager.removeCurrentCardFromDeck()
+
+        // Removal must apply synchronously so the next card is current right away.
+        XCTAssertEqual(manager.queue.count, 1)
+        XCTAssertFalse(manager.isSessionComplete)
+        XCTAssertNotEqual(manager.currentCard?.lemma, removedLemma)
+
+        let removedState = try XCTUnwrap(fetchState(userId: userId, lemma: removedLemma, modelContext: context))
+        XCTAssertEqual(removedState.status, .ignored)
+
+        manager.removeCurrentCardFromDeck()
+        XCTAssertTrue(manager.queue.isEmpty)
+        XCTAssertTrue(manager.isSessionComplete)
+    }
+
     private func makeInMemoryContainer() throws -> ModelContainer {
         let schema = Schema(LexicalSchemaV6.models)
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)

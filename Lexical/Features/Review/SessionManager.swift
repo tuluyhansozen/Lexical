@@ -154,14 +154,12 @@ class SessionManager: ObservableObject {
             print("SessionManager: failed to remove '\(normalizedLemma)' from deck: \(error)")
         }
 
-        Task { @MainActor in
-            if currentIndex < queue.count {
-                queue.remove(at: currentIndex)
-            }
-            sessionStreaks.removeValue(forKey: normalizedLemma)
-            currentIndex = 0
-            isSessionComplete = queue.isEmpty
+        if currentIndex < queue.count {
+            queue.remove(at: currentIndex)
         }
+        sessionStreaks.removeValue(forKey: normalizedLemma)
+        currentIndex = 0
+        isSessionComplete = queue.isEmpty
     }
 
     func submitGrade(_ grade: Int) {

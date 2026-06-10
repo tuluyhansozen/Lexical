@@ -346,8 +346,7 @@ struct StatsView: View {
     }
 
     private var curveXAxisValues: [Double] {
-        guard !curvePoints.isEmpty else { return [0] }
-        let maxDay = curvePoints.last!.0
+        guard let maxDay = curvePoints.last?.0 else { return [0] }
         return [0, maxDay * 0.33, maxDay * 0.66, maxDay]
     }
 
