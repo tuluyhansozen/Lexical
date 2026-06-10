@@ -106,18 +106,8 @@ struct ArticleCardView: View {
         for word in article.targetWords {
             let sanitized = sanitizedToken(word)
             let status = wordStatuses[sanitized] ?? .new
-            let color: Color
-            switch status {
-            case .known:
-                color = Color.stateKnown.opacity(0.36)
-            case .learning:
-                color = Color.stateLearning.opacity(0.30)
-            case .new:
-                color = Color.stateNew.opacity(0.24)
-            case .ignored:
-                continue // No highlight for ignored words
-            }
-            highlight(word: sanitized, color: color, in: &value)
+            guard status != .ignored else { continue } // No highlight for ignored words
+            highlight(word: sanitized, in: &value)
         }
 
         return value
@@ -167,7 +157,7 @@ struct ArticleCardView: View {
         return "\(fastMinutes)-\(slowMinutes) min read"
     }
 
-    private func highlight(word: String, color: Color, in text: inout AttributedString) {
+    private func highlight(word: String, in text: inout AttributedString) {
         guard !word.isEmpty else { return }
         guard let range = text.range(of: word, options: .caseInsensitive) else { return }
         text[range].foregroundColor = Color.vocabHighlight

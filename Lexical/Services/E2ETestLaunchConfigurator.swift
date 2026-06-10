@@ -259,7 +259,6 @@ enum E2ETestLaunchConfigurator {
             let category = categories[articleIndex % categories.count]
             let words = articleFocusBank[(burstDayOffset + articleIndex) % articleFocusBank.count]
             let body = makeScenarioLongFormBody(
-                title: title,
                 category: category,
                 focusWords: words
             )
@@ -334,7 +333,6 @@ enum E2ETestLaunchConfigurator {
             articleId: UUID().uuidString,
             title: "The Future of Urban Farming",
             bodyText: makeScenarioLongFormBody(
-                title: "The Future of Urban Farming",
                 category: "Technology",
                 focusWords: focusWords
             ),
@@ -348,7 +346,6 @@ enum E2ETestLaunchConfigurator {
     }
 
     private static func makeScenarioLongFormBody(
-        title: String,
         category: String,
         focusWords: [String]
     ) -> String {

@@ -19,45 +19,6 @@ public struct MicroDoseEntry: Equatable, TimelineEntry {
     }
 }
 
-public struct WordOfDayWidgetView: View {
-    public init() {}
-    
-    // Small Widget Layout
-    public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Image(systemName: "sun.max.fill")
-                    .foregroundStyle(Color.orange)
-                    .font(.caption2)
-                Text("Word of the Day")
-                    .font(.caption2)
-                    .fontWeight(.bold)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(.bottom, 8)
-            
-            Text("Serendipity")
-                .font(.system(size: 22, weight: .bold, design: .serif))
-                .foregroundStyle(Color.uiAccentPrimary)
-                .minimumScaleFactor(0.8)
-                .padding(.bottom, 4)
-            
-            Text("noun")
-                .font(.caption2)
-                .italic()
-                .foregroundStyle(.secondary)
-                .padding(.bottom, 4)
-            
-            Text("Finding something good without looking for it.")
-                .font(.caption)
-                .foregroundStyle(Color.uiTextPrimary)
-                .lineLimit(3)
-        }
-        .padding()
-        .background(Color.uiSurface)
-    }
-}
-
 public struct MicroDoseWidgetView: View {
     public var entry: MicroDoseEntry
     

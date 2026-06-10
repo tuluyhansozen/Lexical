@@ -146,15 +146,11 @@ final class WordInfoSheetUXTests: XCTestCase {
 
         let card = ReviewCard(
             lemma: lemma,
-            originalWord: lemma,
             contextSentence: "",
             definition: nil,
             stability: 0.2,
             difficulty: 0.3,
-            retrievability: 0.2,
-            nextReviewDate: nil,
             lastReviewDate: nil,
-            reviewCount: 0,
             createdAt: Date(),
             status: .new
         )
@@ -241,15 +237,11 @@ final class WordInfoSheetUXTests: XCTestCase {
 
         let card = ReviewCard(
             lemma: "present",
-            originalWord: "present",
             contextSentence: "Present content sentence.",
             definition: "Already defined.",
             stability: 0.2,
             difficulty: 0.3,
-            retrievability: 0.2,
-            nextReviewDate: nil,
             lastReviewDate: nil,
-            reviewCount: 0,
             createdAt: Date(),
             status: .new
         )
@@ -277,15 +269,11 @@ final class WordInfoSheetUXTests: XCTestCase {
         let lemma = "contextonly"
         let card = ReviewCard(
             lemma: lemma,
-            originalWord: lemma,
             contextSentence: "Context-only sentence.",
             definition: nil,
             stability: 0.2,
             difficulty: 0.3,
-            retrievability: 0.2,
-            nextReviewDate: nil,
             lastReviewDate: nil,
-            reviewCount: 0,
             createdAt: Date(),
             status: .new
         )
@@ -338,15 +326,11 @@ final class WordInfoSheetUXTests: XCTestCase {
     private func makeCard(lemma: String) -> ReviewCard {
         ReviewCard(
             lemma: lemma,
-            originalWord: lemma,
             contextSentence: "",
             definition: nil,
             stability: 0.2,
             difficulty: 0.3,
-            retrievability: 0.2,
-            nextReviewDate: nil,
             lastReviewDate: nil,
-            reviewCount: 0,
             createdAt: Date(),
             status: .new
         )

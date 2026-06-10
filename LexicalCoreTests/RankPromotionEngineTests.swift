@@ -1,5 +1,4 @@
 import Foundation
-import LexicalCore
 import SwiftData
 import XCTest
 

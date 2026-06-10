@@ -457,14 +457,6 @@ final class BanditSchedulerTests: XCTestCase {
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
-    private func seedActiveUser(rank: Int, userId: String) throws {
-        let context = Persistence.sharedModelContainer.mainContext
-        let profile = UserProfile(userId: userId, lexicalRank: rank)
-        context.insert(profile)
-        try context.save()
-        setActiveUser(userId)
-    }
-
     private func makeNotificationResponse(
         actionIdentifier: String,
         userInfo: [AnyHashable: Any]

@@ -54,14 +54,7 @@ public actor ArticleStore {
     public init(unsavedTTL: TimeInterval = defaultUnsavedTTL) {
         self.unsavedTTL = max(60, unsavedTTL)
     }
-    
-    @discardableResult
-    public func cleanupExpiredUnsavedContent(now: Date = Date()) throws -> Int {
-        let context = ModelContext(Persistence.sharedModelContainer)
-        return try cleanupExpiredUnsaved(in: context, now: now)
-    }
-    
-    public func save(_ article: GeneratedArticle) throws {
+        public func save(_ article: GeneratedArticle) throws {
         let context = ModelContext(Persistence.sharedModelContainer)
         let record = try upsertRecord(for: article, modelContext: context)
         record.touch()
@@ -83,15 +76,7 @@ public actor ArticleStore {
             return []
         }
     }
-    
-    public func delete(_ id: UUID) {
-        let context = ModelContext(Persistence.sharedModelContainer)
-        guard let row = try? record(for: id.uuidString, in: context) else { return }
-        context.delete(row)
-        try? context.save()
-    }
-
-    public func setSaved(_ id: UUID, isSaved: Bool = true) {
+        public func setSaved(_ id: UUID, isSaved: Bool = true) {
         let context = ModelContext(Persistence.sharedModelContainer)
         guard let row = try? record(for: id.uuidString, in: context) else { return }
         row.isSaved = isSaved

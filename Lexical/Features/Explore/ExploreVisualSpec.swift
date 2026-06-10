@@ -40,8 +40,6 @@ struct ExploreVisualSpec {
     let rootShadowRadius: CGFloat = 24
     var rootShadowColor: Color { Color.vocabHighlight.opacity(0.3) }
 
-    var nodeStrokeColor: Color { .uiSeparator }
-
     let designCanvasSize = CGSize(width: 392.99, height: 624.02)
 
     let rootLabel = "spec"

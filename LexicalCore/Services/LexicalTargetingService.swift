@@ -40,19 +40,6 @@ public struct LexicalTargetingService {
     public func proximalRange(for profile: UserProfile) -> ClosedRange<Int> {
         calibrationEngine.proximalRange(for: profile.lexicalRank)
     }
-
-    public func articleTargets(
-        modelContext: ModelContext,
-        maxCount: Int = 6
-    ) -> [String] {
-        let plan = articleWordPlan(
-            modelContext: modelContext,
-            reinforcementCount: max(1, maxCount - 1),
-            stretchCount: 1
-        )
-        return Array(plan.allWords.prefix(maxCount))
-    }
-
     public func articleWordPlan(
         modelContext: ModelContext,
         reinforcementCount: Int,
@@ -75,11 +62,6 @@ public struct LexicalTargetingService {
             stretchWords: stretchLemmas
         )
     }
-
-    public func notificationCandidate(modelContext: ModelContext) -> LexicalTargetCandidate? {
-        rankedCandidates(modelContext: modelContext, limit: 1).first
-    }
-
     public func newWordSuggestionCandidates(
         modelContext: ModelContext,
         limit: Int,

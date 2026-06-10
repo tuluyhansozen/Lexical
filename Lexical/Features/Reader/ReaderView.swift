@@ -185,8 +185,8 @@ struct ReaderView: View {
             if !focusSet.isEmpty, !focusSet.contains(token.lemma) {
                 return nil
             }
-            guard let state = states[token.lemma] else { return nil }
-            return TokenHighlight(range: token.range, state: state)
+            guard states[token.lemma] != nil else { return nil }
+            return TokenHighlight(range: token.range)
         }
         
         isLoading = false
@@ -309,15 +309,11 @@ struct ReaderView: View {
 
         return ReviewCard(
             lemma: normalizedLemma,
-            originalWord: originalWord,
             contextSentence: sentence,
             definition: fetchDefinition(for: normalizedLemma, userId: activeProfile.userId),
             stability: state?.stability ?? 0.0,
             difficulty: state?.difficulty ?? 0.3,
-            retrievability: state?.retrievability ?? 1.0,
-            nextReviewDate: state?.nextReviewDate,
             lastReviewDate: state?.lastReviewDate,
-            reviewCount: state?.reviewCount ?? 0,
             createdAt: state?.createdAt ?? Date(),
             status: state?.status ?? .learning
         )

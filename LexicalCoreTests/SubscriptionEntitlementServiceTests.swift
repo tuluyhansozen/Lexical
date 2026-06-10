@@ -301,7 +301,6 @@ final class SubscriptionEntitlementServiceTests: XCTestCase {
 
 @MainActor
 private final class FakeSubscriptionStoreKitClient: SubscriptionStoreKitClient {
-    var availableProducts: [SubscriptionProductDescriptor] = []
     var purchaseOutcome: SubscriptionStoreKitPurchaseOutcome = .userCancelled
     var currentEntitlementRecords: [SubscriptionEntitlementRecord] = []
     var renewalStatusSnapshots: [SubscriptionRenewalStatusSnapshot] = []
@@ -309,10 +308,6 @@ private final class FakeSubscriptionStoreKitClient: SubscriptionStoreKitClient {
     var finishedTransactionIDs: [UInt64] = []
     var updatesStream: AsyncStream<SubscriptionEntitlementRecord> = AsyncStream { continuation in
         continuation.finish()
-    }
-
-    func loadProducts(for productIDs: Set<String>) async throws -> [SubscriptionProductDescriptor] {
-        availableProducts.filter { productIDs.contains($0.id) }
     }
 
     func purchase(productID: String) async throws -> SubscriptionStoreKitPurchaseOutcome {

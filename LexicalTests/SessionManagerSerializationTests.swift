@@ -58,15 +58,11 @@ final class SessionManagerSerializationTests: XCTestCase {
     private func makeCard(lemma: String) -> ReviewCard {
         ReviewCard(
             lemma: lemma,
-            originalWord: lemma,
             contextSentence: "Example sentence for \(lemma).",
             definition: "Definition for \(lemma)",
             stability: 10,
             difficulty: 5,
-            retrievability: 0.6,
-            nextReviewDate: Date().addingTimeInterval(-60),
             lastReviewDate: Date().addingTimeInterval(-86_400),
-            reviewCount: 1,
             createdAt: Date().addingTimeInterval(-86_400 * 3),
             status: .learning
         )

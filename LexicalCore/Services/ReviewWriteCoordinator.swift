@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-public enum ReviewWriteCoordinatorError: LocalizedError {
+enum ReviewWriteCoordinatorError: LocalizedError {
     case invalidGrade(Int)
     case emptyLemma
 
@@ -254,42 +254,6 @@ public struct ReviewWriteCoordinator {
         )
         modelContext.insert(event)
         try modelContext.save()
-    }
-
-    @MainActor
-    public static func submitSessionAttempt(
-        grade: Int,
-        lemma: String,
-        durationMs: Int = 0,
-        scheduledDays: Double,
-        modelContext: ModelContext
-    ) throws {
-        try submitSessionAttempt(
-            grade: grade,
-            lemma: lemma,
-            durationMs: durationMs,
-            scheduledDays: scheduledDays,
-            modelContext: modelContext,
-            coordinator: .init()
-        )
-    }
-
-    @MainActor
-    public static func submitSessionAttempt(
-        grade: Int,
-        lemma: String,
-        durationMs: Int = 0,
-        scheduledDays: Double,
-        modelContext: ModelContext,
-        coordinator: ReviewWriteCoordinator
-    ) throws {
-        try coordinator.recordSessionAttempt(
-            grade: grade,
-            lemma: lemma,
-            durationMs: durationMs,
-            scheduledDays: scheduledDays,
-            modelContext: modelContext
-        )
     }
 
     private func normalizeLemma(_ lemma: String) -> String {

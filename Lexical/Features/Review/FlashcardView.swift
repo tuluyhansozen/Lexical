@@ -190,15 +190,11 @@ struct CardFace<Content: View>: View {
         var body: some View {
             let mockCard = ReviewCard(
                 lemma: "serendipity",
-                originalWord: "serendipity",
                 contextSentence: "The discovery of the new star was a moment of serendipity.",
                 definition: "The occurrence and development of events by chance in a happy or beneficial way.",
                 stability: 1.0,
                 difficulty: 1.0,
-                retrievability: 1.0,
-                nextReviewDate: Date(),
                 lastReviewDate: Date(),
-                reviewCount: 1,
                 createdAt: Date(),
                 status: .learning
             )

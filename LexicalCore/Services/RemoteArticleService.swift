@@ -1,6 +1,6 @@
 import Foundation
 
-public enum RemoteArticleServiceError: Error, LocalizedError {
+enum RemoteArticleServiceError: Error, LocalizedError {
     case missingEndpoint
     case invalidResponse
     case httpError(statusCode: Int, payload: String)

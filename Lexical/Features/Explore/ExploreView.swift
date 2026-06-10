@@ -476,15 +476,11 @@ struct ExploreView: View {
 
         return ReviewCard(
             lemma: normalizedLemma,
-            originalWord: node.label,
             contextSentence: lexeme?.sampleSentence ?? "Use '\(normalizedLemma)' in a sentence.",
             definition: lexeme?.basicMeaning,
             stability: state?.stability ?? 0.2,
             difficulty: state?.difficulty ?? 0.3,
-            retrievability: state?.retrievability ?? 0.25,
-            nextReviewDate: state?.nextReviewDate,
             lastReviewDate: state?.lastReviewDate,
-            reviewCount: state?.reviewCount ?? 0,
             createdAt: state?.createdAt ?? Date(),
             status: state?.status ?? .new
         )

@@ -143,14 +143,6 @@ public final class UserProfile {
 
         stateUpdatedAt = Date()
     }
-
-    public func upsertInterest(_ topic: String, weight: Double) {
-        let normalized = topic.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !normalized.isEmpty else { return }
-        interestVector[normalized] = max(0.0, min(1.0, weight))
-        stateUpdatedAt = Date()
-    }
-
     /// Resolves the active profile and creates a local fallback profile if none exists yet.
     @MainActor
     @discardableResult

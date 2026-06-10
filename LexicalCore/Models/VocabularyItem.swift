@@ -72,29 +72,4 @@ public final class VocabularyItem {
         self.reviewLogs = []
     }
     
-    /// Learning state based on FSRS parameters
-    public var learningState: LearningState {
-        if stability > 90.0 {
-            return .mastered
-        } else if reviewCount > 0 {
-            return .learning
-        } else {
-            return .new
-        }
-    }
-    
-    /// Whether the item is due for review
-    public var isDue: Bool {
-        guard let nextReview = nextReviewDate else {
-            return reviewCount == 0 // New cards are always "due"
-        }
-        return Date() >= nextReview
-    }
-}
-
-/// Learning state for UI display
-public enum LearningState: String, Codable {
-    case new       // Never reviewed
-    case learning  // In active learning
-    case mastered  // High stability, well-known
 }

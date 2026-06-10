@@ -53,17 +53,15 @@ struct LexicalApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     #endif
     @StateObject private var banditScheduler = BanditScheduler.shared
-    @StateObject private var motionService = MotionService()
 
     init() {
         E2ETestLaunchConfigurator.configureIfNeeded()
     }
-    
+
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(banditScheduler)
-                .environmentObject(motionService)
         }
         .modelContainer(Persistence.sharedModelContainer)
     }

@@ -85,13 +85,4 @@ public final class LemmaResolver {
         }
     }
 
-    /// Clear the cache (call when vocabulary updates).
-    public func invalidateCache() {
-        stateCache.removeAll()
-    }
-
-    /// Invalidate a specific lemma (e.g., after capture).
-    public func invalidate(lemma: String) {
-        stateCache.removeValue(forKey: lemma.lowercased())
-    }
 }

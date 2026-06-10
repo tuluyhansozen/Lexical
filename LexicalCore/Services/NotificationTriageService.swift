@@ -30,17 +30,6 @@ public struct NotificationTriageService {
         let rank = numericValue(userInfo["rank"])
         return NotificationTriagePayload(lemma: lemma, definition: definition, rank: rank)
     }
-
-    public func rewardMultiplier(
-        candidateRank: Int?,
-        lexicalRank: Int,
-        tolerance: Int = 400,
-        alignedMultiplier: Double = 1.5
-    ) -> Double {
-        guard let candidateRank else { return 1.0 }
-        return abs(candidateRank - lexicalRank) <= tolerance ? alignedMultiplier : 1.0
-    }
-
     public func stagePromptRoute(_ payload: NotificationTriagePayload) {
         guard let lemma = payload.normalizedLemma else { return }
 

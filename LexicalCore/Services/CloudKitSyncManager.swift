@@ -50,7 +50,7 @@ public struct CloudKitEnvironmentReport: Sendable {
     }
 }
 
-public enum CloudKitSyncError: Error, LocalizedError {
+enum CloudKitSyncError: Error, LocalizedError {
     case payloadEncodingFailed
     case payloadDecodingFailed
     case invalidRecord

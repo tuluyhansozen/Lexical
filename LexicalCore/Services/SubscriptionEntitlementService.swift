@@ -5,25 +5,6 @@ import SwiftData
 import StoreKit
 #endif
 
-public struct SubscriptionProductDescriptor: Sendable, Equatable, Identifiable {
-    public let id: String
-    public let displayName: String
-    public let displayPrice: String
-    public let subscriptionGroupID: String?
-
-    public init(
-        id: String,
-        displayName: String,
-        displayPrice: String,
-        subscriptionGroupID: String?
-    ) {
-        self.id = id
-        self.displayName = displayName
-        self.displayPrice = displayPrice
-        self.subscriptionGroupID = subscriptionGroupID
-    }
-}
-
 public struct SubscriptionEntitlementRecord: Sendable, Equatable {
     public let transactionID: UInt64
     public let productID: String
@@ -151,7 +132,6 @@ public enum SubscriptionEntitlementServiceError: LocalizedError, Equatable {
 
 @MainActor
 public protocol SubscriptionStoreKitClient: AnyObject {
-    func loadProducts(for productIDs: Set<String>) async throws -> [SubscriptionProductDescriptor]
     func purchase(productID: String) async throws -> SubscriptionStoreKitPurchaseOutcome
     func currentEntitlements(for productIDs: Set<String>) async -> [SubscriptionEntitlementRecord]
     func transactionUpdates(for productIDs: Set<String>) -> AsyncStream<SubscriptionEntitlementRecord>
@@ -217,13 +197,6 @@ public final class SubscriptionEntitlementService {
         )
         startObservingTransactionUpdatesIfNeeded(modelContainer: modelContainer)
         return refresh.snapshot
-    }
-
-    public func loadProducts() async throws -> [SubscriptionProductDescriptor] {
-        guard !configuredProductIDs.isEmpty else {
-            throw SubscriptionEntitlementServiceError.missingProductConfiguration
-        }
-        return try await storeKitClient.loadProducts(for: configuredProductIDs)
     }
 
     public func purchase(
@@ -545,29 +518,11 @@ public final class SubscriptionEntitlementService {
 
 #if canImport(StoreKit)
 @MainActor
-public final class LiveSubscriptionStoreKitClient: SubscriptionStoreKitClient {
+final class LiveSubscriptionStoreKitClient: SubscriptionStoreKitClient {
     private var cachedProducts: [String: Product] = [:]
     private var pendingTransactions: [UInt64: Transaction] = [:]
 
     public init() {}
-
-    public func loadProducts(for productIDs: Set<String>) async throws -> [SubscriptionProductDescriptor] {
-        let products = try await Product.products(for: Array(productIDs))
-        for product in products {
-            cachedProducts[product.id] = product
-        }
-
-        return products
-            .sorted(by: { $0.displayName < $1.displayName })
-            .map { product in
-                SubscriptionProductDescriptor(
-                    id: product.id,
-                    displayName: product.displayName,
-                    displayPrice: product.displayPrice,
-                    subscriptionGroupID: product.subscription?.subscriptionGroupID
-                )
-            }
-    }
 
     public func purchase(productID: String) async throws -> SubscriptionStoreKitPurchaseOutcome {
         let product = try await resolveProduct(for: productID)
@@ -770,12 +725,8 @@ public final class LiveSubscriptionStoreKitClient: SubscriptionStoreKitClient {
 }
 #else
 @MainActor
-public final class LiveSubscriptionStoreKitClient: SubscriptionStoreKitClient {
+final class LiveSubscriptionStoreKitClient: SubscriptionStoreKitClient {
     public init() {}
-
-    public func loadProducts(for productIDs: Set<String>) async throws -> [SubscriptionProductDescriptor] {
-        throw SubscriptionEntitlementServiceError.storeKitUnavailable
-    }
 
     public func purchase(productID: String) async throws -> SubscriptionStoreKitPurchaseOutcome {
         throw SubscriptionEntitlementServiceError.storeKitUnavailable

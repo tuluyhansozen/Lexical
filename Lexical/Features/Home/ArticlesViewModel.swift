@@ -3,35 +3,28 @@ import SwiftData
 import LexicalCore
 
 @MainActor
-public class ArticlesViewModel: ObservableObject {
-    @Published public var articles: [GeneratedArticle] = []
-    @Published public var isGenerating: Bool = false
-    
+class ArticlesViewModel: ObservableObject {
+    @Published var articles: [GeneratedArticle] = []
+    @Published var isGenerating: Bool = false
+
     private let articleStore = ArticleStore()
     private let generator: ArticleGenerator
-    
-    public init() {
+
+    init() {
         let provider = ArticleLLMProviderFactory.makeDefaultProvider()
         self.generator = ArticleGenerator(store: articleStore, llmProvider: provider)
         loadArticles()
     }
 
-    /// Preview-only init with pre-loaded articles (bypasses ArticleStore)
-    public init(previewArticles: [GeneratedArticle]) {
-        let provider = ArticleLLMProviderFactory.makeDefaultProvider()
-        self.generator = ArticleGenerator(store: articleStore, llmProvider: provider)
-        self.articles = previewArticles
-    }
-    
-    public func loadArticles() {
+    func loadArticles() {
         Task {
             let loaded = await articleStore.loadAll()
             self.articles = loaded
         }
     }
-    
+
     @discardableResult
-    public func generateNewArticle(
+    func generateNewArticle(
         profile: InterestProfile,
         targetWords: [String],
         reinforcementWords: [String] = [],

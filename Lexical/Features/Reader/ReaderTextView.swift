@@ -7,7 +7,6 @@ import LexicalCore
 /// Represents a highlight to apply at a specific text range
 struct TokenHighlight: Sendable {
     let range: Range<String.Index>
-    let state: VocabularyState
 }
 
 #if canImport(UIKit)

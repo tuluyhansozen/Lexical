@@ -63,15 +63,6 @@ public struct RankPromotionEngine {
         self.cooldownHours = cooldownHours
         self.implicitExposureWeight = min(1.0, max(0.0, implicitExposureWeight))
     }
-
-    public func currentSignal(
-        modelContext: ModelContext,
-        userId: String? = nil,
-        now: Date = Date()
-    ) throws -> RankPromotionDecision? {
-        try decisionSnapshot(modelContext: modelContext, userId: userId, now: now)?.decision
-    }
-
     public func evaluateAndApply(
         modelContext: ModelContext,
         userId: String? = nil,

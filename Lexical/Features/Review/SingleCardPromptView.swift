@@ -296,15 +296,11 @@ struct SingleCardPromptView: View {
 
         card = ReviewCard(
             lemma: normalizedLemma,
-            originalWord: normalizedLemma,
             contextSentence: lexeme?.sampleSentence ?? "Use '\(normalizedLemma)' in a sentence.",
             definition: presetDefinition ?? lexeme?.basicMeaning,
             stability: state.stability,
             difficulty: state.difficulty,
-            retrievability: state.retrievability,
-            nextReviewDate: state.nextReviewDate,
             lastReviewDate: state.lastReviewDate,
-            reviewCount: state.reviewCount,
             createdAt: state.createdAt,
             status: state.status
         )
@@ -376,15 +372,11 @@ struct SingleCardPromptView: View {
 
         return ReviewCard(
             lemma: normalizedLemma,
-            originalWord: normalizedLemma,
             contextSentence: lexeme?.sampleSentence ?? "Use '\(normalizedLemma)' in a sentence.",
             definition: lexeme?.basicMeaning,
             stability: state.stability,
             difficulty: state.difficulty,
-            retrievability: state.retrievability,
-            nextReviewDate: state.nextReviewDate,
             lastReviewDate: state.lastReviewDate,
-            reviewCount: state.reviewCount,
             createdAt: state.createdAt,
             status: state.status
         )

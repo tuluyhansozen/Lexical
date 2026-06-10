@@ -184,12 +184,12 @@ public final class MockLLMProvider: ArticleLLMProvider {
 }
 
 /// Retries transient provider failures with exponential backoff.
-public final class RetryingLLMProvider: ArticleLLMProvider {
+final class RetryingLLMProvider: ArticleLLMProvider {
     private let base: ArticleLLMProvider
     private let maxAttempts: Int
     private let initialDelayMs: UInt64
 
-    public init(
+    init(
         base: ArticleLLMProvider,
         maxAttempts: Int = 3,
         initialDelayMs: UInt64 = 600
@@ -199,7 +199,7 @@ public final class RetryingLLMProvider: ArticleLLMProvider {
         self.initialDelayMs = max(100, initialDelayMs)
     }
 
-    public func generateContent(prompt: String) async throws -> String {
+    func generateContent(prompt: String) async throws -> String {
         var attempt = 0
         var delay = initialDelayMs
         var lastError: Error?
@@ -235,16 +235,16 @@ public final class RetryingLLMProvider: ArticleLLMProvider {
 }
 
 /// Uses a fallback provider when the primary provider fails.
-public final class FallbackLLMProvider: ArticleLLMProvider {
+final class FallbackLLMProvider: ArticleLLMProvider {
     private let primary: ArticleLLMProvider
     private let fallback: ArticleLLMProvider
 
-    public init(primary: ArticleLLMProvider, fallback: ArticleLLMProvider) {
+    init(primary: ArticleLLMProvider, fallback: ArticleLLMProvider) {
         self.primary = primary
         self.fallback = fallback
     }
 
-    public func generateContent(prompt: String) async throws -> String {
+    func generateContent(prompt: String) async throws -> String {
         do {
             return try await primary.generateContent(prompt: prompt)
         } catch {
