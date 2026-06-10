@@ -6,7 +6,7 @@ final class ExploreFigmaSpecTests: XCTestCase {
         let spec = ExploreVisualSpec()
 
         XCTAssertEqual(spec.titleFontSize, 32, accuracy: 0.001)
-        XCTAssertEqual(spec.subtitleFontSize, 16, accuracy: 0.001)
+        XCTAssertEqual(spec.subtitleFontSize, 14, accuracy: 0.001)
         XCTAssertEqual(spec.rootPrimaryFontSize, 16, accuracy: 0.001)
         XCTAssertEqual(spec.rootSecondaryFontSize, 10, accuracy: 0.001)
         XCTAssertEqual(spec.leafFontSize, 9, accuracy: 0.001)
@@ -17,12 +17,9 @@ final class ExploreFigmaSpecTests: XCTestCase {
 
         XCTAssertEqual(spec.titleText, "Explore")
         XCTAssertEqual(spec.subtitleText, "Daily word families for you")
-        XCTAssertEqual(spec.lightBackgroundHex, "F5F5F7")
-        XCTAssertEqual(spec.connectorLineWidth, 0.9, accuracy: 0.0001)
-        XCTAssertEqual(spec.connectorHexLight, "D1D5DC")
-        XCTAssertEqual(spec.leafFillHexLight, "50605A")
-        XCTAssertEqual(spec.rootFillHexLight, "7B0002")
-        XCTAssertEqual(spec.rootFillOpacity, 0.60, accuracy: 0.0001)
+        XCTAssertEqual(spec.connectorLineWidth, 1.35, accuracy: 0.0001)
+        XCTAssertEqual(spec.connectorOpacity, 0.84, accuracy: 0.0001)
+        XCTAssertEqual(spec.rootFillOpacity, 1.0, accuracy: 0.0001)
         XCTAssertEqual(spec.designCanvasSize.width, 392.99, accuracy: 0.001)
         XCTAssertEqual(spec.designCanvasSize.height, 624.02, accuracy: 0.001)
     }
@@ -33,7 +30,7 @@ final class ExploreFigmaSpecTests: XCTestCase {
         XCTAssertEqual(spec.rootLabel, "spec")
         XCTAssertEqual(spec.rootMeaning, "A morphological root tied to seeing, looking, and observation.")
         assertPoint(spec.rootPosition, equals: CGPoint(x: 0.5181, y: 0.4666))
-        XCTAssertEqual(spec.rootDiameter, 98.409, accuracy: 0.001)
+        XCTAssertEqual(spec.rootDiameter, 104, accuracy: 0.001)
     }
 
     func testLeafSlotsMatchFigmaReference() {

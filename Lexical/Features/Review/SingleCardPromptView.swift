@@ -17,6 +17,7 @@ struct SingleCardPromptView: View {
     @State private var completionText: String?
     @State private var infoData: WordDetailData?
     @State private var infoCard: ReviewCard?
+    @State private var promptInput: String = ""
 
     private let spec = RecallFigmaSpec()
 
@@ -71,6 +72,12 @@ struct SingleCardPromptView: View {
                         )
                         .padding(.horizontal, spec.horizontalPadding * scale)
 
+                        if !revealAnswer {
+                            promptInputRow(scale: scale)
+                                .padding(.horizontal, spec.horizontalPadding * scale)
+                                .padding(.top, 12 * scale)
+                        }
+
                         Spacer(minLength: 16 * scale)
 
                         answerActions(card: card, scale: scale)
@@ -116,9 +123,6 @@ struct SingleCardPromptView: View {
             }
 
             RecallPrimaryActionButton(
-                spec: spec,
-                colorScheme: colorScheme,
-                scale: scale,
                 title: "Done"
             ) {
                 dismiss()
@@ -214,6 +218,33 @@ struct SingleCardPromptView: View {
             .padding(.horizontal, 8 * scale)
         }
         .padding(.horizontal, spec.horizontalPadding * scale)
+    }
+
+    private func promptInputRow(scale: CGFloat) -> some View {
+        VStack(spacing: 10 * scale) {
+            TextField("Type your answer", text: $promptInput)
+#if os(iOS)
+                .textInputAutocapitalization(.never)
+#endif
+                .autocorrectionDisabled(true)
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .background(Color.uiSurfaceElevated)
+                .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.controlRadius, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: LayoutTokens.controlRadius, style: .continuous)
+                        .stroke(Color.uiSeparator, lineWidth: 1)
+                )
+                .accessibilityIdentifier("prompt.input")
+
+            Button("Check") {
+                withAnimation(.easeInOut(duration: spec.revealDuration)) {
+                    revealAnswer = true
+                }
+            }
+            .buttonStyle(.appPrimaryFilled)
+            .accessibilityIdentifier("prompt.checkButton")
+        }
     }
 
     @MainActor

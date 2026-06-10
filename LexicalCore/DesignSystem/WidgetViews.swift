@@ -38,7 +38,7 @@ public struct WordOfDayWidgetView: View {
             
             Text("Serendipity")
                 .font(.system(size: 22, weight: .bold, design: .serif))
-                .foregroundStyle(Color.sonPrimary)
+                .foregroundStyle(Color.uiAccentPrimary)
                 .minimumScaleFactor(0.8)
                 .padding(.bottom, 4)
             
@@ -50,11 +50,11 @@ public struct WordOfDayWidgetView: View {
             
             Text("Finding something good without looking for it.")
                 .font(.caption)
-                .foregroundStyle(Color.adaptiveText)
+                .foregroundStyle(Color.uiTextPrimary)
                 .lineLimit(3)
         }
         .padding()
-        .background(Color.adaptiveSurface)
+        .background(Color.uiSurface)
     }
 }
 
@@ -80,7 +80,7 @@ public struct MicroDoseWidgetView: View {
                 Text("\(entry.learnedCount)/\(entry.totalGoal)")
                     .font(.title)
                     .fontWeight(.bold)
-                    .foregroundStyle(Color.sonPrimary)
+                    .foregroundStyle(Color.uiAccentPrimary)
                 
                 Text("Words Learned")
                     .font(.caption)
@@ -88,7 +88,7 @@ public struct MicroDoseWidgetView: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.sonPrimary.opacity(0.1))
+            .background(Color.uiAccentPrimary.opacity(0.1))
             
             // Right: Next Word
             VStack(alignment: .leading, spacing: 4) {
@@ -112,7 +112,7 @@ public struct MicroDoseWidgetView: View {
                 Text(entry.word)
                     .font(.headline)
                     .fontWeight(.bold)
-                    .foregroundStyle(Color.adaptiveText)
+                    .foregroundStyle(Color.uiTextPrimary)
                 
                 Text(entry.definition)
                     .font(.caption)
@@ -121,7 +121,7 @@ public struct MicroDoseWidgetView: View {
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.adaptiveSurface)
+            .background(Color.uiSurface)
         }
     }
 }

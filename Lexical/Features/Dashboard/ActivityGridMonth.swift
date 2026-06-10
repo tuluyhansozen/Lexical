@@ -27,13 +27,17 @@ struct ActivityGridMonth: View {
                     .frame(maxWidth: .infinity, minHeight: 46, maxHeight: 54)
                     .aspectRatio(1, contentMode: .fit)
                     .background {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .fill(color(for: level))
                     }
                     .overlay {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .stroke(Color.uiSeparator.opacity(0.85), lineWidth: 0.8)
+                    }
+                    .overlay {
                         if differentiateWithoutColor, level > 0 {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(Color.sonMidnight.opacity(0.65), lineWidth: 0.6)
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .stroke(Color.uiTextPrimary.opacity(0.65), lineWidth: 0.6)
                         }
                     }
                     .accessibilityElement(children: .combine)
@@ -60,12 +64,12 @@ struct ActivityGridMonth: View {
     
     private func color(for level: Int) -> Color {
         switch level {
-        case 0: return Color.gray.opacity(0.10)
-        case 1: return Color.sonPrimary.opacity(0.25)
-        case 2: return Color.sonPrimary.opacity(0.45)
-        case 3: return Color.sonPrimary.opacity(0.70)
-        case 4: return Color.sonPrimary
-        default: return Color.gray.opacity(0.10)
+        case 0: return Color.uiSurfaceElevated
+        case 1: return Color.uiAccentPrimary.opacity(0.15)
+        case 2: return Color.uiAccentPrimary.opacity(0.32)
+        case 3: return Color.uiAccentPrimary.opacity(0.58)
+        case 4: return Color.uiAccentPrimary
+        default: return Color.uiSurfaceElevated
         }
     }
     
@@ -73,9 +77,9 @@ struct ActivityGridMonth: View {
         if level >= 3 {
             return isTitle ? Color.white.opacity(0.92) : Color.white.opacity(0.8)
         } else if level >= 1 {
-            return isTitle ? Color.adaptiveText.opacity(0.9) : Color.adaptiveText.opacity(0.7)
+            return isTitle ? Color.uiTextPrimary.opacity(0.9) : Color.uiTextPrimary.opacity(0.7)
         } else {
-            return isTitle ? Color.adaptiveTextSecondary : Color.adaptiveTextSecondary.opacity(0.7)
+            return isTitle ? Color.uiTextSecondary : Color.uiTextSecondary.opacity(0.7)
         }
     }
     

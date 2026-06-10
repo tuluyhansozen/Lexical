@@ -3,15 +3,14 @@ import LexicalCore
 
 struct CustomTabBar: View {
     @Binding var selectedTab: Int
-    @Environment(\.colorScheme) private var colorScheme
 
     private let spec = TabBarFigmaSpec()
     private let tabs: [TabIconItem] = [
-        .init(id: 0, symbolName: "house", label: "Learn", testID: "tab.learn"),
-        .init(id: 1, symbolName: "safari", label: "Explore", testID: "tab.explore"),
-        .init(id: 2, symbolName: "menucard", label: "Practice", testID: "tab.review"),
-        .init(id: 3, symbolName: "chart.bar", label: "Stats", testID: "tab.stats"),
-        .init(id: 4, symbolName: "person", label: "Profile", testID: "tab.profile")
+        .init(id: 0, symbolName: "house", selectedSymbolName: "house.fill", label: "Learn", testID: "tab.learn"),
+        .init(id: 1, symbolName: "safari", selectedSymbolName: "safari.fill", label: "Explore", testID: "tab.explore"),
+        .init(id: 2, symbolName: "menucard", selectedSymbolName: "menucard.fill", label: "Practice", testID: "tab.review"),
+        .init(id: 3, symbolName: "chart.bar", selectedSymbolName: "chart.bar.fill", label: "Stats", testID: "tab.stats"),
+        .init(id: 4, symbolName: "person", selectedSymbolName: "person.fill", label: "Profile", testID: "tab.profile")
     ]
 
     var body: some View {
@@ -25,8 +24,8 @@ struct CustomTabBar: View {
                     tabIcon(tab)
                         .foregroundStyle(
                             selectedTab == tab.id
-                            ? spec.selectedIconColor(for: colorScheme)
-                            : spec.unselectedIconColor(for: colorScheme)
+                            ? spec.selectedIconColor
+                            : spec.unselectedIconColor.opacity(spec.unselectedOpacity)
                         )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .contentShape(Rectangle())
@@ -40,58 +39,51 @@ struct CustomTabBar: View {
         }
         .frame(height: spec.contentHeight)
         .frame(maxWidth: .infinity)
-        .background(spec.backgroundColor(for: colorScheme))
+        .background(spec.backgroundColor)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: spec.topCornerRadius, topTrailingRadius: spec.topCornerRadius))
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(spec.topBorderColor(for: colorScheme))
-                .frame(height: 1)
+                .fill(spec.topBorderColor)
+                .frame(height: spec.borderLineWidth)
         }
     }
 
     @ViewBuilder
     private func tabIcon(_ tab: TabIconItem) -> some View {
-        Image(systemName: tab.symbolName)
-            .font(.system(size: spec.iconSize, weight: .regular))
-            .frame(width: spec.minimumHitTarget, height: spec.minimumHitTarget, alignment: .center)
+        VStack(spacing: 2) {
+            Image(systemName: selectedTab == tab.id ? tab.selectedSymbolName : tab.symbolName)
+                .font(.system(size: spec.iconSize, weight: .medium))
+                .frame(width: spec.minimumHitTarget, height: 24, alignment: .center)
+
+            Text(tab.label)
+                .font(.system(size: 10, weight: selectedTab == tab.id ? .semibold : .regular))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(width: spec.minimumHitTarget, height: spec.minimumHitTarget, alignment: .center)
     }
 }
 
 struct TabBarFigmaSpec {
-    let contentHeight: CGFloat = 49
+    let contentHeight: CGFloat = 83
     let minimumHitTarget: CGFloat = 44
-    let topCornerRadius: CGFloat = 15
-    let iconSize: CGFloat = 22
-    let selectionDuration: Double = 0.16
+    let topCornerRadius: CGFloat = 16
+    let iconSize: CGFloat = 24
+    let selectionDuration: Double = MotionTokens.quick
+    let borderLineWidth: CGFloat = 0.5
+    let selectedOpacity: Double = 1
+    let unselectedOpacity: Double = 0.74
 
-    let lightBackgroundHex = "FFFFFF"
-    let darkBackgroundHex = "FFFFFF"
-    let lightTopBorderHex = "D1D5DC"
-    let darkTopBorderHex = "D1D5DC"
-    let selectedIconHex = "3E4958"
-    let unselectedIconHex = "8A96A8"
-
-    func backgroundColor(for colorScheme: ColorScheme) -> Color {
-        Color(hex: colorScheme == .dark ? darkBackgroundHex : lightBackgroundHex)
-    }
-
-    func topBorderColor(for colorScheme: ColorScheme) -> Color {
-        Color(hex: colorScheme == .dark ? darkTopBorderHex : lightTopBorderHex)
-    }
-
-    func selectedIconColor(for colorScheme: ColorScheme) -> Color {
-        Color(hex: selectedIconHex)
-    }
-
-    func unselectedIconColor(for colorScheme: ColorScheme) -> Color {
-        Color(hex: unselectedIconHex)
-    }
-
+    var backgroundColor: Color { .uiSurface }
+    var topBorderColor: Color { .uiSeparatorHard }
+    var selectedIconColor: Color { .uiAccentPrimary }
+    var unselectedIconColor: Color { .uiTextSecondary }
 }
 
 private struct TabIconItem: Identifiable {
     let id: Int
     let symbolName: String
+    let selectedSymbolName: String
     let label: String
     let testID: String
 }

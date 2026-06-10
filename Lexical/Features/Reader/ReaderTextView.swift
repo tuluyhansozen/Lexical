@@ -53,13 +53,14 @@ struct ReaderTextView: UIViewRepresentable {
         // Base attributes
         let paragraphStyle = NSMutableParagraphStyle()
         let baseFont = UIFont.preferredFont(forTextStyle: .body)
-        paragraphStyle.lineSpacing = max(6, round(baseFont.pointSize * 0.28))
+        paragraphStyle.lineSpacing = 10
         paragraphStyle.paragraphSpacing = 16
 
         let baseAttributes: [NSAttributedString.Key: Any] = [
             .font: baseFont,
-            .foregroundColor: UIColor.label,
-            .paragraphStyle: paragraphStyle
+            .foregroundColor: UIColor(Color.readerBodyText),
+            .paragraphStyle: paragraphStyle,
+            .kern: Font.bodyTextTracking
         ]
         
         attributedString.addAttributes(
@@ -67,35 +68,19 @@ struct ReaderTextView: UIViewRepresentable {
             range: NSRange(location: 0, length: text.count)
         )
         
-        // Apply pre-computed token highlights (no substring matching needed!)
+        // Apply pre-computed token highlights as colored text
+        let highlightColor = UIColor(red: 79/255.0, green: 115/255.0, blue: 92/255.0, alpha: 1.0)
+        let highlightFont = UIFont.systemFont(ofSize: baseFont.pointSize, weight: .medium)
         for highlight in tokenHighlights {
             let nsRange = NSRange(highlight.range, in: text)
-            let backgroundColor = colorForState(highlight.state)
-            
             attributedString.addAttributes([
-                .backgroundColor: backgroundColor
+                .foregroundColor: highlightColor,
+                .font: highlightFont
             ], range: nsRange)
         }
         
         return attributedString
     }
-    
-    private func colorForState(_ state: VocabularyState) -> UIColor {
-        switch state {
-        case .new:
-            // Red — Figma rgba(255,134,134,0.64)
-            return UIColor(red: 1.0, green: 134/255, blue: 134/255, alpha: 0.64)
-        case .learning:
-            // Orange — Figma rgba(255,179,98,0.64)
-            return UIColor(red: 1.0, green: 179/255, blue: 98/255, alpha: 0.64)
-        case .known:
-            // Green — Figma rgba(182,255,148,0.76)
-            return UIColor(red: 182/255, green: 1.0, blue: 148/255, alpha: 0.76)
-        case .unknown:
-            return UIColor.systemGray6
-        }
-    }
-
     
     class Coordinator: NSObject {
         var text: String

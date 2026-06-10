@@ -4,7 +4,7 @@ import XCTest
 final class LiquidGlassFigmaTokenTests: XCTestCase {
     func testRootFigmaTokensMatchDesignValues() {
         XCTAssertEqual(LiquidGlassFigmaTokens.rootBackdropBlur, 12, accuracy: 0.001)
-        XCTAssertEqual(LiquidGlassFigmaTokens.rootBaseHex, "7B0002")
+        XCTAssertEqual(LiquidGlassFigmaTokens.rootBaseHex, "144932")
         XCTAssertEqual(LiquidGlassFigmaTokens.rootBurnOpacity, 0.57, accuracy: 0.0001)
         XCTAssertEqual(LiquidGlassFigmaTokens.rootGradientStartLocation, 0.5, accuracy: 0.0001)
         XCTAssertEqual(LiquidGlassFigmaTokens.rootGradientEndOpacity, 0.4, accuracy: 0.0001)

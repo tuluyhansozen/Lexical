@@ -36,7 +36,7 @@ public struct GlassEffectContainer<Content: View>: View {
     public var body: some View {
         ZStack {
             if reduceTransparency {
-                Color.adaptiveSurface
+                Color.uiSurface
                     .opacity(colorScheme == .dark ? 0.96 : 0.90)
             } else {
                 GlassEffectView(material: material)

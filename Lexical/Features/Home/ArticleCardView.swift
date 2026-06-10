@@ -14,9 +14,9 @@ struct ArticleCardView: View {
             // Category + Read Time row
             HStack(alignment: .center) {
                 Text(article.category.uppercased())
-                    .font(.system(size: 12, weight: .regular))
-                    .tracking(0.617)
-                    .foregroundStyle(Color(hex: "4A5565"))
+                    .font(.system(size: 10, weight: .semibold))
+                    .tracking(0.8)
+                    .foregroundStyle(Color.uiTextTertiary)
 
                 Spacer()
 
@@ -24,20 +24,20 @@ struct ArticleCardView: View {
                     Image(systemName: "clock")
                         .font(.system(size: 9, weight: .regular))
                     Text(estimatedReadTimeLabel)
-                        .font(.system(size: 13, weight: .regular))
-                        .tracking(0.617)
+                        .font(.system(size: 12, weight: .regular))
+                        .tracking(0.62)
                 }
-                .foregroundStyle(Color(hex: "4A5565"))
+                .foregroundStyle(Color.uiTextSecondary)
                 .accessibilityLabel("Estimated reading time \(estimatedReadTimeLabel)")
             }
             .padding(.top, 16)
 
             // Title
             Text(article.title)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 20, weight: .medium, design: .serif))
                 .tracking(-0.44)
                 .lineSpacing(28 - 18) // line-height 28 - font-size 18
-                .foregroundStyle(Color(hex: "0A0A0A"))
+                .foregroundStyle(Color.uiTextPrimary)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .padding(.top, 7)
@@ -48,33 +48,31 @@ struct ArticleCardView: View {
                 .font(.system(size: 14, weight: .regular))
                 .tracking(-0.15)
                 .lineSpacing(22.75 - 14) // line-height 22.75
-                .foregroundStyle(Color(hex: "364153"))
+                .foregroundStyle(Color.uiTextSecondary)
                 .padding(.top, 12)
                 .lineLimit(5)
 
             Spacer(minLength: 8)
 
-            // Continue Reading button
-            Button {
-                recordArticleExposure()
-                showReader = true
-            } label: {
-                Text("Continue Reading \u{2192}")
-                    .font(.system(size: 14, weight: .bold))
-                    .tracking(-0.15)
-                    .foregroundStyle(Color(red: 2/255, green: 17/255, blue: 5/255).opacity(0.71))
-            }
-            .buttonStyle(.plain)
-            .padding(.bottom, 16)
+            // Continue Reading link
+            Text("Continue Reading \u{2192}")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Color.uiAccentPrimary.opacity(0.71))
+                .padding(.bottom, 16)
             .accessibilityLabel("Continue reading \(article.title)")
             .accessibilityHint("Opens the full article reader.")
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 15)
         .frame(maxWidth: .infinity, minHeight: 253, alignment: .topLeading)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .shadow(color: Color.black.opacity(0.25), radius: 2, x: 0, y: 4)
+        .appCardSurface()
+        .contentShape(RoundedRectangle(cornerRadius: LayoutTokens.cardRadius, style: .continuous))
+        .onTapGesture {
+            openReader()
+        }
         .accessibilityElement(children: .contain)
+        .accessibilityAction(named: Text("Open article")) {
+            openReader()
+        }
         .task {
             loadWordStatuses()
         }
@@ -86,16 +84,7 @@ struct ArticleCardView: View {
                     content: article.content,
                     focusLemmas: article.targetWords
                 )
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button("Close") {
-                                showReader = false
-                            }
-                            .accessibilityLabel("Close reader")
-                            .accessibilityIdentifier("reader.closeButton")
-                        }
-                    }
+                .navigationBarTitleDisplayMode(.inline)
             }
         }
         #else
@@ -106,15 +95,6 @@ struct ArticleCardView: View {
                     content: article.content,
                     focusLemmas: article.targetWords
                 )
-                    .toolbar {
-                        ToolbarItem {
-                            Button("Close") {
-                                showReader = false
-                            }
-                            .accessibilityLabel("Close reader")
-                            .accessibilityIdentifier("reader.closeButton")
-                        }
-                    }
             }
         }
         #endif
@@ -129,14 +109,11 @@ struct ArticleCardView: View {
             let color: Color
             switch status {
             case .known:
-                // Green — Figma rgba(182,255,148,0.76)
-                color = Color(red: 182/255, green: 1.0, blue: 148/255).opacity(0.76)
+                color = Color.stateKnown.opacity(0.36)
             case .learning:
-                // Orange — Figma rgba(255,179,98,0.64)
-                color = Color(red: 1.0, green: 179/255, blue: 98/255).opacity(0.64)
+                color = Color.stateLearning.opacity(0.30)
             case .new:
-                // Red — Figma rgba(255,134,134,0.64)
-                color = Color(red: 1.0, green: 134/255, blue: 134/255).opacity(0.64)
+                color = Color.stateNew.opacity(0.24)
             case .ignored:
                 continue // No highlight for ignored words
             }
@@ -193,7 +170,8 @@ struct ArticleCardView: View {
     private func highlight(word: String, color: Color, in text: inout AttributedString) {
         guard !word.isEmpty else { return }
         guard let range = text.range(of: word, options: .caseInsensitive) else { return }
-        text[range].backgroundColor = color
+        text[range].foregroundColor = Color.vocabHighlight
+        text[range].font = .ui(.body, weight: .medium)
     }
 
     private func sanitizedToken(_ raw: String) -> String {
@@ -227,6 +205,11 @@ struct ArticleCardView: View {
                 print("ArticleCardView: failed implicit exposure write for '\(lemma)': \(error)")
             }
         }
+    }
+
+    private func openReader() {
+        recordArticleExposure()
+        showReader = true
     }
 }
 
@@ -275,6 +258,6 @@ struct ArticleCardView: View {
         ArticleCardView(article: mockArticle)
             .padding(.horizontal, 16)
     }
-    .background(Color.adaptiveBackground)
+    .background(Color.uiBackground)
     .modelContainer(container)
 }

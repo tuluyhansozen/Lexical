@@ -448,10 +448,10 @@ struct WordDetailSheet: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("Word Info")
-                            .font(.display(.subheadline, weight: .semibold))
-                            .tracking(0.5)
-                            .foregroundStyle(WordInfoSheetSpec.titleColor)
+                        Text("WORD INFO")
+                            .font(.uppercaseLabel)
+                            .tracking(Font.uppercaseLabelTracking)
+                            .foregroundStyle(Color.uiTextTertiary)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.bottom, 2)
                             .accessibilityAddTraits(.isHeader)
@@ -487,7 +487,7 @@ struct WordDetailSheet: View {
             LinearGradient(
                 colors: [
                     WordInfoSheetSpec.background,
-                    Color.white.opacity(colorScheme == .dark ? 0.02 : 0.35),
+                    Color.uiSurface.opacity(colorScheme == .dark ? 0.08 : 0.34),
                     WordInfoSheetSpec.background
                 ],
                 startPoint: .topLeading,
@@ -497,17 +497,17 @@ struct WordDetailSheet: View {
     }
 
     private var wordHeaderCard: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .center, spacing: LayoutTokens.spacing8) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(displayLemma)
-                    .font(.display(.title2, weight: .bold))
+                    .font(.display(.title2, weight: .semibold))
+                    .tracking(-0.46)
                     .foregroundStyle(WordInfoSheetSpec.bodyColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
 
                 Text(normalizedPartOfSpeech)
-                    .font(.display(.footnote, weight: .medium))
-                    .italic()
+                    .font(.ui(.footnote, weight: .regular))
                     .foregroundStyle(WordInfoSheetSpec.partOfSpeechColor)
                     .offset(y: -1)
             }
@@ -517,30 +517,23 @@ struct WordDetailSheet: View {
             Button {
                 pronunciationPlayer.speak(data.lemma)
             } label: {
-                ZStack {
-                    Circle()
-                        .fill(WordInfoSheetSpec.ctaGreen.opacity(0.50))
-
-                    Circle()
-                        .fill(Color.black.opacity(0.38))
-                        .frame(width: 26, height: 26)
-
-                    Circle()
-                        .stroke(Color.white.opacity(0.55), lineWidth: 0.7)
-                        .frame(width: 26, height: 26)
-
-                    Image(systemName: "speaker.wave.2.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color.white.opacity(0.92))
-                }
-                .frame(width: 43, height: 43)
+                Image(systemName: "speaker.wave.2.fill")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color.uiTextSecondary)
+                    .frame(width: 32, height: 32)
+                    .background(Color.uiSurface)
+                    .clipShape(Circle())
+                    .overlay(
+                        Circle()
+                            .stroke(Color.uiSeparator, lineWidth: 1)
+                    )
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Play pronunciation")
             .accessibilityHint("Speaks the word aloud.")
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.horizontal, LayoutTokens.spacing16)
+        .padding(.vertical, LayoutTokens.spacing16)
         .frame(minHeight: 78)
         .modifier(WordInfoCardStyle())
     }
@@ -555,8 +548,8 @@ struct WordDetailSheet: View {
                 .foregroundStyle(WordInfoSheetSpec.bodyColor)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.horizontal, LayoutTokens.spacing16)
+        .padding(.vertical, LayoutTokens.spacing16)
         .frame(minHeight: 75)
         .modifier(WordInfoCardStyle())
     }
@@ -585,8 +578,8 @@ struct WordDetailSheet: View {
                 }
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.horizontal, LayoutTokens.spacing16)
+        .padding(.vertical, LayoutTokens.spacing16)
         .frame(minHeight: 146)
         .modifier(WordInfoCardStyle())
     }
@@ -600,18 +593,22 @@ struct WordDetailSheet: View {
                 sectionHeading("Synonyms")
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(visibleSynonyms, id: \.self) { synonym in
-                    Text("• \(synonym)")
-                        .font(.bodyText)
-                        .foregroundStyle(WordInfoSheetSpec.bodyColor)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(visibleSynonyms, id: \.self) { synonym in
+                        Text(synonym)
+                            .font(.captionText)
+                            .foregroundStyle(Color.uiAccentDeep)
+                            .padding(.horizontal, 12)
+                            .frame(height: 28)
+                            .background(Color.uiAccentPrimary.opacity(0.12))
+                            .clipShape(Capsule())
+                    }
                 }
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
+        .padding(.horizontal, LayoutTokens.spacing16)
+        .padding(.vertical, LayoutTokens.spacing16)
         .frame(minHeight: 86, alignment: .top)
         .modifier(WordInfoCardStyle())
     }
@@ -620,22 +617,10 @@ struct WordDetailSheet: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Image(systemName: "bookmark")
-                    .font(.display(.headline, weight: .semibold))
                 Text("Add to Deck")
-                    .font(.display(.headline, weight: .bold))
             }
-            .foregroundStyle(.white)
-            .frame(maxWidth: 281)
-            .frame(height: 46)
-            .background(addToDeckBackground)
-            .overlay(
-                Capsule()
-                    .stroke(Color.white.opacity(0.34), lineWidth: 1)
-            )
-            .clipShape(Capsule())
-            .shadow(color: WordInfoSheetSpec.ctaGreen.opacity(0.34), radius: 12, x: 0, y: 2)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.appPrimaryFilled)
         .accessibilityLabel("Add to deck")
         .accessibilityHint("Adds this word to your learning queue.")
         .accessibilityIdentifier("wordinfo.addToDeckButton")
@@ -665,63 +650,29 @@ struct WordDetailSheet: View {
         .background(WordInfoSheetSpec.footerBackground.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) {
             Rectangle()
-                .fill(Color.black.opacity(0.06))
+                .fill(Color.uiSeparator)
                 .frame(height: 1)
-        }
-    }
-
-    private var addToDeckBackground: some View {
-        ZStack {
-            Capsule()
-                .fill(WordInfoSheetSpec.ctaGreen)
-
-            Capsule()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            WordInfoSheetSpec.ctaGreen.opacity(0.85),
-                            WordInfoSheetSpec.ctaGreen,
-                            WordInfoSheetSpec.ctaGreen.opacity(0.84)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-
-            Capsule()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(hex: "1E4B14").opacity(0.72),
-                            Color.clear
-                        ],
-                        center: .center,
-                        startRadius: 0,
-                        endRadius: 160
-                    )
-                )
-                .blur(radius: 5)
         }
     }
 
     private func sectionHeading(_ text: String) -> some View {
         Text(text.uppercased())
-            .font(.display(.subheadline, weight: .bold))
-            .tracking(0.6)
-            .foregroundStyle(WordInfoSheetSpec.headingColor.opacity(0.80))
+            .font(.uppercaseLabel)
+            .tracking(Font.uppercaseLabelTracking)
+            .foregroundStyle(Color.uiTextTertiary)
     }
 
     private func highlightedSentence(_ sentence: String) -> AttributedString {
         var value = AttributedString(sentence)
-        value.foregroundColor = WordInfoSheetSpec.bodyColor
-        value.font = .serif(.body, weight: .regular).italic()
+        value.foregroundColor = Color.uiTextSecondary
+        value.font = .ui(.body, weight: .regular)
 
         let target = data.lemma.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !target.isEmpty else { return value }
 
         if let range = value.range(of: target, options: .caseInsensitive) {
-            value[range].foregroundColor = .black
-            value[range].font = .serif(.body, weight: .semibold)
+            value[range].foregroundColor = WordInfoSheetSpec.bodyColor
+            value[range].font = .ui(.body, weight: .semibold)
         }
 
         return value
@@ -778,22 +729,20 @@ enum WordInfoSheetPresentation {
 }
 
 private enum WordInfoSheetSpec {
-    static let horizontalPadding: CGFloat = 24
+    static let horizontalPadding: CGFloat = 16
     static let footerReservedSpace: CGFloat = 108
-    static let cardCornerRadius: CGFloat = 14
+    static let cardCornerRadius: CGFloat = LayoutTokens.sheetRadius
     static let cardBorderWidth: CGFloat = 0.68
 
-    static let background = Color(hex: "F5F5F7")
-    static let footerBackground = Color.white
-    static let handleColor = Color(hex: "D8DEDC")
-    static let titleColor = Color.black
-    static let headingColor = Color.black
-    static let bodyColor = Color(hex: "131615")
-    static let partOfSpeechColor = Color(hex: "4E7366")
-    static let ctaGreen = Color(hex: "233F18")
-    static let cardFill = Color.white.opacity(0.60)
-    static let cardBorder = Color.white.opacity(0.50)
-    static let cardShadow = Color.black.opacity(0.10)
+    static let background = Color.uiSurface
+    static let footerBackground = Color.uiSurfaceElevated
+    static let handleColor = Color.uiSeparatorHard
+    static let headingColor = Color.uiTextPrimary
+    static let bodyColor = Color.uiTextPrimary
+    static let partOfSpeechColor = Color.uiAccentPrimary
+    static let cardFill = Color.uiSurfaceElevated.opacity(0.92)
+    static let cardBorder = Color.nodeContentDark.opacity(0.5)
+    static let cardShadow = Color.black.opacity(LayoutTokens.cardShadow.colorOpacity)
 }
 
 private struct WordInfoCardStyle: ViewModifier {
@@ -810,7 +759,7 @@ private struct WordInfoCardStyle: ViewModifier {
                     if !reduceTransparency {
                         RoundedRectangle(cornerRadius: WordInfoSheetSpec.cardCornerRadius, style: .continuous)
                             .fill(.ultraThinMaterial)
-                            .opacity(0.22)
+                            .opacity(0.16)
                     }
                 }
             )
@@ -819,7 +768,12 @@ private struct WordInfoCardStyle: ViewModifier {
                     .stroke(WordInfoSheetSpec.cardBorder, lineWidth: WordInfoSheetSpec.cardBorderWidth)
             )
             .clipShape(RoundedRectangle(cornerRadius: WordInfoSheetSpec.cardCornerRadius, style: .continuous))
-            .shadow(color: WordInfoSheetSpec.cardShadow, radius: 3, x: 0, y: 1)
+            .shadow(
+                color: WordInfoSheetSpec.cardShadow,
+                radius: LayoutTokens.cardShadow.radius,
+                x: LayoutTokens.cardShadow.x,
+                y: LayoutTokens.cardShadow.y
+            )
     }
 }
 

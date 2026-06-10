@@ -1,35 +1,55 @@
 import SwiftUI
 
 extension Font {
-    // Lexend-like display typography
+    // MARK: - Font Constructors
+
+    /// Display font using serif design (New York on iOS).
     public static func display(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
-    }
-
-    public static func display(_ textStyle: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
-        .system(textStyle, design: .rounded).weight(weight)
-    }
-
-    // Lora/New York-like body typography
-    public static func serif(size: CGFloat, weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight, design: .serif)
     }
 
-    public static func serif(_ textStyle: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
+    /// Display font using serif design with Dynamic Type text style.
+    public static func display(_ textStyle: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
         .system(textStyle, design: .serif).weight(weight)
     }
 
-    // Semantic presets with Dynamic Type
-    public static let screenTitle = display(.largeTitle, weight: .bold)
-    public static let sectionTitle = display(.title3, weight: .bold)
-    public static let cardTitle = display(.title2, weight: .bold)
-    public static let cardSubtitle = display(.footnote, weight: .medium)
-    public static let bodyText = serif(.body, weight: .regular)
-    public static let bodyStrong = serif(.body, weight: .semibold)
-    public static let captionText = display(.caption, weight: .medium)
-    public static let metricValue = display(.title2, weight: .bold)
-    public static let metricLabel = display(.caption2, weight: .semibold)
+    /// Body/UI font using default design (SF Pro on iOS).
+    public static func ui(_ textStyle: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
+        .system(textStyle, design: .default).weight(weight)
+    }
 
-    // Legacy aliases kept for compatibility
-    public static let articleTitle = display(.largeTitle, weight: .bold)
+    // MARK: - Display — New York Serif (literary, intellectual)
+
+    /// Screen titles: "Reading", "Explore", "Profile" — Lora Bold 32 in Figma
+    public static let screenTitle = Font.system(.largeTitle, design: .serif).bold()
+
+    /// Section headers: "Recall Session", "Learning Statistics" — Lora SemiBold 24 in Figma
+    public static let sectionTitle = Font.system(.title2, design: .serif).weight(.semibold)
+
+    /// Card titles: "The Art of Serendipity" — Lora Medium 20 in Figma
+    public static let cardTitle = Font.system(.title3, design: .serif).weight(.medium)
+
+    // MARK: - UI — SF Pro Sans (clean, functional)
+
+    /// Article text, card content — Inter Regular 15 in Figma
+    public static let bodyText = Font.system(.body, design: .default)
+
+    /// Category labels, timestamps — Inter Regular 12 in Figma
+    public static let captionText = Font.system(.caption, design: .default).weight(.medium)
+
+    /// Stat card labels: "ACQUIRED" — Inter Medium 10 in Figma
+    public static let metricLabel = Font.system(.caption2, design: .default).weight(.semibold)
+
+    // MARK: - Fixed-Size Fonts (Figma pixel-exact)
+
+    /// Uppercase labels: CATEGORY, ANSWER, WORD INFO — Inter SemiBold 10pt
+    public static let uppercaseLabel = Font.system(size: 10, weight: .semibold, design: .default)
+
+    // MARK: - Tracking Constants (Figma kerning values)
+
+    public static let screenTitleTracking: CGFloat = 0.4
+    public static let cardTitleTracking: CGFloat = -0.44
+    public static let bodyTextTracking: CGFloat = -0.15
+    public static let uppercaseLabelTracking: CGFloat = 0.8
+    public static let sectionHeaderTracking: CGFloat = 1.0
 }

@@ -13,10 +13,10 @@ public enum GlassNodeRole {
     /// The semantic accent color for this role.
     public var accentColor: Color {
         switch self {
-        case .root:     return .rootNode      // #5E5CE6
-        case .known:    return .statusKnown   // #34C759
-        case .learning: return .statusLearning // #FF9500
-        case .new:      return .statusNew     // #FF2D55
+        case .root:     return .uiAccentPrimary
+        case .known:    return .stateKnown
+        case .learning: return .stateLearning
+        case .new:      return .stateNew
         case .unknown:  return Color(hex: "8E8E93")
         }
     }

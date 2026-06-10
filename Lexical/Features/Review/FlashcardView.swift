@@ -14,9 +14,9 @@ struct FlashcardView: View {
     @ViewBuilder
     private func cardTitle(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11 * scale, weight: .semibold, design: .rounded))
+            .font(.system(size: spec.sectionLabelFontSize * scale, weight: .semibold, design: .rounded))
             .foregroundStyle(Color(white: colorScheme == .dark ? 0.7 : 0.4))
-            .tracking(0.8 * scale)
+            .tracking(0.8)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -27,17 +27,20 @@ struct FlashcardView: View {
             Spacer(minLength: 8 * scale)
             VStack(alignment: .center, spacing: 16 * scale) {
                 Text(displayWord(item.lemma))
-                    .font(.system(size: spec.headerTitleFontSize * scale, weight: .medium, design: .default))
+                    .font(.system(size: spec.answerWordFontSize * scale, weight: .semibold, design: .serif))
+                    .tracking(0.07)
                     .foregroundStyle(spec.titleColor(for: colorScheme))
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
-                
-                Divider()
-                    .overlay(Color.primary.opacity(0.1))
+
+                Rectangle()
+                    .fill(Color.cardDivider)
+                    .frame(height: 0.68)
                 
                 let answerSentence = generateAnswerSentence(sentence: item.contextSentence, targetResult: item.lemma)
                 Text(answerSentence)
                     .font(.system(size: spec.supportingFontSize * scale, weight: .regular))
+                    .tracking(-0.23)
                     .foregroundStyle(spec.titleColor(for: colorScheme))
                     .lineSpacing(4 * scale)
                     .multilineTextAlignment(.center)
@@ -56,6 +59,7 @@ struct FlashcardView: View {
             VStack(alignment: .center, spacing: 12 * scale) {
                 Text(maskedSentence(item.contextSentence, lemma: item.lemma))
                     .font(.system(size: spec.sentenceFontSize * scale, weight: .regular, design: .default))
+                    .tracking(-0.23)
                     .foregroundStyle(spec.titleColor(for: colorScheme))
                     .lineSpacing(4 * scale)
                     .multilineTextAlignment(.center)
@@ -134,22 +138,8 @@ struct FlashcardView: View {
         return str
     }
 
-    private func generateCloze(sentence: String, target: String) -> LocalizedStringKey {
-        let pattern = "(?i)\\b\(NSRegularExpression.escapedPattern(for: target))\\b"
-        guard let regex = try? NSRegularExpression(pattern: pattern) else {
-            return LocalizedStringKey(sentence)
-        }
-        let range = NSRange(sentence.startIndex..., in: sentence)
-        let modified = regex.stringByReplacingMatches(
-            in: sentence,
-            range: range,
-            withTemplate: "[_____]"
-        )
-        return LocalizedStringKey(modified)
-    }
-
     private func flipCard() {
-        withAnimation(.spring(response: 0.6, dampingFraction: 0.7)) {
+        withAnimation(.easeInOut(duration: MotionTokens.emphasis)) {
             isFlipped.toggle()
             if isFlipped { onFlip() }
         }
@@ -226,4 +216,3 @@ struct CardFace<Content: View>: View {
     }
     return PreviewWrapper()
 }
-

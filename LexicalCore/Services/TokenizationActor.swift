@@ -92,41 +92,5 @@ public actor TokenizationActor {
         
         return results
     }
-    
-    /// Extract the full sentence containing a word
-    /// - Parameters:
-    ///   - text: The full text
-    ///   - wordRange: The range of the word
-    /// - Returns: The sentence containing the word
-    public func extractSentence(from text: String, containing wordRange: Range<String.Index>) -> String {
-        let sentenceTokenizer = NLTokenizer(unit: .sentence)
-        sentenceTokenizer.string = text
-        
-        var sentence = ""
-        sentenceTokenizer.enumerateTokens(in: text.startIndex..<text.endIndex) { range, _ in
-            if range.contains(wordRange.lowerBound) {
-                sentence = String(text[range]).trimmingCharacters(in: .whitespacesAndNewlines)
-                return false
-            }
-            return true
-        }
-        
-        return sentence.isEmpty ? String(text[wordRange]) : sentence
-    }
-    
-    /// Generate a cloze sentence by replacing the target word with blanks
-    /// - Parameters:
-    ///   - sentence: The original sentence
-    ///   - word: The word to replace
-    /// - Returns: Cloze sentence with the word replaced by [_____]
-    public func generateCloze(sentence: String, targetWord: String) -> String {
-        // Case-insensitive replacement
-        let pattern = "\\b\(NSRegularExpression.escapedPattern(for: targetWord))\\b"
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else {
-            return sentence
-        }
-        
-        let range = NSRange(sentence.startIndex..., in: sentence)
-        return regex.stringByReplacingMatches(in: sentence, range: range, withTemplate: "[_____]")
-    }
 }
+

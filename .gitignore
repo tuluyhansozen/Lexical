@@ -53,3 +53,5 @@ Lexical/Resources/Seeds/seed_data_refined*.partial.json
 Lexical/Resources/Seeds/sensitive_exclusions*.report.json
 Lexical/Resources/Seeds/seed_data_rerun_input.json
 Lexical/Resources/Seeds/seed_data_updated_rerun_v5.json
+.agent-test-logs/
+periphery_baseline.txt

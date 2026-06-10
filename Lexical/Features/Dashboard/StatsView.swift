@@ -24,14 +24,16 @@ struct StatsView: View {
 
     var body: some View {
         ZStack {
-            Color.adaptiveBackground.ignoresSafeArea()
+            Color.uiBackground.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 // MARK: - Title
                 VStack(spacing: 0) {
                     Text("Learning Statistics")
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
-                        .foregroundStyle(Color.adaptiveText)
+                        .font(.system(size: 24, weight: .semibold, design: .serif))
+                        .tracking(-0.24)
+                        .foregroundStyle(Color.uiTextPrimary)
+                        .frame(maxWidth: .infinity, alignment: .center)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("stats.title")
                 }
@@ -39,10 +41,15 @@ struct StatsView: View {
                 .padding(.bottom, 20)
 
                 ScrollView {
-                    VStack(spacing: 24) {
+                    VStack(spacing: LayoutTokens.spacing24) {
                         // MARK: - Period Segmented Picker
                         periodSegmentedPicker
-                            .padding(.horizontal, 24)
+                            .padding(.horizontal, LayoutTokens.spacing24)
+
+                        if emptyState.showEmptyState {
+                            emptyStateCard
+                                .padding(.horizontal, LayoutTokens.spacing24)
+                        }
 
                         // MARK: - Stat Cards
                         HStack(spacing: 12) {
@@ -59,15 +66,15 @@ struct StatsView: View {
                                 value: "\(currentStreak)"
                             )
                         }
-                        .padding(.horizontal, 24)
+                        .padding(.horizontal, LayoutTokens.spacing24)
 
                         // MARK: - Retention Curve
                         retentionCurveCard
-                            .padding(.horizontal, 24)
+                            .padding(.horizontal, LayoutTokens.spacing24)
 
                         // MARK: - Activity Heatmap
                         activityHeatmapCard
-                            .padding(.horizontal, 24)
+                            .padding(.horizontal, LayoutTokens.spacing24)
 
                         Color.clear.frame(height: 100)
                     }
@@ -111,6 +118,13 @@ struct StatsView: View {
                 let isUnlocked = availablePeriods.contains(period)
                 let isSelected = selectedPeriod == period
 
+                if index > 0 {
+                    Rectangle()
+                        .fill(Color.uiAccentPrimary.opacity(0.12))
+                        .frame(width: 0.68)
+                        .padding(.vertical, 6)
+                }
+
                 Button {
                     if isUnlocked {
                         // Removed animation to match basic switch style request
@@ -125,15 +139,15 @@ struct StatsView: View {
                                 .font(.system(size: 10, weight: .bold))
                         }
                         Text(period.label)
-                            .font(.system(size: 14, weight: isSelected ? .semibold : .regular, design: .default))
+                            .font(.system(size: 14, weight: isSelected ? .semibold : .medium, design: .default))
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(
                         isSelected
-                            ? Color.adaptiveText.opacity(0.12)
+                            ? Color.uiAccentPrimary.opacity(0.12)
                             : Color.clear
                     )
-                    .foregroundStyle(isSelected ? Color.adaptiveText : Color.adaptiveTextSecondary)
+                    .foregroundStyle(isSelected ? Color.uiTextPrimary : Color.uiTextSecondary)
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
                 .accessibilityLabel(period.label)
@@ -143,8 +157,8 @@ struct StatsView: View {
             }
         }
         .padding(4)
-        .frame(height: 48)
-        .background(Color.adaptiveSurfaceElevated) // Match Figma unselected container background
+        .frame(height: 36)
+        .background(Color.uiSurface)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
@@ -154,8 +168,9 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top) {
                 Text("Retention Curve")
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.adaptiveText)
+                    .font(.system(size: 18, weight: .semibold, design: .default))
+                    .tracking(-0.75)
+                    .foregroundStyle(Color.uiTextPrimary)
                 Spacer()
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.up.right")
@@ -170,57 +185,64 @@ struct StatsView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
             }
 
-            Chart {
-                ForEach(curvePoints, id: \.0) { point in
-                    LineMark(
-                        x: .value("Day", point.0),
-                        y: .value("Retention", point.1)
-                    )
-                    .interpolationMethod(.catmullRom)
-                    .foregroundStyle(Color.sonPrimary)
-                    .lineStyle(StrokeStyle(lineWidth: 2.5))
-
-                    AreaMark(
-                        x: .value("Day", point.0),
-                        y: .value("Retention", point.1)
-                    )
-                    .interpolationMethod(.catmullRom)
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Color.sonPrimary.opacity(0.2), Color.sonPrimary.opacity(0.0)],
-                            startPoint: .top,
-                            endPoint: .bottom
+            if emptyState.showEmptyState {
+                Text("Start a practice session to unlock your retention curve.")
+                    .font(.system(size: 13, weight: .regular))
+                    .foregroundStyle(Color.uiTextSecondary)
+                    .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
+            } else {
+                Chart {
+                    ForEach(curvePoints, id: \.0) { point in
+                        LineMark(
+                            x: .value("Day", point.0),
+                            y: .value("Retention", point.1)
                         )
-                    )
+                        .interpolationMethod(.catmullRom)
+                        .foregroundStyle(Color.uiAccentPrimary)
+                        .lineStyle(StrokeStyle(lineWidth: 3))
 
-                    PointMark(
-                        x: .value("Day", point.0),
-                        y: .value("Retention", point.1)
-                    )
-                    .foregroundStyle(Color.sonPrimary)
-                    .symbolSize(30)
+                        AreaMark(
+                            x: .value("Day", point.0),
+                            y: .value("Retention", point.1)
+                        )
+                        .interpolationMethod(.catmullRom)
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [Color.uiAccentPrimary.opacity(0.25), Color.uiAccentPrimary.opacity(0.0)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+
+                        PointMark(
+                            x: .value("Day", point.0),
+                            y: .value("Retention", point.1)
+                        )
+                        .foregroundStyle(Color.uiAccentPrimary)
+                        .symbolSize(34)
+                    }
                 }
-            }
-            .chartYAxis(.hidden)
-            .chartXAxis {
-                AxisMarks(values: curveXAxisValues) { value in
-                    AxisValueLabel {
-                        if let day = value.as(Double.self) {
-                            Text(curveXLabel(for: day))
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(Color.adaptiveTextSecondary)
+                .chartYAxis(.hidden)
+                .chartXAxis {
+                    AxisMarks(values: curveXAxisValues) { value in
+                        AxisValueLabel {
+                            if let day = value.as(Double.self) {
+                                Text(curveXLabel(for: day))
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(Color.uiTextSecondary)
+                            }
                         }
                     }
                 }
+                .frame(height: 160)
+                .accessibilityElement()
+                .accessibilityLabel("Historical retention over period")
+                .accessibilityValue(retentionCurveSummary)
             }
-            .frame(height: 160)
-            .accessibilityElement()
-            .accessibilityLabel("Historical retention over period")
-            .accessibilityValue(retentionCurveSummary)
         }
-        .padding(20)
-        .background(Color.adaptiveSurfaceElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(LayoutTokens.spacing20)
+        .background(Color.uiSurfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.cardRadius, style: .continuous))
     }
 
     // MARK: - Activity Heatmap Card
@@ -230,10 +252,10 @@ struct StatsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Activity Heatmap")
                     .font(.system(size: 18, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.adaptiveText)
+                    .foregroundStyle(Color.uiTextPrimary)
                 Text("Daily review activity")
                     .font(.system(size: 13))
-                    .foregroundStyle(Color.adaptiveTextSecondary)
+                    .foregroundStyle(Color.uiTextSecondary)
             }
 
             Group {
@@ -254,7 +276,7 @@ struct StatsView: View {
             HStack(spacing: 6) {
                 Text("Less")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color.gray)
+                    .foregroundStyle(Color.uiTextSecondary)
                 
                 HStack(spacing: 6) {
                     legendSquares
@@ -262,12 +284,12 @@ struct StatsView: View {
 
                 Text("More")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(Color.gray)
+                    .foregroundStyle(Color.uiTextSecondary)
             }
         }
-        .padding(20)
-        .background(Color.adaptiveSurfaceElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(LayoutTokens.spacing20)
+        .background(Color.uiSurfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.cardRadius, style: .continuous))
     }
 
     // MARK: - Helpers
@@ -315,6 +337,14 @@ struct StatsView: View {
         return "\(totalReviews) review actions recorded in this period."
     }
 
+    private var emptyState: StatsEmptyState.Result {
+        StatsEmptyState.evaluate(
+            acquiredCount: acquiredCount,
+            heatmapTotal: heatmapPoints.reduce(0) { $0 + $1.count },
+            curvePoints: curvePoints
+        )
+    }
+
     private var curveXAxisValues: [Double] {
         guard !curvePoints.isEmpty else { return [0] }
         let maxDay = curvePoints.last!.0
@@ -359,18 +389,64 @@ struct StatsView: View {
             let color = heatmapLegendColor(level: level)
             RoundedRectangle(cornerRadius: 2)
                 .fill(color)
-                .frame(width: 12, height: 12)
+                .frame(width: 10, height: 10)
         }
     }
 
     private func heatmapLegendColor(level: Int) -> Color {
         switch level {
-        case 0: return Color.gray.opacity(0.10)
-        case 1: return Color.sonPrimary.opacity(0.25)
-        case 2: return Color.sonPrimary.opacity(0.45)
-        case 3: return Color.sonPrimary.opacity(0.70)
-        default: return Color.sonPrimary
+        case 0: return Color.uiSurfaceElevated
+        case 1: return Color.uiAccentPrimary.opacity(0.15)
+        case 2: return Color.uiAccentPrimary.opacity(0.32)
+        case 3: return Color.uiAccentPrimary.opacity(0.58)
+        default: return Color.uiAccentPrimary
         }
+    }
+
+    private var emptyStateCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Image(systemName: "chart.bar.xaxis")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color.uiAccentPrimary)
+                Text("No data yet")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Color.uiTextPrimary)
+            }
+
+            Text("Complete your first recall session to start tracking retention and activity.")
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Color.uiTextSecondary)
+
+            Button(emptyState.ctaTitle) {
+                NotificationCenter.default.post(name: .lexicalOpenReviewSession, object: nil)
+            }
+            .buttonStyle(.appPrimaryFilled)
+        }
+        .padding(LayoutTokens.spacing16)
+        .background(Color.uiSurfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.cardRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: LayoutTokens.cardRadius, style: .continuous)
+                .stroke(Color.uiSeparator, lineWidth: 1)
+        )
+    }
+}
+
+struct StatsEmptyState {
+    struct Result {
+        let showEmptyState: Bool
+        let ctaTitle: String
+    }
+
+    static func evaluate(
+        acquiredCount: Int,
+        heatmapTotal: Int,
+        curvePoints: [(Double, Double)]
+    ) -> Result {
+        let hasCurveSignal = curvePoints.contains { $0.1 > 0 }
+        let show = acquiredCount == 0 && heatmapTotal == 0 && !hasCurveSignal
+        return Result(showEmptyState: show, ctaTitle: "Start Practice")
     }
 }
 
@@ -384,23 +460,25 @@ private struct AcquiredStatCard: View {
     var body: some View {
         VStack(spacing: 8) {
             Text("ACQUIRED")
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .foregroundStyle(Color.adaptiveTextSecondary)
-                .tracking(0.5)
+                .font(.system(size: 10, weight: .medium, design: .default))
+                .foregroundStyle(Color.uiTextSecondary)
+                .tracking(0.52)
 
             Text(value)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-                .foregroundStyle(Color.adaptiveText)
+                .font(.system(size: 28, weight: .bold, design: .serif))
+                .tracking(-0.24)
+                .foregroundStyle(Color.uiTextPrimary)
 
             Text("+\(deltaCountStr) \(deltaLabel)")
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Color.sonPrimary)
+                .tracking(0.24)
+                .foregroundStyle(Color.uiAccentPrimary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)
         .padding(.horizontal, 8)
-        .background(Color.adaptiveSurfaceElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.uiSurfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.statCardRadius, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Acquired \(value)")
     }
@@ -413,23 +491,25 @@ private struct RetentionStatCard: View {
     var body: some View {
         VStack(spacing: 8) {
             Text("RETENTION")
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .foregroundStyle(Color.adaptiveTextSecondary)
-                .tracking(0.5)
+                .font(.system(size: 10, weight: .medium, design: .default))
+                .foregroundStyle(Color.uiTextSecondary)
+                .tracking(0.52)
 
             Text(value)
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-                .foregroundStyle(Color.adaptiveText)
+                .font(.system(size: 28, weight: .bold, design: .serif))
+                .tracking(-0.24)
+                .foregroundStyle(Color.uiTextPrimary)
 
             Text(label)
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Color.adaptiveTextSecondary)
+                .tracking(0.24)
+                .foregroundStyle(Color.uiTextSecondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)
         .padding(.horizontal, 8)
-        .background(Color.adaptiveSurfaceElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.uiSurfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.statCardRadius, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Retention \(value)")
     }
@@ -441,27 +521,29 @@ private struct StreakStatCard: View {
     var body: some View {
         VStack(spacing: 8) {
             Text("STREAK")
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .foregroundStyle(Color.adaptiveTextSecondary)
-                .tracking(0.5)
+                .font(.system(size: 10, weight: .medium, design: .default))
+                .foregroundStyle(Color.uiTextSecondary)
+                .tracking(0.52)
 
             HStack(spacing: 4) {
                 Text("🔥")
                     .font(.system(size: 20))
                 Text(value)
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.adaptiveText)
+                    .font(.system(size: 28, weight: .bold, design: .serif))
+                    .tracking(-0.24)
+                    .foregroundStyle(Color.uiTextPrimary)
             }
 
             Text("Keep it up!")
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(Color.adaptiveTextSecondary)
+                .tracking(0.24)
+                .foregroundStyle(Color.uiTextSecondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)
         .padding(.horizontal, 8)
-        .background(Color.adaptiveSurfaceElevated)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(Color.uiSurfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.statCardRadius, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Streak \(value) days")
     }

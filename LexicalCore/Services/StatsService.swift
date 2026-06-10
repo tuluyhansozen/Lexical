@@ -22,13 +22,6 @@ public enum StatsPeriod: Int, CaseIterable {
         }
     }
 
-    public var shortLabel: String {
-        switch self {
-        case .week: return "7d"
-        case .month: return "30d"
-        case .year: return "1y"
-        }
-    }
 }
 
 public struct HeatmapPoint: Identifiable {
@@ -363,10 +356,6 @@ public class StatsService {
 
     private func isDurableAcquisitionSignal(_ event: ReviewEvent) -> Bool {
         ReviewEvent.isExplicitReviewState(event.reviewState) && event.grade >= 3
-    }
-
-    private func fsrsForgettingCurve(daysElapsed: Double, stability: Double) -> Double {
-        pow(1 + 19 * daysElapsed / max(stability, 0.1), -1)
     }
 
     private func streak(from reviewDates: [Date]) -> Int {

@@ -1,22 +1,22 @@
 import XCTest
 @testable import Lexical
+@testable import LexicalCore
 
 final class TabBarFigmaSpecTests: XCTestCase {
     func testBottomNavGeometryUsesSystemLikeSizing() {
         let spec = TabBarFigmaSpec()
 
-        XCTAssertEqual(spec.contentHeight, 49, accuracy: 0.001)
+        XCTAssertEqual(spec.contentHeight, 83, accuracy: 0.001)
         XCTAssertGreaterThanOrEqual(spec.minimumHitTarget, 44)
-        XCTAssertEqual(spec.topCornerRadius, 15, accuracy: 0.001)
-        XCTAssertEqual(spec.iconSize, 22, accuracy: 0.001)
+        XCTAssertEqual(spec.topCornerRadius, 16, accuracy: 0.001)
+        XCTAssertEqual(spec.iconSize, 24, accuracy: 0.001)
+        XCTAssertEqual(spec.selectionDuration, MotionTokens.quick, accuracy: 0.0001)
     }
 
     func testBottomNavStrokePaletteUsesAccessibleContrast() {
         let spec = TabBarFigmaSpec()
 
-        XCTAssertEqual(spec.lightTopBorderHex, "D1D5DC")
-        XCTAssertEqual(spec.darkTopBorderHex, "D1D5DC")
-        XCTAssertEqual(spec.lightBackgroundHex, "FFFFFF")
-        XCTAssertEqual(spec.darkBackgroundHex, "FFFFFF")
+        XCTAssertEqual(spec.borderLineWidth, 0.5, accuracy: 0.001)
+        XCTAssertGreaterThan(spec.selectedOpacity, spec.unselectedOpacity)
     }
 }

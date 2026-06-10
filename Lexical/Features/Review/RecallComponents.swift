@@ -10,9 +10,10 @@ struct RecallHeaderView: View {
     let subtitle: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4 * scale) {
+        VStack(alignment: .center, spacing: 4 * scale) {
             Text(title)
                 .font(.system(size: spec.headerTitleFontSize * scale, weight: .semibold))
+                .tracking(0.47)
                 .foregroundStyle(spec.titleColor(for: colorScheme))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -24,7 +25,7 @@ struct RecallHeaderView: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .center)
     }
 }
 
@@ -92,42 +93,22 @@ struct RecallCardSurface<Content: View>: View {
 }
 
 struct RecallPrimaryActionButton: View {
-    let spec: RecallFigmaSpec
-    let colorScheme: ColorScheme
-    let scale: CGFloat
     let title: String
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 18 * scale, weight: .semibold))
-                .foregroundStyle(spec.primaryTextColor)
-                .frame(maxWidth: .infinity, minHeight: spec.primaryActionHeight * scale)
-                .background(spec.primaryFill(for: colorScheme))
-                .clipShape(RoundedRectangle(cornerRadius: spec.primaryActionCornerRadius * scale, style: .continuous))
-        }
-        .buttonStyle(.plain)
+        Button(title, action: action)
+            .buttonStyle(.appPrimaryFilled)
     }
 }
 
 struct RecallNeutralActionButton: View {
-    let spec: RecallFigmaSpec
-    let colorScheme: ColorScheme
-    let scale: CGFloat
     let title: String
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 15 * scale, weight: .semibold))
-                .foregroundStyle(spec.neutralActionText(for: colorScheme))
-                .frame(maxWidth: .infinity, minHeight: spec.neutralActionHeight * scale)
-                .background(spec.neutralActionFill(for: colorScheme))
-                .clipShape(RoundedRectangle(cornerRadius: spec.neutralActionCornerRadius * scale, style: .continuous))
-        }
-        .buttonStyle(.plain)
+        Button(title, action: action)
+            .buttonStyle(.appSecondaryOutline)
     }
 }
 
@@ -142,19 +123,15 @@ struct RecallGradeActionButton: View {
     var body: some View {
         Button(action: action) {
             Text(title.uppercased())
-                .font(.system(size: 11 * scale, weight: .medium))
-                .tracking(1.16 * scale)
-                .foregroundStyle(Color.white)
+                .font(.system(size: 11 * scale, weight: .semibold))
+                .tracking(1.0 * scale)
+                .foregroundStyle(spec.gradeTextColor(for: colorScheme))
                 .frame(
                     width: spec.figmaGradeButtonSize * scale,
                     height: spec.figmaGradeButtonSize * scale
                 )
                 .background(spec.gradeFill(for: grade, colorScheme: colorScheme))
                 .clipShape(RoundedRectangle(cornerRadius: spec.figmaGradeButtonCornerRadius * scale, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: spec.figmaGradeButtonCornerRadius * scale, style: .continuous)
-                        .stroke(Color.white.opacity(0.6), lineWidth: max(1, spec.figmaGradeButtonBorderWidth * scale))
-                )
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Grade \(title)")
@@ -165,12 +142,6 @@ func displayWord(_ lemma: String) -> String {
     let trimmed = lemma.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let first = trimmed.first else { return lemma }
     return first.uppercased() + trimmed.dropFirst()
-}
-
-func normalizedDefinition(_ definition: String?) -> String? {
-    guard let definition else { return nil }
-    let trimmed = definition.trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed.isEmpty ? nil : trimmed
 }
 
 func maskedSentence(_ sentence: String, lemma: String) -> String {

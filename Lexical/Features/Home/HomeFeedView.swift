@@ -22,10 +22,10 @@ struct HomeFeedView: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Color(hex: "F5F5F7").ignoresSafeArea()
+            Color.uiBackground.ignoresSafeArea()
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: LayoutTokens.spacing16) {
                     headerView
 
                     if viewModel.articles.isEmpty {
@@ -36,25 +36,23 @@ struct HomeFeedView: View {
                         }
                     }
 
+                    if isPremium {
+                        recentSkeletonBlock
+                    }
+
                     // Upgrade pill (only when quota exhausted)
                     if !canGenerateAnotherArticle {
-                        upgradePillButton
-                            .padding(.top, 8)
+                        upgradeSecondaryButton
+                            .padding(.top, LayoutTokens.spacing8)
                     }
 
                     if let articleQuotaLabel {
-                        Text(articleQuotaLabel)
-                            .font(.system(size: 12, weight: .regular))
-                            .foregroundStyle(Color(hex: "4A5565"))
-                            .multilineTextAlignment(.leading)
-                            .padding(.top, 2)
-                            .accessibilityLabel(articleQuotaLabel)
-                            .accessibilityIdentifier("reading.quotaLabel")
+                        quotaFooter(articleQuotaLabel)
                     }
 
                     Color.clear.frame(height: tabBarSpec.contentHeight + 16)
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, LayoutTokens.spacing16)
                 .padding(.top, 14)
             }
             .safeAreaInset(edge: .top) {
@@ -69,8 +67,8 @@ struct HomeFeedView: View {
             // Floating round FAB for generate
             if canGenerateAnotherArticle || viewModel.isGenerating {
                 generateFAB
-                    .padding(.trailing, 24)
-                    .padding(.bottom, 24)
+                    .padding(.trailing, LayoutTokens.spacing24)
+                    .padding(.bottom, LayoutTokens.spacing24)
             }
         }
         .onAppear {
@@ -122,14 +120,16 @@ struct HomeFeedView: View {
     private var headerView: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Reading")
-                .font(.system(size: 32, weight: .semibold))
-                .foregroundStyle(Color(hex: "0A0A0A"))
+                .font(.system(size: 32, weight: .bold, design: .serif))
+                .tracking(0.4)
+                .foregroundStyle(Color.uiTextPrimary)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("reading.headerTitle")
 
             Text("Daily curated articles for you")
-                .font(.system(size: 16, weight: .light))
-                .foregroundStyle(Color(hex: "4A4A4A"))
+                .font(.system(size: 14, weight: .medium))
+                .tracking(0.4)
+                .foregroundStyle(Color.uiTextSecondary)
                 .padding(.top, 4)
         }
         .padding(.top, 4)
@@ -140,7 +140,7 @@ struct HomeFeedView: View {
     @ViewBuilder
     private var generateFAB: some View {
         if viewModel.isGenerating {
-            LiquidGlassButton(style: .root) {} label: {
+            LiquidGlassButton(style: .leaf) {} label: {
                 VStack(spacing: 4) {
                     ProgressView().tint(.white)
                     Text("Gen")
@@ -148,66 +148,38 @@ struct HomeFeedView: View {
                         .foregroundStyle(.white)
                 }
             }
-            .frame(width: 80, height: 80)
+            .frame(width: 64, height: 64)
             .disabled(true)
             .accessibilityIdentifier("reading.generatingButton")
         } else {
-            LiquidGlassButton(style: .root) {
+            LiquidGlassButton(style: .leaf) {
                 Task { @MainActor in
                     await triggerGeneration()
                 }
             } label: {
                 VStack(spacing: 4) {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.system(size: 18, weight: .bold))
                     Text("New")
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.system(size: 9, weight: .semibold))
                 }
                 .foregroundStyle(.white)
             }
-            .frame(width: 80, height: 80)
+            .frame(width: 64, height: 64)
             .accessibilityLabel(viewModel.articles.isEmpty ? "Generate first article" : "Generate new article")
             .accessibilityHint("Creates a new reading article based on your current plan.")
             .accessibilityIdentifier("reading.generateButton")
         }
     }
 
-    // MARK: - Horizontal Pill for Upgrade
-    private var upgradePillButton: some View {
+    // MARK: - Secondary Upgrade Action
+    private var upgradeSecondaryButton: some View {
         Button {
             showingPremiumOffer = true
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .bold))
-                Text("Upgrade for more articles")
-                    .font(.system(size: 12, weight: .regular))
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 52)
-            .background(
-                ZStack {
-                    RoundedRectangle(cornerRadius: 32, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color(hex: "FF8FA1").opacity(0.85),
-                                    Color(hex: "7B0002").opacity(0.75)
-                                ],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                    RoundedRectangle(cornerRadius: 32, style: .continuous)
-                        .fill(.ultraThinMaterial)
-                        .opacity(0.15)
-                }
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
-            .shadow(color: Color(hex: "FF6A77").opacity(0.44), radius: 22, x: 0, y: 4)
+            Text("Upgrade for more articles")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.appSecondaryOutline)
         .accessibilityLabel("Upgrade for more articles")
         .accessibilityHint("Opens premium plans with unlimited generation.")
         .accessibilityIdentifier("reading.upgradeButton")
@@ -218,13 +190,13 @@ struct HomeFeedView: View {
             Text("PSYCHOLOGY")
                 .font(.system(size: 12, weight: .regular))
                 .tracking(0.617)
-                .foregroundStyle(Color(hex: "4A5565"))
+                .foregroundStyle(Color.uiTextSecondary)
                 .padding(.top, 16)
 
             Text("Your feed is ready")
                 .font(.system(size: 18, weight: .semibold))
                 .tracking(-0.44)
-                .foregroundStyle(Color(hex: "0A0A0A"))
+                .foregroundStyle(Color.uiTextPrimary)
                 .padding(.top, 7)
                 .accessibilityAddTraits(.isHeader)
 
@@ -232,7 +204,7 @@ struct HomeFeedView: View {
                 .font(.system(size: 14, weight: .regular))
                 .tracking(-0.15)
                 .lineSpacing(22.75 - 14)
-                .foregroundStyle(Color(hex: "364153"))
+                .foregroundStyle(Color.uiTextSecondary)
                 .padding(.top, 12)
                 .lineLimit(4)
 
@@ -240,14 +212,56 @@ struct HomeFeedView: View {
 
             Text("Tap ✨ below to begin")
                 .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(Color(hex: "4A5565").opacity(0.7))
+                .foregroundStyle(Color.uiTextSecondary.opacity(0.82))
                 .padding(.bottom, 16)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, LayoutTokens.spacing20)
         .frame(maxWidth: .infinity, minHeight: 220, alignment: .topLeading)
-        .background(Color.white)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .shadow(color: Color.black.opacity(0.25), radius: 2, x: 0, y: 4)
+        .appCardSurface()
+    }
+
+    private func quotaFooter(_ label: String) -> some View {
+        HStack(spacing: LayoutTokens.spacing8) {
+            Image(systemName: "clock.badge.checkmark")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.uiTextSecondary)
+
+            Text(label)
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(Color.uiTextSecondary)
+                .multilineTextAlignment(.leading)
+        }
+        .padding(.horizontal, LayoutTokens.spacing16)
+        .padding(.vertical, LayoutTokens.spacing8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.uiSurfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.controlRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: LayoutTokens.controlRadius, style: .continuous)
+                .stroke(Color.uiSeparator, lineWidth: 1)
+        )
+        .accessibilityLabel(label)
+        .accessibilityIdentifier("reading.quotaLabel")
+    }
+
+    private var recentSkeletonBlock: some View {
+        VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
+            Text("Recent")
+                .font(.display(.subheadline, weight: .semibold))
+                .foregroundStyle(Color.uiTextSecondary)
+
+            ForEach(0..<3, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.uiSurface)
+                    .frame(height: 52)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Color.uiSeparator, lineWidth: 1)
+                    )
+            }
+        }
+        .padding(LayoutTokens.spacing16)
+        .appCardSurface()
     }
 
     @MainActor
@@ -460,7 +474,7 @@ struct HomeFeedView: View {
 
     return ZStack(alignment: .bottom) {
         ZStack(alignment: .bottomTrailing) {
-            Color(hex: "F5F5F7").ignoresSafeArea()
+            Color.uiBackground.ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -469,10 +483,10 @@ struct HomeFeedView: View {
                         Text("Reading")
                             .font(.system(size: 32, weight: .semibold))
                             .tracking(-0.41)
-                            .foregroundStyle(Color(hex: "0A0A0A"))
+                            .foregroundStyle(Color.uiTextPrimary)
                         Text("Daily curated articles for you")
                             .font(.system(size: 16, weight: .light))
-                            .foregroundStyle(Color(hex: "4A4A4A"))
+                            .foregroundStyle(Color.uiTextSecondary)
                             .padding(.top, 4)
                     }
                     .padding(.top, 4)

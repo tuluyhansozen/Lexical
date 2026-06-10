@@ -38,43 +38,45 @@ struct ReaderView: View {
     var body: some View {
         ZStack {
             // Background
-            Color.adaptiveBackground
+            Color.uiBackground
                 .ignoresSafeArea()
             
             if isLoading {
                 ProgressView("Analyzing text...")
                     .progressViewStyle(.circular)
-                    .foregroundStyle(Color.adaptiveTextSecondary)
+                    .foregroundStyle(Color.uiTextSecondary)
             } else {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 12) {
                         // Article Header
                         Text(title)
-                            .font(.display(.largeTitle, weight: .bold))
-                            .foregroundStyle(Color.adaptiveText)
+                            .font(.display(size: 28, weight: .bold))
+                            .tracking(Font.cardTitleTracking)
+                            .lineSpacing(8)
+                            .foregroundStyle(Color.uiTextPrimary)
                             .padding(.horizontal, 20)
-                            .padding(.top, 16)
+                            .padding(.top, 12)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("reader.title")
 
                         // Stats Bar
-                        HStack(spacing: 16) {
+                        HStack(spacing: 8) {
                             StatBadge(
                                 icon: "book.fill",
                                 value: "\(countWords()) words",
-                                color: .blue,
+                                color: .uiTextSecondary,
                                 includeBorder: differentiateWithoutColor
                             )
                             StatBadge(
                                 icon: "star.fill",
                                 value: "\(countNewWords()) new",
-                                color: .orange,
+                                color: .uiAccentPrimary.opacity(0.72),
                                 includeBorder: differentiateWithoutColor
                             )
                             StatBadge(
                                 icon: "graduationcap.fill",
                                 value: "\(countLearningWords()) learning",
-                                color: .green,
+                                color: .uiAccentPrimary,
                                 includeBorder: differentiateWithoutColor
                             )
                         }
@@ -98,27 +100,18 @@ struct ReaderView: View {
                 }
             }
         }
-        .overlay(alignment: .topLeading) {
-            #if os(iOS)
-            Button {
-                dismiss()
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 28, weight: .medium))
-                    .foregroundStyle(Color.adaptiveText.opacity(0.85))
-                    .shadow(color: .black.opacity(0.15), radius: 2, x: 0, y: 1)
-            }
-            .padding(.top, 14)
-            .padding(.leading, 14)
-            .accessibilityLabel("Close reader")
-            .accessibilityIdentifier("reader.closeButton")
-            #endif
-        }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
             #if os(iOS)
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Close") {
+                    dismiss()
+                }
+                .accessibilityLabel("Close reader")
+                .accessibilityIdentifier("reader.closeButton")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     // Settings or share
@@ -129,6 +122,13 @@ struct ReaderView: View {
                 .accessibilityHint("Adjusts reader options.")
             }
             #else
+            ToolbarItem {
+                Button("Close") {
+                    dismiss()
+                }
+                .accessibilityLabel("Close reader")
+                .accessibilityIdentifier("reader.closeButton")
+            }
             ToolbarItem {
                 Button {
                     // Settings or share
@@ -421,16 +421,16 @@ struct StatBadge: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.caption)
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(color)
             Text(value)
-                .font(.caption)
+                .font(.system(size: 11, weight: .medium))
                 .fontWeight(.medium)
-                .foregroundStyle(Color.adaptiveText.opacity(0.8))
+                .foregroundStyle(Color.uiTextPrimary.opacity(0.8))
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(color.opacity(0.1))
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(color.opacity(0.08))
         .overlay {
             if includeBorder {
                 Capsule()

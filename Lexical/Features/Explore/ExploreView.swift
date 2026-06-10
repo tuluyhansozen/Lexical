@@ -5,7 +5,6 @@ import LexicalCore
 /// Explore renders a fixed-topology daily matrix with accessibility-aware fallbacks.
 struct ExploreView: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -20,6 +19,8 @@ struct ExploreView: View {
     @State private var infoData: WordDetailData?
     @State private var infoCard: ReviewCard?
     @State private var actionMessage: ExploreActionMessage?
+    @State private var showGraphHint = false
+    @AppStorage(OnboardingStorageKeys.exploreGraphHintSeen) private var hasSeenGraphHint = false
 
     private let dailyRootResolver = DailyRootResolver()
     private let visualSpec = ExploreVisualSpec()
@@ -51,10 +52,23 @@ struct ExploreView: View {
                         fallbackListView
                     }
                 }
+
+                if showGraphHint && accessibilityMode == .graph {
+                    graphHintOverlay
+                        .padding(.horizontal, LayoutTokens.spacing16)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                }
             }
         }
         .safeAreaPadding(.bottom, 78)
-        .onAppear(perform: buildMatrix)
+        .onAppear {
+            buildMatrix()
+            if !hasSeenGraphHint {
+                withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+                    showGraphHint = true
+                }
+            }
+        }
         .onChange(of: roots.count) { buildMatrix() }
         .onChange(of: lexemes.count) { buildMatrix() }
         .onChange(of: userStatesRevisionKey) { buildMatrix() }
@@ -86,17 +100,14 @@ struct ExploreView: View {
 
     private func headerView(layoutWidth: CGFloat) -> some View {
         let scale = headerScale(for: layoutWidth)
-        let titleColor = colorScheme == .dark
-            ? Color(hex: visualSpec.titleDarkHex)
-            : Color(hex: visualSpec.titleLightHex)
-        let subtitleColor = colorScheme == .dark
-            ? Color(hex: visualSpec.subtitleDarkHex)
-            : Color(hex: visualSpec.subtitleLightHex)
+        let titleColor = visualSpec.titleColor
+        let subtitleColor = visualSpec.subtitleColor
 
         return VStack(alignment: .leading, spacing: 6 * scale) {
             Text(visualSpec.titleText)
-                .font(.system(size: visualSpec.titleFontSize * scale, weight: .semibold, design: .default))
+                .font(.system(size: visualSpec.titleFontSize * scale, weight: .bold, design: .default))
                 .kerning(visualSpec.titleKerning * scale)
+                .tracking(0.4)
                 .foregroundStyle(titleColor)
                 .minimumScaleFactor(0.82)
                 .lineLimit(1)
@@ -104,7 +115,7 @@ struct ExploreView: View {
                 .accessibilityIdentifier("explore.headerTitle")
 
             Text(visualSpec.subtitleText)
-                .font(.system(size: visualSpec.subtitleFontSize * scale, weight: .light, design: .default))
+                .font(.system(size: visualSpec.subtitleFontSize * scale, weight: .medium, design: .default))
                 .kerning(visualSpec.subtitleKerning * scale)
                 .foregroundStyle(subtitleColor)
                 .minimumScaleFactor(0.85)
@@ -154,11 +165,13 @@ struct ExploreView: View {
                 )
         }
         .buttonStyle(.plain)
+        .scaleEffect(selectedNodeID == node.id ? 1.08 : 1.0)
         .position(position(for: node, in: size))
         .accessibilityIdentifier(node.accessibilityID)
         .accessibilityLabel(ExploreNodeLabelPolicy.accessibilityLabel(for: node.label))
         .accessibilityHint(node.role == .root ? rootMeaning : "Double tap for details")
         .accessibilityValue(node.role == .leaf ? statusSummary(for: node) : "Root")
+        .animation(.easeInOut(duration: MotionTokens.standard), value: selectedNodeID)
     }
 
     @ViewBuilder
@@ -166,11 +179,12 @@ struct ExploreView: View {
         if node.role == .root {
             VStack(spacing: 2 * scale) {
                 Text(node.label.lowercased())
-                    .font(.system(size: visualSpec.rootPrimaryFontSize * scale, weight: .bold, design: .default))
+                    .font(.system(size: visualSpec.rootPrimaryFontSize * scale, weight: .bold, design: .serif))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Text("root")
                     .font(.system(size: visualSpec.rootSecondaryFontSize * scale, weight: .regular, design: .default))
+                    .foregroundStyle(visualSpec.rootSubtitleColor)
                     .lineLimit(1)
             }
         } else {
@@ -193,7 +207,7 @@ struct ExploreView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Accessible list mode")
                     .font(.display(.caption, weight: .semibold))
-                    .foregroundStyle(Color.adaptiveTextSecondary)
+                    .foregroundStyle(Color.uiTextSecondary)
                     .padding(.top, 4)
 
                 ForEach(nodes) { node in
@@ -219,11 +233,11 @@ struct ExploreView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(ExploreNodeLabelPolicy.accessibilityLabel(for: node.label))
                         .font(.display(.body, weight: .semibold))
-                        .foregroundStyle(Color.adaptiveText)
+                        .foregroundStyle(Color.uiTextPrimary)
 
                     Text(node.role == .root ? rootMeaning : statusSummary(for: node))
                         .font(.display(.caption, weight: .regular))
-                        .foregroundStyle(Color.adaptiveTextSecondary)
+                        .foregroundStyle(Color.uiTextSecondary)
                         .lineLimit(2)
                 }
 
@@ -231,14 +245,14 @@ struct ExploreView: View {
 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Color.adaptiveTextSecondary)
+                    .foregroundStyle(Color.uiTextSecondary)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(Color.adaptiveSurfaceElevated.opacity(0.9))
+            .background(Color.uiSurfaceElevated.opacity(0.9))
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Color.adaptiveBorder, lineWidth: 1)
+                    .stroke(Color.uiSeparator, lineWidth: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
@@ -274,40 +288,39 @@ struct ExploreView: View {
     }
 
     private var leafListColor: Color {
-        colorScheme == .dark
-            ? Color(hex: visualSpec.leafFillHexDark)
-            : Color(hex: visualSpec.leafFillHexLight)
+        visualSpec.leafFillColor
     }
 
     private var rootListColor: Color {
-        (colorScheme == .dark
-            ? Color(hex: visualSpec.rootFillHexDark)
-            : Color(hex: visualSpec.rootFillHexLight))
-            .opacity(visualSpec.rootFillOpacity)
+        visualSpec.rootFillColor
     }
 
     private func edgeLayer(in size: CGSize) -> some View {
         Canvas { context, _ in
             guard let root = nodes.first(where: { $0.role == .root }) else { return }
             let rootPos = position(for: root, in: size)
-            let lineColor = colorScheme == .dark
-                ? Color(hex: visualSpec.connectorHexDark)
-                : Color(hex: visualSpec.connectorHexLight)
-            let lineOpacity = colorScheme == .dark
-                ? visualSpec.connectorOpacityDark
-                : visualSpec.connectorOpacityLight
+            let lineColor = visualSpec.connectorColor
+            let lineOpacity = visualSpec.connectorOpacity
 
             for leaf in nodes where leaf.role == .leaf {
                 let leafPos = position(for: leaf, in: size)
+                let isSelectedEdge: Bool = {
+                    guard let selectedNodeID else { return false }
+                    if selectedNodeID == root.id { return true }
+                    return selectedNodeID == leaf.id
+                }()
+                let edgeOpacity = isSelectedEdge ? 1.0 : 0.54
+                let edgeWidth = isSelectedEdge ? visualSpec.connectorLineWidth + 0.9 : visualSpec.connectorLineWidth
+
                 var path = Path()
                 path.move(to: rootPos)
                 path.addLine(to: leafPos)
 
                 context.stroke(
                     path,
-                    with: .color(lineColor.opacity(lineOpacity)),
+                    with: .color(lineColor.opacity(lineOpacity * edgeOpacity)),
                     style: StrokeStyle(
-                        lineWidth: visualSpec.connectorLineWidth,
+                        lineWidth: edgeWidth,
                         lineCap: .round,
                         lineJoin: .round
                     )
@@ -342,9 +355,7 @@ struct ExploreView: View {
     }
 
     private func matrixBackground(in _: CGSize) -> some View {
-        colorScheme == .dark
-            ? Color(hex: visualSpec.darkBackgroundHex)
-            : Color(hex: visualSpec.lightBackgroundHex)
+        visualSpec.backgroundColor
     }
 
     private var userStatesRevisionKey: Int {
@@ -508,6 +519,33 @@ struct ExploreView: View {
     }
 }
 
+private extension ExploreView {
+    var graphHintOverlay: some View {
+        VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
+            Text("Graph tips")
+                .font(.display(.subheadline, weight: .semibold))
+                .foregroundStyle(Color.uiTextPrimary)
+
+            Text("Tap a node for details. Drag to explore the map. Pinch to zoom.")
+                .font(.system(size: 13, weight: .regular))
+                .foregroundStyle(Color.uiTextSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button("Got it") {
+                hasSeenGraphHint = true
+                withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+                    showGraphHint = false
+                }
+            }
+            .buttonStyle(.appSecondaryOutline)
+        }
+        .padding(LayoutTokens.spacing16)
+        .appCardSurface()
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .padding(.bottom, LayoutTokens.spacing32)
+    }
+}
+
 private struct ExploreMatrixNode: Identifiable {
     enum Role {
         case root
@@ -542,36 +580,53 @@ private struct ExploreNodeSurface: ViewModifier {
 
     private var fillColor: Color {
         if isRoot {
-            return (colorScheme == .dark
-                ? Color(hex: visualSpec.rootFillHexDark)
-                : Color(hex: visualSpec.rootFillHexLight))
-                .opacity(visualSpec.rootFillOpacity)
+            return visualSpec.rootFillColor
         }
-        return colorScheme == .dark
-            ? Color(hex: visualSpec.leafFillHexDark)
-            : Color(hex: visualSpec.leafFillHexLight)
+        return visualSpec.leafFillColor
     }
 
-    private var strokeColor: Color {
-        colorScheme == .dark
-            ? Color(hex: visualSpec.nodeStrokeHexDark).opacity(0.24)
-            : Color(hex: visualSpec.nodeStrokeHexLight).opacity(0.34)
+    private var borderWidth: CGFloat {
+        isRoot ? visualSpec.rootBorderWidth : visualSpec.leafBorderWidth
+    }
+
+    private var borderColor: Color {
+        isRoot ? visualSpec.rootBorderColor : visualSpec.leafBorderColor
+    }
+
+    private var textColor: Color {
+        isRoot ? visualSpec.rootTextColor : visualSpec.leafTextColor
     }
 
     func body(content: Content) -> some View {
         content
-            .foregroundStyle(Color.white.opacity(0.92))
+            .foregroundStyle(textColor)
             .background(surface)
             .overlay(
                 Circle()
-                    .stroke(strokeColor, lineWidth: 0.9)
+                    .stroke(isSelected ? Color.uiAccentPrimary.opacity(0.92) : borderColor, lineWidth: isSelected ? 2.6 : borderWidth)
             )
+            .overlay {
+                if isSelected {
+                    Circle()
+                        .stroke(Color.white.opacity(0.84), lineWidth: 1.1)
+                        .padding(2)
+                }
+            }
+            .overlay {
+                if !isRoot {
+                    Circle()
+                        .shadow(color: Color(red: 0.7, green: 0.7, blue: 0.7).opacity(0.53), radius: 6, x: -12, y: -12)
+                        .clipShape(Circle())
+                }
+            }
             .clipShape(Circle())
             .shadow(
-                color: Color.black.opacity(0.20),
-                radius: 6,
+                color: isRoot
+                    ? visualSpec.rootShadowColor
+                    : (isSelected ? Color.uiAccentPrimary.opacity(0.22) : Color.black.opacity(0.12)),
+                radius: isRoot ? visualSpec.rootShadowRadius : (isSelected ? 7 : 4),
                 x: 0,
-                y: 3
+                y: 2
             )
             .shadow(
                 color: Color.white.opacity(colorScheme == .dark ? 0.06 : 0.28),
@@ -638,11 +693,7 @@ private extension Array {
     }
 }
 
-private extension Comparable {
-    func clamped(to limits: ClosedRange<Self>) -> Self {
-        min(max(self, limits.lowerBound), limits.upperBound)
-    }
-}
+// Comparable.clamped(to:) is provided by LexicalCore (MotionService.swift).
 
 @MainActor
 private func explorePreviewContainer() -> ModelContainer {

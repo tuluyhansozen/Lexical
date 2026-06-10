@@ -11,42 +11,43 @@ struct ExploreVisualSpec {
     let subtitleText = "Daily word families for you"
 
     let titleFontSize: CGFloat = 32
-    let subtitleFontSize: CGFloat = 16
-    let titleKerning: CGFloat = 0.3955
+    let subtitleFontSize: CGFloat = 14
+    let titleKerning: CGFloat = 0.4
     let subtitleKerning: CGFloat = 0.3955
     let rootPrimaryFontSize: CGFloat = 16
     let rootSecondaryFontSize: CGFloat = 10
     let leafFontSize: CGFloat = 9
 
-    let lightBackgroundHex = "F5F5F7"
-    let darkBackgroundHex = "16191D"
-    let titleLightHex = "0A0A0A"
-    let titleDarkHex = "F4F5F6"
-    let subtitleLightHex = "4A4A4A"
-    let subtitleDarkHex = "9AA2AB"
+    var backgroundColor: Color { .uiBackground }
+    var titleColor: Color { .uiTextPrimary }
+    var subtitleColor: Color { .uiTextSecondary }
 
-    let connectorHexLight = "D1D5DC"
-    let connectorHexDark = "5F6975"
-    let connectorLineWidth: CGFloat = 0.9
-    let connectorOpacityLight: Double = 0.55
-    let connectorOpacityDark: Double = 0.62
+    var connectorColor: Color { .uiSeparator }
+    let connectorLineWidth: CGFloat = 1.35
+    let connectorOpacity: Double = 0.84
 
-    let leafFillHexLight = "50605A"
-    let leafFillHexDark = "4B5852"
-    let rootFillHexLight = "7B0002"
-    let rootFillHexDark = "7B0002"
-    let rootFillOpacity: Double = 0.60
-    let rootGlowHexLight = "FF8D98"
-    let rootGlowHexDark = "FF8D98"
-    let nodeStrokeHexLight = "F2F3F5"
-    let nodeStrokeHexDark = "A0A7AE"
+    var leafFillColor: Color { .uiAccentPrimary.opacity(0.12) }
+    var leafTextColor: Color { .uiAccentDeep }
+    let leafBorderWidth: CGFloat = 1
+    var leafBorderColor: Color { .uiAccentPrimary.opacity(0.4) }
+
+    var rootFillColor: Color { .uiAccentDeep }
+    let rootFillOpacity: Double = 1.0
+    var rootTextColor: Color { .nodeContentDark }
+    var rootSubtitleColor: Color { Color.nodeContentDark.opacity(0.7) }
+    let rootBorderWidth: CGFloat = 2
+    var rootBorderColor: Color { Color.nodeContentDark.opacity(0.6) }
+    let rootShadowRadius: CGFloat = 24
+    var rootShadowColor: Color { Color.vocabHighlight.opacity(0.3) }
+
+    var nodeStrokeColor: Color { .uiSeparator }
 
     let designCanvasSize = CGSize(width: 392.99, height: 624.02)
 
     let rootLabel = "spec"
     let rootMeaning = "A morphological root tied to seeing, looking, and observation."
     let rootPosition = CGPoint(x: 0.5181, y: 0.4666)
-    let rootDiameter: CGFloat = 98.409
+    let rootDiameter: CGFloat = 104
 
     let leafSlots: [LeafSlot] = [
         LeafSlot(label: "Spectator", position: CGPoint(x: 0.3472, y: 0.1948), diameter: 73.192),

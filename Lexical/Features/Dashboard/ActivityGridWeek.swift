@@ -16,26 +16,26 @@ struct ActivityGridWeek: View {
                     VStack(spacing: 6) {
                         Text(dayLabel(from: point.date))
                             .font(.system(size: 10, weight: .medium, design: .rounded))
-                            .foregroundStyle(Color.adaptiveTextSecondary)
+                            .foregroundStyle(Color.uiTextSecondary)
                             .accessibilityHidden(true)
 
                         ZStack {
                             if #available(iOS 26, macOS 16, *) {
                                 Color.clear
-                                    .glassEffect(.regular.tint(color(for: level)), in: .rect(cornerRadius: 14))
+                                    .glassEffect(.regular.tint(color(for: level)), in: .rect(cornerRadius: 6))
                                     .overlay {
                                         if differentiateWithoutColor, level > 0 {
-                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                                .stroke(Color.sonMidnight.opacity(0.65), lineWidth: 0.6)
+                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                .stroke(Color.uiTextPrimary.opacity(0.65), lineWidth: 0.6)
                                         }
                                     }
                             } else {
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
                                     .fill(color(for: level))
                                     .overlay {
                                         if differentiateWithoutColor, level > 0 {
-                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                                .stroke(Color.sonMidnight.opacity(0.65), lineWidth: 0.6)
+                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                .stroke(Color.uiTextPrimary.opacity(0.65), lineWidth: 0.6)
                                         }
                                     }
                             }
@@ -46,7 +46,11 @@ struct ActivityGridWeek: View {
                                     .foregroundStyle(textColor(for: level))
                             }
                         }
-                        .frame(width: 39, height: 39)
+                        .frame(width: 36, height: 36)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .stroke(Color.uiSeparator.opacity(0.85), lineWidth: 0.8)
+                        )
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement()
@@ -76,19 +80,19 @@ struct ActivityGridWeek: View {
     private func textColor(for level: Int) -> Color {
         switch level {
         case 3, 4: return .white
-        case 1, 2: return Color.adaptiveText
+        case 1, 2: return Color.uiTextPrimary
         default: return .clear
         }
     }
     
     private func color(for level: Int) -> Color {
         switch level {
-        case 0: return Color.gray.opacity(0.10)
-        case 1: return Color.sonPrimary.opacity(0.25)
-        case 2: return Color.sonPrimary.opacity(0.45)
-        case 3: return Color.sonPrimary.opacity(0.70)
-        case 4: return Color.sonPrimary
-        default: return Color.gray.opacity(0.10)
+        case 0: return Color.uiSurfaceElevated
+        case 1: return Color.uiAccentPrimary.opacity(0.15)
+        case 2: return Color.uiAccentPrimary.opacity(0.32)
+        case 3: return Color.uiAccentPrimary.opacity(0.58)
+        case 4: return Color.uiAccentPrimary
+        default: return Color.uiSurfaceElevated
         }
     }
     

@@ -106,7 +106,7 @@ struct SessionContent: View {
         }
         .onChange(of: manager.currentCard?.lemma) { _, newLemma in
             guard newLemma != activeCardLemma else { return }
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) {
+            withAnimation(.easeInOut(duration: MotionTokens.standard)) {
                 activeCardLemma = newLemma
                 revealAnswer = false
             }
@@ -206,7 +206,8 @@ struct SessionContent: View {
                     }
                 } label: {
                     Text("Info")
-                        .font(.system(size: 13 * scale, weight: .medium))
+                        .font(.system(size: 14 * scale, weight: .medium))
+                        .tracking(0.25)
                         .foregroundStyle(spec.titleColor(for: colorScheme))
                         .frame(maxWidth: .infinity, minHeight: spec.figmaActionButtonHeight * scale)
                         .background(spec.figmaInfoButtonBackground)
@@ -216,13 +217,14 @@ struct SessionContent: View {
                 .accessibilityLabel("Word info")
                 
                 Button {
-                    withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) {
+                    withAnimation(.easeInOut(duration: MotionTokens.standard)) {
                         manager.removeCurrentCardFromDeck()
                         revealAnswer = false
                     }
                 } label: {
                     Text("Remove")
-                        .font(.system(size: 13 * scale, weight: .medium))
+                        .font(.system(size: 14 * scale, weight: .medium))
+                        .tracking(0.25)
                         .foregroundStyle(spec.figmaRemoveButtonText)
                         .frame(maxWidth: .infinity, minHeight: spec.figmaActionButtonHeight * scale)
                         .background(spec.figmaRemoveButtonBackground)
@@ -281,6 +283,15 @@ struct SessionContent: View {
         VStack(spacing: 18 * scale) {
             RecallCardSurface(spec: spec, colorScheme: colorScheme, scale: scale) {
                 VStack(alignment: .leading, spacing: 10 * scale) {
+                    HStack(spacing: 8 * scale) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 20 * scale, weight: .semibold))
+                            .foregroundStyle(Color.uiAccentPrimary)
+                        Text("Completed")
+                            .font(.system(size: 13 * scale, weight: .semibold))
+                            .foregroundStyle(spec.subtitleColor(for: colorScheme))
+                    }
+
                     Text(completionTitle(for: state))
                         .font(.system(size: 28 * scale, weight: .semibold, design: .rounded))
                         .foregroundStyle(spec.titleColor(for: colorScheme))
@@ -304,12 +315,9 @@ struct SessionContent: View {
         switch state {
         case .noDue:
             VStack(spacing: 10 * scale) {
-                if manager.isPremiumUser, manager.canStartFallbackPractice {
+                if manager.isPremiumUser {
                     RecallPrimaryActionButton(
-                        spec: spec,
-                        colorScheme: colorScheme,
-                        scale: scale,
-                        title: "Practice Now"
+                        title: "Quick Practice"
                     ) {
                         withAnimation(.easeInOut(duration: spec.advanceDuration)) {
                             manager.startFallbackPracticeSession()
@@ -319,35 +327,36 @@ struct SessionContent: View {
                     .accessibilityIdentifier("review.practiceNowButton")
                     .disabled(!manager.canStartFallbackPractice)
                     .opacity(manager.canStartFallbackPractice ? 1 : 0.55)
-                } else if !manager.isPremiumUser {
+                } else {
                     RecallPrimaryActionButton(
-                        spec: spec,
-                        colorScheme: colorScheme,
-                        scale: scale,
-                        title: "Upgrade to Premium"
+                        title: "Go to Reading"
                     ) {
+                        onNavigateToReading?()
+                    }
+                    .accessibilityIdentifier("review.goReadingButton")
+                }
+
+                if manager.isPremiumUser {
+                    RecallNeutralActionButton(
+                        title: "Go to Reading"
+                    ) {
+                        onNavigateToReading?()
+                    }
+                    .accessibilityIdentifier("review.goReadingButton")
+                }
+
+                if !manager.isPremiumUser {
+                    Button("Upgrade to Premium") {
                         showingPremiumOffer = true
                     }
+                    .buttonStyle(.appTertiaryText)
                     .accessibilityIdentifier("review.upgradeButton")
                     .accessibilityHint("Unlocks fallback practice when no cards are due.")
                 }
-
-                RecallNeutralActionButton(
-                    spec: spec,
-                    colorScheme: colorScheme,
-                    scale: scale,
-                    title: "Go to Reading"
-                ) {
-                    onNavigateToReading?()
-                }
-                .accessibilityIdentifier("review.goReadingButton")
             }
 
         case .dueComplete, .fallbackComplete, .fallbackUnavailable:
             RecallPrimaryActionButton(
-                spec: spec,
-                colorScheme: colorScheme,
-                scale: scale,
                 title: "Go to Reading"
             ) {
                 onNavigateToReading?()
@@ -385,14 +394,14 @@ struct SessionContent: View {
     }
 
     private func submit(_ grade: Int) {
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) {
+        withAnimation(.easeInOut(duration: MotionTokens.standard)) {
             manager.submitGrade(grade)
             revealAnswer = false
         }
     }
 
     private func startDueSession() {
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) {
+        withAnimation(.easeInOut(duration: MotionTokens.standard)) {
             revealAnswer = false
             manager.startSession(mode: .dueOnly)
             activeCardLemma = manager.currentCard?.lemma

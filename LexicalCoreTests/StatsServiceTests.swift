@@ -310,8 +310,8 @@ final class StatsServiceTests: XCTestCase {
         // Per day 3 successful out of 5 interactive attempts => 60%
         XCTAssertEqual(snapshot.retentionRate, 0.6, accuracy: 0.0001)
         XCTAssertEqual(snapshot.streak, 30)
-        XCTAssertEqual(snapshot.heatmap.count, 30)
-        XCTAssertTrue(snapshot.heatmap.allSatisfy { $0.count == 5 })
+        XCTAssertEqual(snapshot.heatmap.count, StatsPeriod.month.days)
+        XCTAssertEqual(snapshot.heatmap.filter { $0.count == 5 }.count, 30)
 
         print(
             """

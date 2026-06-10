@@ -3,6 +3,13 @@ import XCTest
 @testable import Lexical
 
 final class ExploreVisualSpecTests: XCTestCase {
+    func testConnectorAndLabelContrastTokensAreRaised() {
+        let spec = ExploreVisualSpec()
+        XCTAssertGreaterThanOrEqual(spec.connectorLineWidth, 1.2)
+        XCTAssertGreaterThanOrEqual(spec.connectorOpacity, 0.75)
+        XCTAssertGreaterThanOrEqual(spec.leafFontSize, 9)
+    }
+
     func testLabelPolicyKeepsFullLabelAtRegularTypeSizes() {
         XCTAssertEqual(
             ExploreNodeLabelPolicy.renderedLabel(

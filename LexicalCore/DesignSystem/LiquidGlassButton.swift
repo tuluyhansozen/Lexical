@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LiquidGlassFigmaTokens {
     static let rootBackdropBlur: CGFloat = 12
-    static let rootBaseHex = "7B0002"
+    static let rootBaseHex = "144932"
     static let rootBurnOpacity: Double = 0.57
     static let rootGradientStartLocation: CGFloat = 0.5
     static let rootGradientEndOpacity: Double = 0.4
@@ -17,10 +17,6 @@ struct LiquidGlassFigmaTokens {
     static let leafBorderWidth: CGFloat = 2
 
     static let grayChannel: Double = 102.0 / 255.0
-    static let leafLayerOneBurnOpacity: Double = 0.57
-    static let leafLayerOneTopFadeStop: CGFloat = 0.32692
-    static let rootInsetHighlightOpacity: Double = 0.5
-    static let rootInsetLowlightOpacity: Double = 0.6
 }
 
 public enum LiquidGlassStyle {
@@ -88,9 +84,9 @@ public struct LiquidGlassButton<Content: View>: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(hex: "FFC6D0"),
-                            Color(hex: "FF8FA1"),
-                            Color(hex: "FF6E82")
+                            Color(hex: "8EB49A"),
+                            Color(hex: "4F735C"),
+                            Color(hex: "3B5A46")
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
@@ -166,36 +162,19 @@ public struct LiquidGlassButton<Content: View>: View {
                 .blendMode(.overlay)
         }
         .shadow(
-            color: Color(hex: "FF6A77").opacity(colorScheme == .dark ? 0.56 : 0.44),
-            radius: colorScheme == .dark ? 24 : 22,
+            color: Color.uiAccentPrimary.opacity(colorScheme == .dark ? 0.34 : 0.24),
+            radius: colorScheme == .dark ? 14 : 12,
             x: 0,
-            y: colorScheme == .dark ? 1 : 4
+            y: colorScheme == .dark ? 1 : 3
         )
         .shadow(
-            color: Color(hex: "67101D").opacity(colorScheme == .dark ? 0.42 : 0.18),
-            radius: 8,
+            color: Color.black.opacity(colorScheme == .dark ? 0.32 : 0.16),
+            radius: 6,
             x: 0,
-            y: 4
+            y: 3
         )
     }
 
-    private var leafTopLeftBorder: some View {
-        ZStack {
-            Circle()
-                .trim(from: 0.5, to: 1.0)
-                .stroke(
-                    Color.white.opacity(colorScheme == .dark ? 0.88 : 0.66),
-                    style: StrokeStyle(lineWidth: LiquidGlassFigmaTokens.leafBorderWidth, lineCap: .round, lineJoin: .round)
-                )
-
-            Circle()
-                .trim(from: 0.25, to: 0.75)
-                .stroke(
-                    Color.white.opacity(colorScheme == .dark ? 0.88 : 0.66),
-                    style: StrokeStyle(lineWidth: LiquidGlassFigmaTokens.leafBorderWidth, lineCap: .round, lineJoin: .round)
-                )
-        }
-    }
 
     private var leafGlassBase: some View {
         ZStack {
@@ -263,21 +242,6 @@ public struct LiquidGlassButton<Content: View>: View {
         .compositingGroup()
     }
 
-    private func insetStroke(
-        color: Color,
-        lineWidth: CGFloat,
-        blurRadius: CGFloat,
-        x: CGFloat,
-        y: CGFloat,
-        blendMode: BlendMode
-    ) -> some View {
-        Circle()
-            .stroke(color, lineWidth: lineWidth)
-            .blur(radius: blurRadius)
-            .offset(x: x, y: y)
-            .blendMode(blendMode)
-            .mask(Circle())
-    }
 }
 
 #Preview("Liquid Glass Button - Canvas") {

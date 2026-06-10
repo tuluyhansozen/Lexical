@@ -10,16 +10,11 @@ struct RecallFigmaSpec {
     let lightBackgroundHex = "F5F5F7"
     let darkBackgroundHex = "0A101A"
 
-    let titleLightHex = "0F1216"
-    let titleDarkHex = "F5F6F8"
-    let subtitleLightHex = "6B717A"
-    let subtitleDarkHex = "8B96A6"
-
     let headerTitleFontSize: CGFloat = 24
     let headerSubtitleFontSize: CGFloat = 16
-    let sectionLabelFontSize: CGFloat = 11
-    let sentenceFontSize: CGFloat = 25
-    let answerWordFontSize: CGFloat = 34
+    let sectionLabelFontSize: CGFloat = 10
+    let sentenceFontSize: CGFloat = 15
+    let answerWordFontSize: CGFloat = 24
     let supportingFontSize: CGFloat = 15
 
     let horizontalPadding: CGFloat = 24
@@ -29,35 +24,26 @@ struct RecallFigmaSpec {
 
     let progressTrackHex = "BCBCBC"
     let progressFillHex = "144932"
-    let progressHeight: CGFloat = 4
-    let progressCornerRadius: CGFloat = 2
+    let progressHeight: CGFloat = 3
+    let progressCornerRadius: CGFloat = 100
 
-    let cardCornerRadius: CGFloat = 14
-    let cardMinHeight: CGFloat = 292
-    let cardLightFillHex = "FFFFFF"
-    let cardDarkFillHex = "192131"
-    let cardLightOpacity: Double = 0.84
-    let cardDarkOpacity: Double = 0.92
-    let cardStrokeLightHex = "DADDE3"
-    let cardStrokeDarkHex = "455166"
-    let cardShadowOpacity: Double = 0.09
-    let cardShadowRadius: CGFloat = 18
-    let cardShadowYOffset: CGFloat = 12
+    let cardCornerRadius: CGFloat = 16
+    let cardMinHeight: CGFloat = 219
+    let cardShadowOpacity: Double = 0.06
+    let cardShadowRadius: CGFloat = 8
+    let cardShadowYOffset: CGFloat = 2
 
     let neutralActionBackgroundHex = "E7E8EC"
     let neutralActionTextHex = "444B56"
-    let neutralActionCornerRadius: CGFloat = 16
-    let neutralActionHeight: CGFloat = 52
 
     let gradeAgainHex = "E8B7B5"
     let gradeHardHex = "E6D2A5"
     let gradeGoodHex = "AFD7C5"
     let gradeEasyHex = "A4DBBA"
-    let gradeTextHex = "2A333E"
-    let gradeButtonSize = CGSize(width: 60, height: 60)
-    let gradeButtonCornerRadius: CGFloat = 20
+    let gradeButtonSize = CGSize(width: 64, height: 64)
+    let gradeButtonCornerRadius: CGFloat = 18
 
-    // MARK: - New Figma Token Specs
+    // MARK: - Figma Token Specs
     // Card Style
     let figmaCardBackgroundOpacity: Double = 0.6
     let figmaCardBorderOpacity: Double = 0.5
@@ -65,29 +51,24 @@ struct RecallFigmaSpec {
     let cardDropShadowRadius: CGFloat = 3
     let cardDropShadowY: CGFloat = 1
 
-    // Grading Buttons
-    let figmaGradeAgainColor = Color(red: 255/255, green: 41/255, blue: 41/255, opacity: 0.64)
-    let figmaGradeHardColor = Color(red: 239/255, green: 135/255, blue: 0/255, opacity: 0.64)
-    let figmaGradeGoodColor = Color(red: 41/255, green: 135/255, blue: 207/255, opacity: 0.64)
-    let figmaGradeEasyColor = Color(red: 56/255, green: 118/255, blue: 51/255, opacity: 0.64)
+    // Grading Buttons — per-grade hue at 55% opacity
+    let figmaGradeAgainColor = Color.gradeAgain.opacity(0.55)
+    let figmaGradeHardColor = Color.gradeHard.opacity(0.55)
+    let figmaGradeGoodColor = Color.gradeGood.opacity(0.55)
+    let figmaGradeEasyColor = Color.gradeEasy.opacity(0.55)
     let figmaGradeButtonSize: CGFloat = 64
-    let figmaGradeButtonCornerRadius: CGFloat = 20
-    let figmaGradeButtonBorderWidth: CGFloat = 0.68
-
+    let figmaGradeButtonCornerRadius: CGFloat = 18
     // Action Buttons (Info/Remove)
-    let figmaInfoButtonBackground = Color(red: 211/255, green: 211/255, blue: 211/255, opacity: 0.7)
-    let figmaRemoveButtonBackground = Color(red: 255/255, green: 59/255, blue: 48/255, opacity: 0.15)
-    let figmaRemoveButtonText = Color(red: 211/255, green: 47/255, blue: 47/255)
+    var figmaInfoButtonBackground: Color { Color.uiSurfaceElevated }
+    var figmaRemoveButtonBackground: Color { Color.gradeAgain.opacity(0.08) }
+    var figmaRemoveButtonText: Color { Color.gradeAgain }
     let figmaActionButtonHeight: CGFloat = 40
-    let figmaActionButtonRadius: CGFloat = 16
+    let figmaActionButtonRadius: CGFloat = 12
 
-    let primaryActionHex = "507760"
-    let primaryActionTextHex = "FFFFFF"
-    let primaryActionCornerRadius: CGFloat = 18
-    let primaryActionHeight: CGFloat = 54
+    let primaryActionHex = "144932"
 
-    let revealDuration: Double = 0.16
-    let advanceDuration: Double = 0.22
+    let revealDuration: Double = MotionTokens.quick
+    let advanceDuration: Double = MotionTokens.standard
 
     func scale(for width: CGFloat) -> CGFloat {
         let normalized = width / baseWidth
@@ -95,62 +76,35 @@ struct RecallFigmaSpec {
     }
 
     func backgroundColor(for colorScheme: ColorScheme) -> Color {
-        Color(hex: colorScheme == .dark ? darkBackgroundHex : lightBackgroundHex)
+        Color.uiBackground
     }
 
     func titleColor(for colorScheme: ColorScheme) -> Color {
-        Color(hex: colorScheme == .dark ? titleDarkHex : titleLightHex)
+        Color.uiTextPrimary
     }
 
     func subtitleColor(for colorScheme: ColorScheme) -> Color {
-        Color(hex: colorScheme == .dark ? subtitleDarkHex : subtitleLightHex)
+        Color.uiTextSecondary
     }
 
     func progressTrackColor(for colorScheme: ColorScheme) -> Color {
-        if colorScheme == .dark {
-            return Color(hex: progressTrackHex).opacity(0.28)
-        }
-        return Color(hex: progressTrackHex).opacity(0.72)
+        Color.progressTrack
     }
 
     func progressFillColor(for colorScheme: ColorScheme) -> Color {
-        if colorScheme == .dark {
-            return Color(hex: "5C9E7A")
-        }
-        return Color(hex: progressFillHex)
+        Color.uiAccentDeep
     }
 
     func cardFill(for colorScheme: ColorScheme) -> Color {
-        if colorScheme == .dark {
-            return Color(hex: cardDarkFillHex).opacity(cardDarkOpacity)
-        }
-        return Color(hex: cardLightFillHex).opacity(cardLightOpacity)
+        Color.uiSurface
     }
 
     func cardStroke(for colorScheme: ColorScheme) -> Color {
-        Color(hex: colorScheme == .dark ? cardStrokeDarkHex : cardStrokeLightHex)
-            .opacity(colorScheme == .dark ? 0.64 : 0.8)
+        Color.cardBorder
     }
 
     func cardShadow(for colorScheme: ColorScheme) -> Color {
-        if colorScheme == .dark {
-            return Color.black.opacity(0.34)
-        }
-        return Color.black.opacity(cardShadowOpacity)
-    }
-
-    func neutralActionFill(for colorScheme: ColorScheme) -> Color {
-        if colorScheme == .dark {
-            return Color(hex: "273041")
-        }
-        return Color(hex: neutralActionBackgroundHex)
-    }
-
-    func neutralActionText(for colorScheme: ColorScheme) -> Color {
-        if colorScheme == .dark {
-            return Color(hex: "D8DDE7")
-        }
-        return Color(hex: neutralActionTextHex)
+        Color.black.opacity(cardShadowOpacity)
     }
 
     func gradeFill(for grade: Int, colorScheme: ColorScheme) -> Color {
@@ -163,20 +117,7 @@ struct RecallFigmaSpec {
     }
 
     func gradeTextColor(for colorScheme: ColorScheme) -> Color {
-        if colorScheme == .dark {
-            return Color(hex: "0E141C")
-        }
-        return Color(hex: gradeTextHex)
+        Color.uiSurface
     }
 
-    func primaryFill(for colorScheme: ColorScheme) -> Color {
-        if colorScheme == .dark {
-            return Color(hex: "6A9C7F")
-        }
-        return Color(hex: primaryActionHex)
-    }
-
-    var primaryTextColor: Color {
-        Color(hex: primaryActionTextHex)
-    }
 }

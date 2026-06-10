@@ -7,129 +7,332 @@ import AppKit
 #endif
 
 extension Color {
-    public static let sonPrimary = Color(hex: "4F735C")
-    public static let sonCloud = Color(hex: "F2EDE7")
-    public static let sonMidnight = Color(hex: "2F2F2F")
-    public static let sonCharcoal = Color(hex: "3E3E42")
+    // MARK: - Accent — Refined Sage Green
 
-    public static let sonSuccess = Color(hex: "2FB55D")
-    public static let sonWarning = Color(hex: "E58A2B")
-    public static let sonDanger = Color(hex: "C14A4A")
-
-    public static let stateNew = Color(hex: "E7F2FF")
-    public static let stateLearning = Color(hex: "FFF3D6")
-    public static let stateKnown = Color(hex: "E6F6EB")
-    public static let stateUnknown = Color(hex: "E7EAED")
-
-    public static var sonBackgroundLight: Color { .white }
-    public static var sonBackgroundDark: Color { Color(hex: "2F2F2F") }
-    public static var sonSurfaceDark: Color { Color(hex: "3E3E42") }
-
-    public static var sonBackground: Color { adaptiveBackground }
-
-    public static var adaptiveBackground: Color {
+    public static var uiAccentPrimary: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "2F2F2F") : UIColor.white
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "7BAF8C") : UIColor(hex: "4F735C")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "2F2F2F") : .white
+            return isDark ? NSColor(hex: "7BAF8C") : NSColor(hex: "4F735C")
         })
 #else
-        Color.white
+        Color(hex: "4F735C")
 #endif
     }
-    
-    public static var adaptiveSurface: Color {
+
+    public static var uiAccentDeep: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "3E3E42") : UIColor(hex: "F2EDE7")
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "5E8A6C") : UIColor(hex: "3B5646")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "3E3E42") : NSColor(hex: "F2EDE7")
+            return isDark ? NSColor(hex: "5E8A6C") : NSColor(hex: "3B5646")
         })
 #else
-        Color(hex: "F2EDE7")
+        Color(hex: "3B5646")
 #endif
     }
-    
-    public static var adaptiveSurfaceElevated: Color {
+
+    // Lower-emphasis upsell tint to avoid competing with primary learning actions.
+    public static var upsellTint: Color { uiAccentPrimary.opacity(0.14) }
+
+    // MARK: - Backgrounds — Warm Paper
+
+    public static var uiBackground: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "4A4B50") : UIColor.white
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "1A1D1B") : UIColor(hex: "FAF8F5")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "4A4B50") : .white
+            return isDark ? NSColor(hex: "1A1D1B") : NSColor(hex: "FAF8F5")
+        })
+#else
+        Color(hex: "FAF8F5")
+#endif
+    }
+
+    public static var uiSurface: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "242824") : UIColor.white
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "242824") : .white
         })
 #else
         .white
 #endif
     }
 
-    public static var adaptiveText: Color {
+    public static var uiSurfaceElevated: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "F2EDE7") : UIColor(hex: "2F2F2F")
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "2E332E") : UIColor.white
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "F2EDE7") : NSColor(hex: "2F2F2F")
+            return isDark ? NSColor(hex: "2E332E") : .white
         })
 #else
-        Color(hex: "2F2F2F")
+        .white
 #endif
     }
 
-    public static var adaptiveTextSecondary: Color {
+    // MARK: - Text — High Contrast, Warm
+
+    public static var uiTextPrimary: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "C8C8CC") : UIColor(hex: "5A5F66")
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "EDE9E3") : UIColor(hex: "1A1A1A")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "C8C8CC") : NSColor(hex: "5A5F66")
+            return isDark ? NSColor(hex: "EDE9E3") : NSColor(hex: "1A1A1A")
         })
 #else
-        Color(hex: "5A5F66")
+        Color(hex: "1A1A1A")
 #endif
     }
 
-    public static var adaptiveBorder: Color {
+    public static var uiTextSecondary: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor.white.withAlphaComponent(0.10) : UIColor.black.withAlphaComponent(0.08)
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "9B9890") : UIColor(hex: "6B7280")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor.white.withAlphaComponent(0.10) : NSColor.black.withAlphaComponent(0.08)
+            return isDark ? NSColor(hex: "9B9890") : NSColor(hex: "6B7280")
         })
 #else
-        Color.black.opacity(0.08)
+        Color(hex: "6B7280")
 #endif
     }
 
-    public static var cardShadow: Color {
-        Color.black.opacity(0.12)
+    public static var uiTextTertiary: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "6B685F") : UIColor(hex: "9CA3AF")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "6B685F") : NSColor(hex: "9CA3AF")
+        })
+#else
+        Color(hex: "9CA3AF")
+#endif
     }
 
-    // MARK: - Neo-Glass Semantic Palette
-    /// Mint Breeze — Known / mastered words
-    public static let statusKnown = Color(hex: "34C759")
-    /// Solar Tangerine — Words in active learning
-    public static let statusLearning = Color(hex: "FF9500")
-    /// Soft Berry — New / unseen words
-    public static let statusNew = Color(hex: "FF2D55")
-    /// Deep Indigo — Root node visual anchor
-    public static let rootNode = Color(hex: "5E5CE6")
+    // MARK: - UI Elements
+
+    public static var uiSeparator: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor.white.withAlphaComponent(0.08) : UIColor.black.withAlphaComponent(0.06)
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor.white.withAlphaComponent(0.08) : NSColor.black.withAlphaComponent(0.06)
+        })
+#else
+        Color.black.opacity(0.06)
+#endif
+    }
+
+    // MARK: - Grade Buttons — Muted, Sophisticated
+
+    public static var gradeAgain: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "E85555") : UIColor(hex: "DC3535")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "E85555") : NSColor(hex: "DC3535")
+        })
+#else
+        Color(hex: "DC3535")
+#endif
+    }
+
+    public static var gradeHard: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "E5A43A") : UIColor(hex: "D98E1F")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "E5A43A") : NSColor(hex: "D98E1F")
+        })
+#else
+        Color(hex: "D98E1F")
+#endif
+    }
+
+    public static var gradeGood: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "4A9EDB") : UIColor(hex: "2987CF")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "4A9EDB") : NSColor(hex: "2987CF")
+        })
+#else
+        Color(hex: "2987CF")
+#endif
+    }
+
+    public static var gradeEasy: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "4D9145") : UIColor(hex: "387633")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "4D9145") : NSColor(hex: "387633")
+        })
+#else
+        Color(hex: "387633")
+#endif
+    }
+
+    // MARK: - Vocabulary State Semantics
+
+    public static var stateKnown: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "5A8A6B") : UIColor(hex: "3E664F")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "5A8A6B") : NSColor(hex: "3E664F")
+        })
+#else
+        Color(hex: "3E664F")
+#endif
+    }
+
+    public static var stateLearning: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "7BA08A") : UIColor(hex: "5E7D69")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "7BA08A") : NSColor(hex: "5E7D69")
+        })
+#else
+        Color(hex: "5E7D69")
+#endif
+    }
+
+    public static var stateNew: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "97B2A3") : UIColor(hex: "7F9687")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "97B2A3") : NSColor(hex: "7F9687")
+        })
+#else
+        Color(hex: "7F9687")
+#endif
+    }
+    // MARK: - Semantic Colors
+
+    public static var uiSuccess: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "45A46A") : UIColor(hex: "2F8A53")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "45A46A") : NSColor(hex: "2F8A53")
+        })
+#else
+        Color(hex: "2F8A53")
+#endif
+    }
+
+    public static var uiWarning: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "C58838") : UIColor(hex: "A36A22")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "C58838") : NSColor(hex: "A36A22")
+        })
+#else
+        Color(hex: "A36A22")
+#endif
+    }
+
+    public static var uiDanger: Color {
+#if canImport(UIKit)
+        Color(uiColor: UIColor { traitCollection in
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "C46060") : UIColor(hex: "A54646")
+        })
+#elseif canImport(AppKit)
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return isDark ? NSColor(hex: "C46060") : NSColor(hex: "A54646")
+        })
+#else
+        Color(hex: "A54646")
+#endif
+    }
+
+    // Explicit tertiary text token used by text-link actions.
+    public static var tertiaryActionText: Color { uiTextTertiary }
+
+    // MARK: - Figma-Specific Tokens
+
+    /// Recall progress bar track — Figma #363B36
+    public static var progressTrack: Color { Color(hex: "363B36") }
+
+    /// Card border stroke — Figma rgba(237,233,227,0.04)
+    public static var cardBorder: Color { Color(hex: "EDE9E3").opacity(0.04) }
+
+    /// Hard separator for tab bar border, sheet handle — Figma #3E433E
+    public static var uiSeparatorHard: Color { Color(hex: "3E433E") }
+
+    /// Article reader body text — Figma #364153
+    public static var readerBodyText: Color { Color(hex: "364153") }
+
+    /// Vocabulary highlight text — Figma #4F735C (accent-tinted word highlight)
+    public static var vocabHighlight: Color { Color(hex: "4F735C") }
+
+    /// Dark content on colored node backgrounds — Figma #242824
+    public static var nodeContentDark: Color { Color(hex: "242824") }
+
+    /// Card inner divider — Figma rgba(237,233,227,0.06)
+    public static var cardDivider: Color { Color(hex: "EDE9E3").opacity(0.06) }
 }
 
 extension Color {
