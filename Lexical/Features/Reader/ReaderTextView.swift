@@ -14,8 +14,9 @@ struct TokenHighlight: Sendable {
 struct ReaderTextView: UIViewRepresentable {
     let text: String
     let tokenHighlights: [TokenHighlight]
+    var textScale: Double = 1.0
     let onWordTap: (String, String, Range<String.Index>) -> Void
-    
+
     func makeUIView(context: Context) -> UITextView {
         let textView = UITextView()
         textView.isEditable = false
@@ -51,8 +52,10 @@ struct ReaderTextView: UIViewRepresentable {
 
         // Base attributes
         let paragraphStyle = NSMutableParagraphStyle()
-        let baseFont = UIFont.preferredFont(forTextStyle: .body)
-        paragraphStyle.lineSpacing = 10
+        // Scale on top of the Dynamic Type body size so both compose.
+        let preferredFont = UIFont.preferredFont(forTextStyle: .body)
+        let baseFont = preferredFont.withSize(preferredFont.pointSize * textScale)
+        paragraphStyle.lineSpacing = 10 * textScale
         paragraphStyle.paragraphSpacing = 16
 
         let baseAttributes: [NSAttributedString.Key: Any] = [
@@ -160,6 +163,7 @@ struct ReaderTextView: UIViewRepresentable {
 struct ReaderTextView: View {
     let text: String
     let tokenHighlights: [TokenHighlight]
+    var textScale: Double = 1.0
     let onWordTap: (String, String, Range<String.Index>) -> Void
 
     var body: some View {

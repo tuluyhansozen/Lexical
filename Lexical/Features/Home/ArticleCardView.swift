@@ -7,7 +7,10 @@ struct ArticleCardView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var showReader = false
     @State private var wordStatuses: [String: UserWordStatus] = [:]
+    @State private var isSavedOverride: Bool?
     private let articleStore = ArticleStore()
+
+    private var isSaved: Bool { isSavedOverride ?? article.isSaved }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -54,13 +57,31 @@ struct ArticleCardView: View {
 
             Spacer(minLength: 8)
 
-            // Continue Reading link
-            Text("Continue Reading \u{2192}")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Color.uiAccentPrimary.opacity(0.71))
-                .padding(.bottom, 16)
-            .accessibilityLabel("Continue reading \(article.title)")
-            .accessibilityHint("Opens the full article reader.")
+            // Continue Reading link + bookmark
+            HStack(alignment: .center) {
+                Text("Continue Reading \u{2192}")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Color.uiAccentPrimary.opacity(0.71))
+                    .accessibilityLabel("Continue reading \(article.title)")
+                    .accessibilityHint("Opens the full article reader.")
+
+                Spacer()
+
+                Button {
+                    toggleSaved()
+                } label: {
+                    Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(isSaved ? Color.uiAccentPrimary : Color.uiTextTertiary)
+                        .frame(width: AppButtonTokens.minimumHitTarget, height: AppButtonTokens.minimumHitTarget, alignment: .trailing)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(isSaved ? "Remove bookmark" : "Bookmark article")
+                .accessibilityHint("Bookmarked articles stay in your feed and never expire.")
+                .accessibilityIdentifier("home.articleCard.bookmark")
+            }
+            .padding(.bottom, 8)
         }
         .padding(.horizontal, 15)
         .frame(maxWidth: .infinity, minHeight: 253, alignment: .topLeading)
@@ -111,6 +132,15 @@ struct ArticleCardView: View {
         }
 
         return value
+    }
+
+    private func toggleSaved() {
+        let newValue = !isSaved
+        isSavedOverride = newValue
+        let articleID = article.id
+        Task {
+            await articleStore.setSaved(articleID, isSaved: newValue)
+        }
     }
 
     private func loadWordStatuses() {

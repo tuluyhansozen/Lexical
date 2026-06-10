@@ -18,6 +18,8 @@ struct ReaderView: View {
     @State private var selectedWord: SelectedWord?
     @State private var infoData: WordDetailData?
     @State private var infoCard: ReviewCard?
+    @State private var showingReaderOptions = false
+    @AppStorage(ReaderTextScale.storageKey) private var readerTextScale: Double = ReaderTextScale.default
 
     private let tokenizationActor = TokenizationActor()
     private let lexemePromotionService = LexemePromotionService()
@@ -90,7 +92,8 @@ struct ReaderView: View {
                         // Text Content with Highlighting
                         ReaderTextView(
                             text: content,
-                            tokenHighlights: tokenHighlights
+                            tokenHighlights: tokenHighlights,
+                            textScale: readerTextScale
                         ) { word, sentence, range in
                             handleWordTap(word: word, sentence: sentence, range: range)
                         }
@@ -114,12 +117,13 @@ struct ReaderView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
-                    // Settings or share
+                    showingReaderOptions = true
                 } label: {
                     Image(systemName: "textformat.size")
                 }
                 .accessibilityLabel("Reading options")
-                .accessibilityHint("Adjusts reader options.")
+                .accessibilityHint("Adjusts the reader text size.")
+                .accessibilityIdentifier("reader.optionsButton")
             }
             #else
             ToolbarItem {
@@ -131,14 +135,20 @@ struct ReaderView: View {
             }
             ToolbarItem {
                 Button {
-                    // Settings or share
+                    showingReaderOptions = true
                 } label: {
                     Image(systemName: "textformat.size")
                 }
                 .accessibilityLabel("Reading options")
-                .accessibilityHint("Adjusts reader options.")
+                .accessibilityHint("Adjusts the reader text size.")
+                .accessibilityIdentifier("reader.optionsButton")
             }
             #endif
+        }
+        .sheet(isPresented: $showingReaderOptions) {
+            ReaderOptionsSheet(textScale: $readerTextScale)
+                .presentationDetents([.height(240)])
+                .presentationDragIndicator(.visible)
         }
         .sheet(item: $infoData, onDismiss: {
             infoCard = nil
@@ -488,4 +498,73 @@ struct StatBadge: View {
         )
     }
     .modelContainer(container)
+}
+
+// MARK: - Reading Options
+
+/// Persisted reader text scale, applied on top of Dynamic Type.
+enum ReaderTextScale {
+    static let storageKey = "lexical.reader.text_scale.v1"
+    static let `default`: Double = 1.0
+    static let range: ClosedRange<Double> = 0.8...1.4
+    static let step: Double = 0.1
+}
+
+struct ReaderOptionsSheet: View {
+    @Binding var textScale: Double
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: LayoutTokens.spacing16) {
+            Text("Reading Options")
+                .font(.sectionTitle)
+                .foregroundStyle(Color.uiTextPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, LayoutTokens.spacing24)
+
+            VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
+                Text("TEXT SIZE")
+                    .font(.uppercaseLabel)
+                    .tracking(Font.uppercaseLabelTracking)
+                    .foregroundStyle(Color.uiTextTertiary)
+
+                HStack(spacing: LayoutTokens.spacing16) {
+                    Image(systemName: "textformat.size.smaller")
+                        .foregroundStyle(Color.uiTextSecondary)
+                        .accessibilityHidden(true)
+                    Slider(
+                        value: $textScale,
+                        in: ReaderTextScale.range,
+                        step: ReaderTextScale.step
+                    )
+                    .tint(Color.uiAccentPrimary)
+                    .accessibilityLabel("Reader text size")
+                    .accessibilityValue("\(Int((textScale * 100).rounded())) percent")
+                    .accessibilityIdentifier("reader.textScaleSlider")
+                    Image(systemName: "textformat.size.larger")
+                        .foregroundStyle(Color.uiTextSecondary)
+                        .accessibilityHidden(true)
+                }
+
+                Text("Sample reading text")
+                    .font(.system(size: 17 * textScale))
+                    .foregroundStyle(Color.readerBodyText)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .padding(.vertical, LayoutTokens.spacing8)
+                    .accessibilityHidden(true)
+            }
+
+            Button("Reset to Default") {
+                textScale = ReaderTextScale.default
+            }
+            .buttonStyle(TertiaryTextButtonStyle())
+            .disabled(textScale == ReaderTextScale.default)
+            .accessibilityIdentifier("reader.textScaleReset")
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, LayoutTokens.spacing20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.uiBackground)
+    }
 }

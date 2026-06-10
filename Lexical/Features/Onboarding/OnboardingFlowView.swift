@@ -397,6 +397,7 @@ struct OnboardingFlowView: View {
         activeProfile.stateUpdatedAt = Date()
         persistedCalibrationRank = result.estimatedRank
         persistedCalibrationConfidence = result.confidence
+        clearCalibrationProgress()
     }
 
     private func calibrationPriorRank(from activeProfile: UserProfile? = nil) -> Int? {
@@ -418,6 +419,7 @@ struct OnboardingFlowView: View {
             from: lexemes,
             questionCount: calibrationQuestionCount
         )
+        restoreCalibrationProgressIfAvailable()
         calibrationQuestionIndex = min(
             calibrationQuestionIndex,
             max(0, calibrationQuestions.count - 1)
@@ -433,7 +435,36 @@ struct OnboardingFlowView: View {
         if calibrationQuestionIndex + 1 < calibrationQuestions.count {
             calibrationQuestionIndex += 1
         }
+        persistCalibrationProgress()
         refreshCalibrationResultPreview()
+    }
+
+    /// Restores mid-quiz answers so backgrounding or relaunching does not lose progress.
+    private func restoreCalibrationProgressIfAvailable() {
+        guard calibrationAnswers.isEmpty else { return }
+        let defaults = UserDefaults.standard
+        let restored = CalibrationProgressStore.decode(
+            defaults.data(forKey: OnboardingStorageKeys.calibrationAnswers),
+            validIDs: Set(calibrationQuestions.map(\.id))
+        )
+        guard !restored.isEmpty else { return }
+
+        calibrationAnswers = restored
+        calibrationQuestionIndex = defaults.integer(forKey: OnboardingStorageKeys.calibrationQuestionIndex)
+    }
+
+    private func persistCalibrationProgress() {
+        let defaults = UserDefaults.standard
+        if let data = CalibrationProgressStore.encode(calibrationAnswers) {
+            defaults.set(data, forKey: OnboardingStorageKeys.calibrationAnswers)
+        }
+        defaults.set(calibrationQuestionIndex, forKey: OnboardingStorageKeys.calibrationQuestionIndex)
+    }
+
+    private func clearCalibrationProgress() {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: OnboardingStorageKeys.calibrationAnswers)
+        defaults.removeObject(forKey: OnboardingStorageKeys.calibrationQuestionIndex)
     }
 
     private func refreshCalibrationResultPreview() {
