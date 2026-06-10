@@ -70,7 +70,7 @@ struct MicroDoseWidgetEntryView : View {
         // Reuse the public view from LexicalCore
         MicroDoseWidgetView(entry: entry)
         .containerBackground(for: .widget) {
-            Color.adaptiveSurface
+            Color.uiSurface
         }
     }
 }

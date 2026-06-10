@@ -39,9 +39,6 @@ extension Color {
 #endif
     }
 
-    // Lower-emphasis upsell tint to avoid competing with primary learning actions.
-    public static var upsellTint: Color { uiAccentPrimary.opacity(0.14) }
-
     // MARK: - Backgrounds — Warm Paper
 
     public static var uiBackground: Color {
@@ -261,53 +258,6 @@ extension Color {
         Color(hex: "7F9687")
 #endif
     }
-    // MARK: - Semantic Colors
-
-    public static var uiSuccess: Color {
-#if canImport(UIKit)
-        Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "45A46A") : UIColor(hex: "2F8A53")
-        })
-#elseif canImport(AppKit)
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "45A46A") : NSColor(hex: "2F8A53")
-        })
-#else
-        Color(hex: "2F8A53")
-#endif
-    }
-
-    public static var uiWarning: Color {
-#if canImport(UIKit)
-        Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "C58838") : UIColor(hex: "A36A22")
-        })
-#elseif canImport(AppKit)
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "C58838") : NSColor(hex: "A36A22")
-        })
-#else
-        Color(hex: "A36A22")
-#endif
-    }
-
-    public static var uiDanger: Color {
-#if canImport(UIKit)
-        Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "C46060") : UIColor(hex: "A54646")
-        })
-#elseif canImport(AppKit)
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "C46060") : NSColor(hex: "A54646")
-        })
-#else
-        Color(hex: "A54646")
-#endif
-    }
-
     // Explicit tertiary text token used by text-link actions.
     public static var tertiaryActionText: Color { uiTextTertiary }
 
