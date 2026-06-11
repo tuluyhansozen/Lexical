@@ -1,18 +1,6 @@
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Explore/ExploreVisualSpec.swift:43:9: warning: Property 'nodeStrokeColor' is unused
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/ArticleCardView.swift:170:42: warning: Parameter 'color' is unused
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/ArticlesViewModel.swift:6:14: warning: Class 'ArticlesViewModel' is declared public, but not used outside of Lexical
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/ArticlesViewModel.swift:7:27: warning: Property 'articles' is declared public, but not used outside of Lexical
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/ArticlesViewModel.swift:8:27: warning: Property 'isGenerating' is declared public, but not used outside of Lexical
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/ArticlesViewModel.swift:13:12: warning: Initializer 'init()' is declared public, but not used outside of Lexical
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/ArticlesViewModel.swift:20:12: warning: Initializer 'init(previewArticles:)' is unused
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/ArticlesViewModel.swift:26:17: warning: Function 'loadArticles()' is declared public, but not used outside of Lexical
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/ArticlesViewModel.swift:34:17: warning: Function 'generateNewArticle(profile:targetWords:reinforcementWords:stretchWords:adaptiveContext:userId:articleStylePreference:)' is declared public, but not used outside of Lexical
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/Models.swift:4:8: warning: Struct 'Article' is unused
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/Models.swift:37:9: warning: Property 'word' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/Models.swift:38:9: warning: Property 'definition' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Home/Models.swift:42:11: warning: Extension 'Article' is unused
 /Users/tuluyhan/projects/Lexical/Lexical/Features/Onboarding/InterestCatalog.swift:13:9: warning: Property 'subtitle' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Reader/ReaderTextView.swift:10:9: warning: Property 'state' is assigned, but never used
+/Users/tuluyhan/projects/Lexical/Lexical/Features/Reader/ReaderTextView.swift:5:1: warning: Imported module 'LexicalCore' is unused
+/Users/tuluyhan/projects/Lexical/Lexical/Features/Reader/ReaderTextView.swift:166:9: warning: Property 'textScale' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/Lexical/Features/Review/RecallFigmaSpec.swift:78:30: warning: Parameter 'colorScheme' is unused
 /Users/tuluyhan/projects/Lexical/Lexical/Features/Review/RecallFigmaSpec.swift:82:25: warning: Parameter 'colorScheme' is unused
 /Users/tuluyhan/projects/Lexical/Lexical/Features/Review/RecallFigmaSpec.swift:86:28: warning: Parameter 'colorScheme' is unused
@@ -23,45 +11,9 @@
 /Users/tuluyhan/projects/Lexical/Lexical/Features/Review/RecallFigmaSpec.swift:106:25: warning: Parameter 'colorScheme' is unused
 /Users/tuluyhan/projects/Lexical/Lexical/Features/Review/RecallFigmaSpec.swift:110:36: warning: Parameter 'colorScheme' is unused
 /Users/tuluyhan/projects/Lexical/Lexical/Features/Review/RecallFigmaSpec.swift:119:29: warning: Parameter 'colorScheme' is unused
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Review/ReviewCard.swift:7:9: warning: Property 'originalWord' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Review/ReviewCard.swift:13:9: warning: Property 'retrievability' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Review/ReviewCard.swift:14:9: warning: Property 'nextReviewDate' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Review/ReviewCard.swift:16:9: warning: Property 'reviewCount' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/Lexical/Features/Review/WordDetailSheet.swift:161:13: warning: Property 'ipa' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/Lexical/Services/BanditScheduler.swift:1:1: warning: Imported module 'LexicalCore' is unused
-/Users/tuluyhan/projects/Lexical/Lexical/Services/E2ETestLaunchConfigurator.swift:351:9: warning: Parameter 'title' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/Colors.swift:43:23: warning: Property 'upsellTint' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/Colors.swift:266:23: warning: Property 'uiSuccess' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/Colors.swift:281:23: warning: Property 'uiWarning' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/Colors.swift:296:23: warning: Property 'uiDanger' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/Colors.swift:326:23: warning: Property 'readerBodyText' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/GlassNodeStyle.swift:63:15: warning: Struct 'GlassNodeStyle' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/GlassNodeStyle.swift:68:12: warning: Initializer 'init(role:)' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:6:23: warning: Property 'sonPrimary' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:9:23: warning: Property 'sonCloud' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:12:23: warning: Property 'sonMidnight' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:15:23: warning: Property 'sonCharcoal' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:18:23: warning: Property 'sonBackgroundLight' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:21:23: warning: Property 'sonBackgroundDark' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:24:23: warning: Property 'sonSurfaceDark' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:27:23: warning: Property 'sonBackground' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:30:23: warning: Property 'adaptiveBackground' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:36:23: warning: Property 'adaptiveSurfaceElevated' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:39:23: warning: Property 'adaptiveText' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:42:23: warning: Property 'adaptiveTextSecondary' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:45:23: warning: Property 'adaptiveBorder' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:48:23: warning: Property 'primaryAccent' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:51:23: warning: Property 'upsellAccent' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:54:23: warning: Property 'upsellAccentMuted' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:57:23: warning: Property 'sonSuccess' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:60:23: warning: Property 'sonWarning' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:63:23: warning: Property 'sonDanger' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:66:23: warning: Property 'rootNode' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:69:23: warning: Property 'statusKnown' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:72:23: warning: Property 'statusLearning' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/LegacyDesignShim.swift:75:23: warning: Property 'statusNew' is unused
+/Users/tuluyhan/projects/Lexical/Lexical/LexicalApp.swift:10:6: warning: Enum 'AppSettingsKeys' is unused
+/Users/tuluyhan/projects/Lexical/Lexical/LexicalApp.swift:15:9: warning: Property 'lexicalNotificationsEnabled' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/Typography.swift:52:23: warning: Property 'bodyTextTracking' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/DesignSystem/WidgetViews.swift:22:15: warning: Struct 'WordOfDayWidgetView' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Intents/SharedIntents.swift:18:12: warning: Initializer 'init(id:lemma:)' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Intents/SharedIntents.swift:38:15: warning: Struct 'StartReviewIntent' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Intents/SharedIntents.swift:51:15: warning: Struct 'GetDueCountIntent' is unused
@@ -71,31 +23,11 @@
 /Users/tuluyhan/projects/Lexical/LexicalCore/Intents/SharedIntents.swift:90:16: warning: Property 'grade' is declared public, but not used outside of LexicalCore
 /Users/tuluyhan/projects/Lexical/LexicalCore/Intents/SharedIntents.swift:94:12: warning: Initializer 'init(lemma:grade:)' is declared public, but not used outside of LexicalCore
 /Users/tuluyhan/projects/Lexical/LexicalCore/Models/ArticleStylePreference.swift:22:16: warning: Property 'subtitle' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Models/InterestProfile.swift:18:17: warning: Function 'recordRead(articleID:category:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Models/InterestProfile.swift:31:17: warning: Function 'addTag(_:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Models/InterestProfile.swift:40:17: warning: Function 'removeTags(at:)' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Models/ReviewLog.swift:34:12: warning: Initializer 'init(vocabularyItem:grade:duration:stabilityAfter:difficultyAfter:)' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Models/ReviewLog.swift:52:24: warning: Property 'currentDeviceId' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Models/UserProfile.swift:147:17: warning: Function 'upsertInterest(_:weight:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Models/UserWordState.swift:10:16: warning: Property 'isLearned' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Models/VocabularyItem.swift:52:12: warning: Initializer 'init(lemma:originalWord:contextSentence:definition:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Models/VocabularyItem.swift:76:16: warning: Property 'learningState' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Models/VocabularyItem.swift:87:16: warning: Property 'isDue' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Models/VocabularyItem.swift:96:13: warning: Enum 'LearningState' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleConstraintsEvaluator.swift:18:20: warning: Property 'isValid' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleGenerator.swift:187:20: warning: Class 'RetryingLLMProvider' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleGenerator.swift:192:12: warning: Initializer 'init(base:maxAttempts:initialDelayMs:)' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleGenerator.swift:202:17: warning: Function 'generateContent(prompt:)' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleGenerator.swift:238:20: warning: Class 'FallbackLLMProvider' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleGenerator.swift:242:12: warning: Initializer 'init(primary:fallback:)' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleGenerator.swift:247:17: warning: Function 'generateContent(prompt:)' is declared public, but not used outside of LexicalCore
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleGenerator.swift:1035:13: warning: Enum 'ArticleGenerationError' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleStore.swift:59:17: warning: Function 'cleanupExpiredUnsavedContent(now:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleStore.swift:87:17: warning: Function 'delete(_:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ArticleStore.swift:94:17: warning: Function 'setSaved(_:isSaved:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/AuthenticationService.swift:8:15: warning: Struct 'AuthenticatedUser' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/AuthenticationService.swift:30:13: warning: Enum 'AuthenticationServiceError' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/AuthenticationService.swift:155:20: warning: Class 'AuthenticationService' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/CloudKitSyncManager.swift:7:16: warning: Property 'success' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/CloudKitSyncManager.swift:8:16: warning: Property 'userId' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/CloudKitSyncManager.swift:9:16: warning: Property 'pulledEvents' is assigned, but never used
@@ -104,11 +36,8 @@
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/CloudKitSyncManager.swift:33:16: warning: Property 'isSimulator' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/CloudKitSyncManager.swift:34:16: warning: Property 'hasEntitlement' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/CloudKitSyncManager.swift:35:16: warning: Property 'accountStatus' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/CloudKitSyncManager.swift:53:13: warning: Enum 'CloudKitSyncError' is declared public, but not used outside of LexicalCore
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/FeatureGateService.swift:5:16: warning: Property 'tier' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/FeatureGateService.swift:9:16: warning: Property 'windowStart' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/LemmaResolver.swift:89:17: warning: Function 'invalidateCache()' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/LemmaResolver.swift:94:17: warning: Function 'invalidate(lemma:)' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/LexicalCalibrationEngine.swift:4:16: warning: Property 'lemma' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/LexicalCalibrationEngine.swift:9:16: warning: Property 'recognized' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/LexicalCalibrationEngine.swift:25:12: warning: Initializer 'init(lemma:rank:recognized:isDistractor:)' is unused
@@ -122,12 +51,6 @@
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/LexicalSchemaMigration.swift:50:13: warning: Enum 'LexicalSchemaV4' is declared public, but not used outside of LexicalCore
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/LexicalSchemaMigration.swift:66:13: warning: Enum 'LexicalSchemaV5' is declared public, but not used outside of LexicalCore
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/LexicalTargetingService.swift:8:16: warning: Property 'contextSentence' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/LexicalTargetingService.swift:44:17: warning: Function 'articleTargets(modelContext:maxCount:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/LexicalTargetingService.swift:79:17: warning: Function 'notificationCandidate(modelContext:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/MotionService.swift:9:27: warning: Property 'tilt' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/MotionService.swift:10:27: warning: Property 'pitch' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/MotionService.swift:11:27: warning: Property 'roll' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/NotificationTriageService.swift:34:17: warning: Function 'rewardMultiplier(candidateRank:lexicalRank:tolerance:alignedMultiplier:)' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/OnboardingRankAssessmentService.swift:19:16: warning: Property 'recognized' is unused
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/OnboardingRankAssessmentService.swift:28:16: warning: Property 'promptHint' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/RankPromotionEngine.swift:5:16: warning: Property 'previousRank' is assigned, but never used
@@ -135,26 +58,16 @@
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/RankPromotionEngine.swift:9:16: warning: Property 'hardAgainRate' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/RankPromotionEngine.swift:10:16: warning: Property 'sampleCount' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/RankPromotionEngine.swift:12:16: warning: Property 'reason' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/RankPromotionEngine.swift:67:17: warning: Function 'currentSignal(modelContext:userId:now:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/RemoteArticleService.swift:3:13: warning: Enum 'RemoteArticleServiceError' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ReviewWriteCoordinator.swift:4:13: warning: Enum 'ReviewWriteCoordinatorError' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ReviewWriteCoordinator.swift:260:24: warning: Function 'submitSessionAttempt(grade:lemma:durationMs:scheduledDays:modelContext:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/ReviewWriteCoordinator.swift:278:24: warning: Function 'submitSessionAttempt(grade:lemma:durationMs:scheduledDays:modelContext:coordinator:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:8:15: warning: Struct 'SubscriptionProductDescriptor' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:30:16: warning: Property 'purchaseDate' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:92:16: warning: Property 'entitlementUpdatedAt' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:129:13: warning: Enum 'SubscriptionEntitlementServiceError' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:154:10: warning: Function 'loadProducts(for:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:222:17: warning: Function 'loadProducts()' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:548:20: warning: Class 'LiveSubscriptionStoreKitClient' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:552:12: warning: Initializer 'init()' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:554:17: warning: Function 'loadProducts(for:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:572:17: warning: Function 'purchase(productID:)' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:606:17: warning: Function 'currentEntitlements(for:)' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:649:17: warning: Function 'transactionUpdates(for:)' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:685:17: warning: Function 'renewalStatuses(for:)' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:729:17: warning: Function 'finish(transactionID:)' is declared public, but not used outside of LexicalCore
-/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:734:17: warning: Function 'sync()' is declared public, but not used outside of LexicalCore
+/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:11:16: warning: Property 'purchaseDate' is assigned, but never used
+/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:73:16: warning: Property 'entitlementUpdatedAt' is assigned, but never used
+/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:110:13: warning: Enum 'SubscriptionEntitlementServiceError' is declared public, but not used outside of LexicalCore
+/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:525:12: warning: Initializer 'init()' is declared public, but not used outside of LexicalCore
+/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:527:17: warning: Function 'purchase(productID:)' is declared public, but not used outside of LexicalCore
+/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:561:17: warning: Function 'currentEntitlements(for:)' is declared public, but not used outside of LexicalCore
+/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:604:17: warning: Function 'transactionUpdates(for:)' is declared public, but not used outside of LexicalCore
+/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:640:17: warning: Function 'renewalStatuses(for:)' is declared public, but not used outside of LexicalCore
+/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:684:17: warning: Function 'finish(transactionID:)' is declared public, but not used outside of LexicalCore
+/Users/tuluyhan/projects/Lexical/LexicalCore/Services/SubscriptionEntitlementService.swift:689:17: warning: Function 'sync()' is declared public, but not used outside of LexicalCore
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/SyncConflictResolver.swift:265:16: warning: Property 'generatedAt' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/TokenizationActor.swift:9:20: warning: Property 'originalWord' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/TokenizationActor.swift:12:20: warning: Property 'sentenceRange' is assigned, but never used
@@ -166,8 +79,3 @@
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/VocabularySeeder.swift:309:9: warning: Property 's' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/VocabularySeeder.swift:310:9: warning: Property 'difficulty' is assigned, but never used
 /Users/tuluyhan/projects/Lexical/LexicalCore/Services/VocabularySeeder.swift:311:9: warning: Property 'stability' is assigned, but never used
-/Users/tuluyhan/projects/Lexical/LexicalCoreTests/BanditSchedulerTests.swift:460:18: warning: Function 'seedActiveUser(rank:userId:)' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCoreTests/GeneratedContentLifecycleTests.swift:2:1: warning: Imported module 'LexicalCore' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCoreTests/RankPromotionEngineTests.swift:2:1: warning: Imported module 'LexicalCore' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCoreTests/SubscriptionEntitlementServiceTests.swift:304:9: warning: Property 'availableProducts' is unused
-/Users/tuluyhan/projects/Lexical/LexicalCoreTests/SubscriptionEntitlementServiceTests.swift:314:10: warning: Function 'loadProducts(for:)' is unused

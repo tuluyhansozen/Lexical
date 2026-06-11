@@ -212,52 +212,6 @@ extension Color {
 #endif
     }
 
-    // MARK: - Vocabulary State Semantics
-
-    public static var stateKnown: Color {
-#if canImport(UIKit)
-        Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "5A8A6B") : UIColor(hex: "3E664F")
-        })
-#elseif canImport(AppKit)
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "5A8A6B") : NSColor(hex: "3E664F")
-        })
-#else
-        Color(hex: "3E664F")
-#endif
-    }
-
-    public static var stateLearning: Color {
-#if canImport(UIKit)
-        Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "7BA08A") : UIColor(hex: "5E7D69")
-        })
-#elseif canImport(AppKit)
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "7BA08A") : NSColor(hex: "5E7D69")
-        })
-#else
-        Color(hex: "5E7D69")
-#endif
-    }
-
-    public static var stateNew: Color {
-#if canImport(UIKit)
-        Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "97B2A3") : UIColor(hex: "7F9687")
-        })
-#elseif canImport(AppKit)
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "97B2A3") : NSColor(hex: "7F9687")
-        })
-#else
-        Color(hex: "7F9687")
-#endif
-    }
     // Explicit tertiary text token used by text-link actions.
     public static var tertiaryActionText: Color { uiTextTertiary }
 

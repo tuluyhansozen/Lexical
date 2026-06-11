@@ -217,7 +217,7 @@ struct ReaderView: View {
                 return
             }
 
-            let detailCard = makeReviewCardForDetail(lemma: lemma, originalWord: word, sentence: sentence)
+            let detailCard = makeReviewCardForDetail(lemma: lemma, sentence: sentence)
             let normalizedLemma = detailCard.lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             infoCard = detailCard
             infoData = WordDetailDataBuilder.build(
@@ -306,7 +306,6 @@ struct ReaderView: View {
 
     private func makeReviewCardForDetail(
         lemma: String,
-        originalWord: String,
         sentence: String
     ) -> ReviewCard {
         let normalizedLemma = lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -512,7 +511,6 @@ enum ReaderTextScale {
 
 struct ReaderOptionsSheet: View {
     @Binding var textScale: Double
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: LayoutTokens.spacing16) {
