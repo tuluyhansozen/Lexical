@@ -283,6 +283,15 @@ extension Color {
 
     /// Card inner divider — Figma rgba(237,233,227,0.06)
     public static var cardDivider: Color { Color(hex: "EDE9E3").opacity(0.06) }
+
+    /// Retention badge text — Figma #B45309 (warm amber)
+    public static var retentionBadgeText: Color { Color(hex: "B45309") }
+
+    /// Retention badge fill — Figma #FFFBEB (amber-tinted paper)
+    public static var retentionBadgeFill: Color { Color(hex: "FFFBEB") }
+
+    /// Soft emboss shadow on explore matrix nodes
+    public static var nodeEmboss: Color { Color(hex: "B3B3B3").opacity(0.53) }
 }
 
 extension Color {

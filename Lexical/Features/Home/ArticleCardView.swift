@@ -17,8 +17,8 @@ struct ArticleCardView: View {
             // Category + Read Time row
             HStack(alignment: .center) {
                 Text(article.category.uppercased())
-                    .font(.system(size: 10, weight: .semibold))
-                    .tracking(0.8)
+                    .font(.uppercaseLabel)
+                    .tracking(Font.uppercaseLabelTracking)
                     .foregroundStyle(Color.uiTextTertiary)
 
                 Spacer()
@@ -37,8 +37,8 @@ struct ArticleCardView: View {
 
             // Title
             Text(article.title)
-                .font(.system(size: 20, weight: .medium, design: .serif))
-                .tracking(-0.44)
+                .font(.cardTitle)
+                .tracking(Font.cardTitleTracking)
                 .lineSpacing(28 - 18) // line-height 28 - font-size 18
                 .foregroundStyle(Color.uiTextPrimary)
                 .lineLimit(2)

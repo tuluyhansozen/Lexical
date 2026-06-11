@@ -71,7 +71,7 @@ struct ReaderTextView: UIViewRepresentable {
         )
         
         // Apply pre-computed token highlights as colored text
-        let highlightColor = UIColor(red: 79/255.0, green: 115/255.0, blue: 92/255.0, alpha: 1.0)
+        let highlightColor = UIColor(Color.vocabHighlight)
         let highlightFont = UIFont.systemFont(ofSize: baseFont.pointSize, weight: .medium)
         for highlight in tokenHighlights {
             let nsRange = NSRange(highlight.range, in: text)

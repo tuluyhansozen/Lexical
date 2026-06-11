@@ -111,6 +111,15 @@ struct SessionContent: View {
                 revealAnswer = false
             }
         }
+        .onChange(of: revealAnswer) { _, revealed in
+            // The flip is purely visual; announce it so VoiceOver users know the answer and grade buttons appeared.
+            guard revealed else { return }
+            var announcement = AttributedString("Answer revealed.")
+            if let definition = manager.currentCard?.definition, !definition.isEmpty {
+                announcement = AttributedString("Answer revealed. \(definition)")
+            }
+            AccessibilityNotification.Announcement(announcement).post()
+        }
         .sheet(item: $infoData, onDismiss: {
             infoCard = nil
         }) { detail in

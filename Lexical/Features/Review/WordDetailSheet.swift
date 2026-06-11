@@ -9,6 +9,7 @@ struct WordDetailData: Identifiable, Equatable {
     let definition: String?
     let synonyms: [String]
     let sentences: [String]
+    var ipa: String? = nil
 
     var id: String { lemma }
 }
@@ -61,7 +62,8 @@ enum WordDetailDataBuilder {
             partOfSpeech: normalizedPartOfSpeech(firstNonEmpty(lexeme?.partOfSpeech, discovered?.partOfSpeech)),
             definition: definition,
             synonyms: synonyms,
-            sentences: sentences
+            sentences: sentences,
+            ipa: firstNonEmpty(lexeme?.ipa, seed?.ipa)
         )
     }
 
@@ -430,6 +432,13 @@ struct WordDetailSheet: View {
         return raw.isEmpty ? "noun" : raw.lowercased()
     }
 
+    private var displayIPA: String? {
+        guard let raw = data.ipa?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return nil
+        }
+        return raw.hasPrefix("/") ? raw : "/\(raw)/"
+    }
+
     private var scrollBottomPadding: CGFloat {
         onAddToDeck == nil ? 22 : WordInfoSheetSpec.footerReservedSpace
     }
@@ -506,10 +515,21 @@ struct WordDetailSheet: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.78)
 
-                Text(normalizedPartOfSpeech)
-                    .font(.ui(.footnote, weight: .regular))
-                    .foregroundStyle(WordInfoSheetSpec.partOfSpeechColor)
-                    .offset(y: -1)
+                HStack(spacing: 6) {
+                    Text(normalizedPartOfSpeech)
+                        .font(.ui(.footnote, weight: .regular))
+                        .foregroundStyle(WordInfoSheetSpec.partOfSpeechColor)
+
+                    if let ipa = displayIPA {
+                        Text(ipa)
+                            .font(.ui(.footnote, weight: .regular))
+                            .foregroundStyle(WordInfoSheetSpec.partOfSpeechColor)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .accessibilityHidden(true) // VoiceOver reads IPA as gibberish; the speaker button covers pronunciation.
+                    }
+                }
+                .offset(y: -1)
             }
 
             Spacer(minLength: 0)

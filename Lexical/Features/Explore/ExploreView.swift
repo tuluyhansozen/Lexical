@@ -611,7 +611,7 @@ private struct ExploreNodeSurface: ViewModifier {
             .overlay {
                 if !isRoot {
                     Circle()
-                        .shadow(color: Color(red: 0.7, green: 0.7, blue: 0.7).opacity(0.53), radius: 6, x: -12, y: -12)
+                        .shadow(color: Color.nodeEmboss, radius: 6, x: -12, y: -12)
                         .clipShape(Circle())
                 }
             }

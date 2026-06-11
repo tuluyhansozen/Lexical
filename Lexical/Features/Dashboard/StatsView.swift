@@ -171,6 +171,7 @@ struct StatsView: View {
                     .font(.system(size: 18, weight: .semibold, design: .default))
                     .tracking(-0.75)
                     .foregroundStyle(Color.uiTextPrimary)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.up.right")
@@ -178,11 +179,13 @@ struct StatsView: View {
                     Text(retentionLabel)
                         .font(.system(size: 12, weight: .medium))
                 }
-                .foregroundStyle(Color(red: 180 / 255, green: 83 / 255, blue: 9 / 255))
+                .foregroundStyle(Color.retentionBadgeText)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 4)
-                .background(Color(red: 255 / 255, green: 251 / 255, blue: 235 / 255))
+                .background(Color.retentionBadgeFill)
                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Retention \(retentionLabel)")
             }
 
             if emptyState.showEmptyState {
@@ -251,8 +254,10 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Activity Heatmap")
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .font(.system(size: 18, weight: .semibold, design: .default))
+                    .tracking(-0.75)
                     .foregroundStyle(Color.uiTextPrimary)
+                    .accessibilityAddTraits(.isHeader)
                 Text("Daily review activity")
                     .font(.system(size: 13))
                     .foregroundStyle(Color.uiTextSecondary)
@@ -277,7 +282,7 @@ struct StatsView: View {
                 Text("Less")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Color.uiTextSecondary)
-                
+
                 HStack(spacing: 6) {
                     legendSquares
                 }
@@ -286,6 +291,8 @@ struct StatsView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Color.uiTextSecondary)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Color intensity legend: lighter squares mean fewer reviews, darker squares mean more reviews.")
         }
         .padding(LayoutTokens.spacing20)
         .background(Color.uiSurfaceElevated)
