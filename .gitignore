@@ -55,3 +55,6 @@ Lexical/Resources/Seeds/seed_data_rerun_input.json
 Lexical/Resources/Seeds/seed_data_updated_rerun_v5.json
 .agent-test-logs/
 periphery_baseline.txt
+
+# Isolated implementation worktrees
+.worktrees/
