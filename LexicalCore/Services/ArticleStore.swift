@@ -11,7 +11,7 @@ public struct GeneratedArticle: Codable, Identifiable {
     public var difficultyScore: Double
     public var targetRank: Int?
     public var isSaved: Bool
-    
+
     public init(
         id: UUID = UUID(),
         title: String,
@@ -50,7 +50,7 @@ public struct GeneratedArticle: Codable, Identifiable {
 public actor ArticleStore {
     public static let defaultUnsavedTTL: TimeInterval = 72 * 60 * 60
     private let unsavedTTL: TimeInterval
-    
+
     public init(unsavedTTL: TimeInterval = defaultUnsavedTTL) {
         self.unsavedTTL = max(60, unsavedTTL)
     }
@@ -61,7 +61,7 @@ public actor ArticleStore {
         _ = try cleanupExpiredUnsaved(in: context, now: Date())
         try context.save()
     }
-    
+
     public func loadAll() -> [GeneratedArticle] {
         let context = ModelContext(Persistence.sharedModelContainer)
         do {

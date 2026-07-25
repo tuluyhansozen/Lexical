@@ -1,8 +1,8 @@
 # Seed Sentence Improvement Pipeline
 
-This repository now includes an LLM-assisted, resume-safe sentence improvement workflow for:
+This repository includes an LLM-assisted, resume-safe sentence improvement workflow for:
 
-- `/Users/tuluyhan/projects/Lexical/Lexical/Resources/Seeds/seed_data.json`
+- `Lexical/Resources/Seeds/seed_data.json`
 
 ## Prerequisites (Local Ollama)
 
@@ -16,13 +16,13 @@ curl -s http://127.0.0.1:11434/api/tags
 ## Dry Run (20-item smoke test)
 
 ```bash
-python3 /Users/tuluyhan/projects/Lexical/improve_sentences_inplace.py --limit 20
+python3 improve_sentences_inplace.py --limit 20
 ```
 
 ## Resume Full Processing
 
 ```bash
-python3 /Users/tuluyhan/projects/Lexical/improve_sentences_inplace.py
+python3 improve_sentences_inplace.py
 ```
 
 ## Turbo Deterministic Mode (Fastest)
@@ -30,7 +30,7 @@ python3 /Users/tuluyhan/projects/Lexical/improve_sentences_inplace.py
 Turbo mode skips per-item LLM generation and uses deterministic rewrites, then runs sampled QA review with `qwen2.5:14b`.
 
 ```bash
-python3 /Users/tuluyhan/projects/Lexical/improve_sentences_inplace.py \
+python3 improve_sentences_inplace.py \
   --mode turbo_deterministic \
   --qa-sample-rate 0.02 \
   --qa-model qwen2.5:14b \
@@ -40,7 +40,7 @@ python3 /Users/tuluyhan/projects/Lexical/improve_sentences_inplace.py \
 Benchmark command (200 items):
 
 ```bash
-python3 /Users/tuluyhan/projects/Lexical/improve_sentences_inplace.py \
+python3 improve_sentences_inplace.py \
   --mode turbo_deterministic \
   --limit 200
 ```
@@ -81,7 +81,7 @@ At full completion, final validation runs and the partial snapshot is removed.
 
 This repository also includes a full non-deterministic refactor pipeline:
 
-- `/Users/tuluyhan/projects/Lexical/improve_seed_stochastic.py`
+- `improve_seed_stochastic.py`
 
 Design highlights:
 
@@ -101,7 +101,7 @@ gemini --help
 Example smoke run (limited subset, no canonical apply):
 
 ```bash
-python3 /Users/tuluyhan/projects/Lexical/improve_seed_stochastic.py \
+python3 improve_seed_stochastic.py \
   --limit 50 \
   --apply false
 ```
@@ -109,7 +109,7 @@ python3 /Users/tuluyhan/projects/Lexical/improve_seed_stochastic.py \
 Example full run (with atomic canonical apply and backup):
 
 ```bash
-python3 /Users/tuluyhan/projects/Lexical/improve_seed_stochastic.py \
+python3 improve_seed_stochastic.py \
   --workers 2 \
   --cloud-workers 1 \
   --local-retries 2 \
@@ -123,7 +123,7 @@ If local Ollama generation is too slow on your machine, use a cloud-heavy profil
 that keeps the same validation gates and resume/checkpoint behavior:
 
 ```bash
-python3 /Users/tuluyhan/projects/Lexical/improve_seed_stochastic.py \
+python3 improve_seed_stochastic.py \
   --workers 1 \
   --local-retries 0 \
   --cloud-retries 1 \
@@ -168,22 +168,21 @@ Stochastic checkpoint fields:
 
 ## Project Verification (Simulator-first)
 
-For app/runtime verification, use simulator-backed `xcodebuild` commands:
+Use the tracked shared scheme and select an available simulator dynamically:
 
 ```bash
-xcodebuild -scheme Lexical-Package \
-  -sdk iphonesimulator \
-  -destination 'platform=iOS Simulator,name=iPhone 16e' \
-  -derivedDataPath /Users/tuluyhan/projects/Lexical/build/derived_data \
-  test
+SIM_ID="$(
+  xcrun simctl list devices available |
+    awk -F '[()]' '/iPhone/ && $2 ~ /^[0-9A-F-]+$/ { print $2; exit }'
+)"
 ```
 
 ```bash
-xcodebuild -scheme Lexical \
-  -sdk iphonesimulator \
-  -destination 'platform=iOS Simulator,name=iPhone 16e' \
-  -derivedDataPath /Users/tuluyhan/projects/Lexical/build/derived_data \
-  build
+SIM_ID="$SIM_ID" bash scripts/verify_clean_checkout.sh
 ```
 
-`swift test` is not the authoritative path for this project’s SwiftData-backed app verification; prefer simulator `xcodebuild` commands.
+The `ios-release-gates` GitHub Actions job is authoritative. It runs the
+simulator test targets, Debug and Release builds, bundle inspection, static
+checks, analysis, and an unsigned archive from an exported clean checkout.
+`swift test` remains the fast local logic loop, but it does not replace the
+iOS gate.

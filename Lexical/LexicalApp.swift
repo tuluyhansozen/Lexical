@@ -33,7 +33,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
     func applicationDidEnterBackground(_ application: UIApplication) {
         BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: UserDefaults.standard.lexicalNotificationsEnabled)
     }
-    
+
     // Suppress app-owned reminder/ready notifications while foregrounded.
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         let category = notification.request.content.categoryIdentifier

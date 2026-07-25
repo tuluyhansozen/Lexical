@@ -25,15 +25,15 @@ let package = Package(
             name: "Lexical",
             dependencies: ["LexicalCore"],
             path: "Lexical",
-            exclude: [
-                "Info.plist",
-                "PrivacyInfo.xcprivacy"
-            ],
+        exclude: [
+            "Info.plist",
+            "PrivacyInfo.xcprivacy",
+            "Resources/StoreKit/Lexical.storekit"
+        ],
             resources: [
                 .process("Resources/ArticleTemplateBank.json"),
                 .process("Resources/Seeds/seed_data.json"),
                 .process("Resources/Seeds/roots.json"),
-                .process("Resources/StoreKit/Lexical.storekit"),
                 .process("Resources/Icons/Tab"),
                 .process("Resources/Icons/Settings")
             ],

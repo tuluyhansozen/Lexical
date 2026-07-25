@@ -162,7 +162,7 @@ struct SingleCardPromptView: View {
                 }
                 .accessibilityIdentifier("prompt.infoButton")
                 .accessibilityLabel("Word info")
-                
+
                 Button {
                     removeFromDeck(card)
                 } label: {
@@ -386,10 +386,10 @@ struct SingleCardPromptView: View {
 #Preview {
     let config = ModelConfiguration(isStoredInMemoryOnly: true)
     let container = try! ModelContainer(
-        for: UserProfile.self, 
-             UserWordState.self, 
-             ReviewEvent.self, 
-             UsageLedger.self, 
+        for: UserProfile.self,
+             UserWordState.self,
+             ReviewEvent.self,
+             UsageLedger.self,
              LexemeDefinition.self,
              InterestProfile.self,
              GeneratedContent.self,
@@ -400,7 +400,7 @@ struct SingleCardPromptView: View {
 
     let profile = InterestProfile()
     container.mainContext.insert(profile)
-    
+
     let userProfile = UserProfile(userId: UserProfile.fallbackLocalUserID)
     container.mainContext.insert(userProfile)
 
@@ -410,7 +410,7 @@ struct SingleCardPromptView: View {
     lexeme.basicMeaning = "lasting for a very short time"
     lexeme.sampleSentence = "The autumn colors were beautiful but so ephemeral."
     container.mainContext.insert(lexeme)
-    
+
     let state = UserWordState(userId: userProfile.userId, lemma: lemma)
     state.status = .learning
     state.nextReviewDate = Date().addingTimeInterval(-86400) // Due yesterday

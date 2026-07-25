@@ -1,53 +1,64 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Configuration
-SCHEME="Lexical"
-WIDGET_TARGET="LexicalWidget"
-SIMULATOR_ID="98FACCED-3F83-4A94-8D7B-F8905AAF08D1" # Default to iPhone 16e from context
-DERIVED_DATA_PATH="build/derived_data"
-PRODUCTS_PATH="$DERIVED_DATA_PATH/Build/Products/Debug-iphonesimulator"
-APP_NAME="Lexical.app"
-WIDGET_NAME="LexicalWidget.appex"
-BUNDLE_ID="com.lexical.Lexical"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCHEME="${SCHEME:-Lexical}"
+BUNDLE_ID="${BUNDLE_ID:-com.lexical.Lexical}"
+DERIVED_DATA_PATH="${DERIVED_DATA_PATH:-$ROOT_DIR/build/derived_data}"
 
-echo "🧹 Cleaning previous build..."
-rm -rf "$DERIVED_DATA_PATH"
+select_simulator() {
+  if [[ -n "${SIM_ID:-}" ]]; then
+    printf '%s\n' "$SIM_ID"
+    return
+  fi
 
-echo "🏗️ Building Lexical App..."
-xcodebuild -scheme "$SCHEME" \
-    -sdk iphonesimulator \
-    -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+  xcrun simctl list devices available |
+    awk -F '[()]' '/iPhone/ && $2 ~ /^[0-9A-F-]+$/ { print $2; exit }'
+}
+
+SIMULATOR_ID="$(select_simulator)"
+if [[ -z "$SIMULATOR_ID" ]]; then
+  echo "No available iPhone simulator was found. Set SIM_ID to override." >&2
+  exit 2
+fi
+
+DESTINATION="platform=iOS Simulator,id=$SIMULATOR_ID"
+
+xcrun simctl boot "$SIMULATOR_ID" >/dev/null 2>&1 || true
+xcrun simctl bootstatus "$SIMULATOR_ID" -b
+
+xcodebuild \
+  -project "$ROOT_DIR/Lexical.xcodeproj" \
+  -scheme "$SCHEME" \
+  -configuration Debug \
+  -destination "$DESTINATION" \
+  -derivedDataPath "$DERIVED_DATA_PATH" \
+  build
+
+BUILD_SETTINGS="$(
+  xcodebuild \
+    -project "$ROOT_DIR/Lexical.xcodeproj" \
+    -scheme "$SCHEME" \
+    -configuration Debug \
+    -destination "$DESTINATION" \
     -derivedDataPath "$DERIVED_DATA_PATH" \
-    build
+    -showBuildSettings
+)"
+TARGET_BUILD_DIR="$(
+  awk -F ' = ' '/^[[:space:]]*TARGET_BUILD_DIR = / { print $2; exit }' <<<"$BUILD_SETTINGS"
+)"
+WRAPPER_NAME="$(
+  awk -F ' = ' '/^[[:space:]]*WRAPPER_NAME = / { print $2; exit }' <<<"$BUILD_SETTINGS"
+)"
+APP_BUNDLE="$TARGET_BUILD_DIR/$WRAPPER_NAME"
 
-echo "🏗️ Building LexicalWidget..."
-xcodebuild -scheme "Lexical-Package" \
-    -target "$WIDGET_TARGET" \
-    -sdk iphonesimulator \
-    -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-    -derivedDataPath "$DERIVED_DATA_PATH" \
-    build
+if [[ ! -d "$APP_BUNDLE" ]]; then
+  echo "Built app was not found at $APP_BUNDLE" >&2
+  exit 1
+fi
 
-echo "📦 Bundling Widget..."
-# Ensure PlugIns directory exists
-mkdir -p "$PRODUCTS_PATH/$APP_NAME/PlugIns"
-
-# Create .appex bundle structure manually since SwiftPM executable target gives us a binary
-mkdir -p "$PRODUCTS_PATH/$WIDGET_NAME"
-cp "$PRODUCTS_PATH/$WIDGET_TARGET" "$PRODUCTS_PATH/$WIDGET_NAME/"
-cp "LexicalWidget/Info.plist" "$PRODUCTS_PATH/$WIDGET_NAME/"
-
-# Move constructed appex into PlugIns
-cp -r "$PRODUCTS_PATH/$WIDGET_NAME" "$PRODUCTS_PATH/$APP_NAME/PlugIns/"
-
-echo "✍️ Signing..."
-codesign -s - --force --deep "$PRODUCTS_PATH/$APP_NAME"
-
-echo "📱 Installing to Simulator ($SIMULATOR_ID)..."
-xcrun simctl install "$SIMULATOR_ID" "$PRODUCTS_PATH/$APP_NAME"
-
-echo "🚀 Launching..."
+xcrun simctl terminate "$SIMULATOR_ID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+xcrun simctl install "$SIMULATOR_ID" "$APP_BUNDLE"
 xcrun simctl launch "$SIMULATOR_ID" "$BUNDLE_ID"
 
-echo "✅ Done! Widget should be available."
+echo "Installed and launched $APP_BUNDLE"

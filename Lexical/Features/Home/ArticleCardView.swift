@@ -148,7 +148,7 @@ struct ArticleCardView: View {
         do {
             let activeUserId = UserProfile.resolveActiveProfile(modelContext: modelContext).userId
             let states = try modelContext.fetch(FetchDescriptor<UserWordState>())
-            
+
             var statuses: [String: UserWordStatus] = [:]
             for state in states {
                 if state.userId == activeUserId, lemmas.contains(state.lemma) {
@@ -248,10 +248,10 @@ struct ArticleCardView: View {
 
     let config = ModelConfiguration(isStoredInMemoryOnly: true)
     let container = try! ModelContainer(
-        for: UserProfile.self, 
-             UserWordState.self, 
-             ReviewEvent.self, 
-             UsageLedger.self, 
+        for: UserProfile.self,
+             UserWordState.self,
+             ReviewEvent.self,
+             UsageLedger.self,
              LexemeDefinition.self,
              InterestProfile.self,
              GeneratedContent.self,

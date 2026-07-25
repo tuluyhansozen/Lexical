@@ -7,13 +7,13 @@ public class VocabularySeeder {
     public static let shared = VocabularySeeder()
     private static let seedHashKey = "lexical.seed_data.hash"
     private static let excludedRankRange = 0...200
-    
+
     private init() {}
-    
+
     @MainActor
     public func seed(modelContainer: ModelContainer) async {
         let context = modelContainer.mainContext
-        
+
         do {
             let seedPayload = try loadSeedItems()
             let seedHash = seedPayload.hash

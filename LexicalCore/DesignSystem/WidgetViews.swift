@@ -9,7 +9,7 @@ public struct MicroDoseEntry: Equatable, TimelineEntry {
     public let definition: String
     public let learnedCount: Int
     public let totalGoal: Int
-    
+
     public init(date: Date, word: String, definition: String, learnedCount: Int, totalGoal: Int) {
         self.date = date
         self.word = word
@@ -21,7 +21,7 @@ public struct MicroDoseEntry: Equatable, TimelineEntry {
 
 public struct MicroDoseWidgetView: View {
     public var entry: MicroDoseEntry
-    
+
     public init(entry: MicroDoseEntry) {
         self.entry = entry
     }
@@ -35,14 +35,14 @@ public struct MicroDoseWidgetView: View {
                     .font(.caption)
                     .fontWeight(.bold)
                     .foregroundStyle(.secondary)
-                
+
                 Spacer()
-                
+
                 Text("\(entry.learnedCount)/\(entry.totalGoal)")
                     .font(.title)
                     .fontWeight(.bold)
                     .foregroundStyle(Color.uiAccentPrimary)
-                
+
                 Text("Words Learned")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -50,7 +50,7 @@ public struct MicroDoseWidgetView: View {
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.uiAccentPrimary.opacity(0.1))
-            
+
             // Right: Next Word
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
@@ -67,14 +67,14 @@ public struct MicroDoseWidgetView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                
+
                 Spacer()
-                
+
                 Text(entry.word)
                     .font(.headline)
                     .fontWeight(.bold)
                     .foregroundStyle(Color.uiTextPrimary)
-                
+
                 Text(entry.definition)
                     .font(.caption)
                     .foregroundStyle(.secondary)

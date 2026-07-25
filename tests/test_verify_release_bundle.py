@@ -45,6 +45,13 @@ class VerifyReleaseBundleTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_parent_tmp_directory_is_not_treated_as_bundled_scratch(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            app = self.make_valid_app(Path(temporary_directory) / "tmp")
+            result = self.run_verifier(app)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_archive_resolves_embedded_app(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             archive = Path(temporary_directory) / "Lexical.xcarchive"

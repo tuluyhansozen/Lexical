@@ -8,9 +8,9 @@ struct FlashcardView: View {
     let scale: CGFloat
     let item: ReviewCard
     let onFlip: () -> Void
-    
+
     @Binding var isFlipped: Bool
-    
+
     @ViewBuilder
     private func cardTitle(_ text: String) -> some View {
         Text(text)
@@ -36,7 +36,7 @@ struct FlashcardView: View {
                 Rectangle()
                     .fill(Color.cardDivider)
                     .frame(height: 0.68)
-                
+
                 let answerSentence = generateAnswerSentence(sentence: item.contextSentence, targetResult: item.lemma)
                 Text(answerSentence)
                     .font(.system(size: spec.supportingFontSize * scale, weight: .regular))
@@ -50,7 +50,7 @@ struct FlashcardView: View {
             Spacer(minLength: 8 * scale)
         }
     }
-    
+
     @ViewBuilder
     private var frontContentView: some View {
         VStack(alignment: .center, spacing: 12 * scale) {
@@ -89,7 +89,7 @@ struct FlashcardView: View {
                 axis: (x: 0.0, y: 1.0, z: 0.0)
             )
             .opacity(isFlipped ? 1 : 0)
-            
+
             // FRONT (Question)
             CardFace(
                 spec: spec,
@@ -119,16 +119,16 @@ struct FlashcardView: View {
             flipCard()
         }
     }
-    
+
     private func generateAnswerSentence(sentence: String, targetResult: String) -> AttributedString {
         var str = AttributedString(sentence)
         let pattern = "(?i)\\b\(NSRegularExpression.escapedPattern(for: targetResult))\\b"
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return str }
-        
+
         // Find matches and bold them
         let nsString = sentence as NSString
         let results = regex.matches(in: sentence, range: NSRange(location: 0, length: nsString.length))
-        
+
         for result in results {
             if let range = Range(result.range, in: sentence),
                let attrRange = str.range(of: String(sentence[range])) {
@@ -152,14 +152,14 @@ struct CardFace<Content: View>: View {
     let colorScheme: ColorScheme
     let scale: CGFloat
     let content: Content
-    
+
     init(spec: RecallFigmaSpec, colorScheme: ColorScheme, scale: CGFloat, @ViewBuilder content: () -> Content) {
         self.spec = spec
         self.colorScheme = colorScheme
         self.scale = scale
         self.content = content()
     }
-    
+
     var body: some View {
         GlassEffectContainer(material: colorScheme == .dark ? .ultraThin : .regular) {
             content
@@ -198,7 +198,7 @@ struct CardFace<Content: View>: View {
                 createdAt: Date(),
                 status: .learning
             )
-            
+
             FlashcardView(
                 spec: RecallFigmaSpec(),
                 colorScheme: colorScheme,

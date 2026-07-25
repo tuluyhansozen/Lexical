@@ -31,18 +31,18 @@ struct ReaderView: View {
                 .filter { !$0.isEmpty }
         )
     }
-    
+
     struct SelectedWord: Identifiable {
         let id = UUID()
         let sentence: String
     }
-    
+
     var body: some View {
         ZStack {
             // Background
             Color.uiBackground
                 .ignoresSafeArea()
-            
+
             if isLoading {
                 ProgressView("Analyzing text...")
                     .progressViewStyle(.circular)
@@ -170,24 +170,24 @@ struct ReaderView: View {
             await analyzeText()
         }
     }
-    
+
     // MARK: - Analysis
-    
+
     private func analyzeText() async {
         isLoading = true
-        
+
         // Tokenize in background
         let tokens = await tokenizationActor.tokenize(content)
-        
+
         // Extract unique lemmas
         let lemmas = Set(tokens.map { $0.lemma })
-        
+
         // Resolve states on main thread
         let resolver = LemmaResolver(modelContext: modelContext)
         let rawStates = resolver.resolveStates(for: lemmas)
         let states = applyRankFiltering(to: rawStates)
         lemmaStates = states
-        
+
         // Map tokens to highlights using their ORIGINAL RANGES
         // This fixes the lemma-to-surface mismatch bug!
         let focusSet = normalizedFocusLemmaSet
@@ -198,12 +198,12 @@ struct ReaderView: View {
             guard states[token.lemma] != nil else { return nil }
             return TokenHighlight(range: token.range)
         }
-        
+
         isLoading = false
     }
-    
+
     // MARK: - Word Tap Handling
-    
+
     private func handleWordTap(word: String, sentence: String, range: Range<String.Index>) {
         Task { @MainActor in
             let tokens = await tokenizationActor.tokenize(word)
@@ -235,7 +235,7 @@ struct ReaderView: View {
             }
         }
     }
-    
+
     private func handleCapture(lemma: String, sentence: String) {
         let normalizedLemma = lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !normalizedLemma.isEmpty else { return }
@@ -391,13 +391,13 @@ struct ReaderView: View {
         )
         return discovered?.definition
     }
-    
+
     // MARK: - Stats
-    
+
     private func countWords() -> Int {
         content.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
     }
-    
+
     private func countNewWords() -> Int {
         let focusSet = normalizedFocusLemmaSet
         if focusSet.isEmpty {
@@ -405,7 +405,7 @@ struct ReaderView: View {
         }
         return focusSet.filter { lemmaStates[$0] == .new }.count
     }
-    
+
     private func countLearningWords() -> Int {
         let focusSet = normalizedFocusLemmaSet
         if focusSet.isEmpty {
@@ -489,7 +489,7 @@ struct StatBadge: View {
             Learning a new language is one of the most rewarding experiences a person can undertake. \
             The journey begins with simple vocabulary and gradually expands to encompass complex grammar \
             and nuanced expressions. Many learners find that immersion is the key to rapid progress.
-            
+
             Serendipity often plays a role in language acquisition. Unexpected encounters with native \
             speakers or stumbling upon compelling content can accelerate the learning process dramatically.
             """,

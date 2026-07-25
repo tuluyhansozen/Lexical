@@ -24,7 +24,7 @@ public struct Persistence {
     }
 
     public private(set) static var startupIssue: StartupIssue?
-    
+
     public static var sharedModelContainer: ModelContainer = {
         let schema = Schema(LexicalSchemaV6.models)
 

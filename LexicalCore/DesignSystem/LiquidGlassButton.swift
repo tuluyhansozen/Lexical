@@ -32,7 +32,7 @@ public struct LiquidGlassButton<Content: View>: View {
     // Environment
     @Environment(\.colorScheme) private var colorScheme
     @GestureState private var isPressed = false
-    
+
     public init(
         style: LiquidGlassStyle = .leaf,
         action: @escaping () -> Void,
@@ -174,7 +174,6 @@ public struct LiquidGlassButton<Content: View>: View {
             y: 3
         )
     }
-
 
     private var leafGlassBase: some View {
         ZStack {

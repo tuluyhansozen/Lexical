@@ -13,12 +13,12 @@ struct ContentView: View {
     @State private var didAutoCycle: Bool = false
     @Query private var debugLexemeItems: [LexemeDefinition]
 #endif
-    
+
     var body: some View {
         TabView(selection: $selectedTab) {
             HomeFeedView()
                 .tag(0)
-            
+
             ExploreView()
                 .tag(1)
 
@@ -29,10 +29,10 @@ struct ContentView: View {
                 }
             )
             .tag(2)
-            
+
             StatsView()
                 .tag(3)
-            
+
             SettingsView()
                 .tag(4)
         }

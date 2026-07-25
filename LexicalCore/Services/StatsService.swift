@@ -206,30 +206,30 @@ public class StatsService {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         let days = period.days
-        
+
         // To calculate trailing retention for up to `days` ago, we need events from `2 * days` ago.
         let fetchCutoff = calendar.date(byAdding: .day, value: -(days * 2), to: today) ?? today
-        
+
         do {
             let interactiveEvents = try fetchUserEvents(userId: userId, cutoff: fetchCutoff)
                 .filter(isInteractivePerformanceSignal)
                 // Sorting not strictly required but good for correctness
                 .sorted { $0.reviewDate < $1.reviewDate }
-                
+
             var points: [(Double, Double)] = []
             let periodSteps = period == .year ? 12 : days
             let stepSize = period == .year ? 30 : 1
-            
+
             for stepIndex in (0..<periodSteps).reversed() { // from oldest to newest
                 let offsetDays = stepIndex * stepSize
                 guard let evaluationDate = calendar.date(byAdding: .day, value: -offsetDays, to: today) else { continue }
-                
+
                 guard let windowStart = calendar.date(byAdding: .day, value: -days, to: evaluationDate) else { continue }
                 let windowEnd = calendar.date(byAdding: .day, value: 1, to: evaluationDate)! // Include evaluation day
                 let windowCutoff = windowStart
-                
+
                 let windowEvents = interactiveEvents.filter { $0.reviewDate >= windowCutoff && $0.reviewDate < windowEnd }
-                
+
                 var firstAttemptByLemmaDay: [String: ReviewEvent] = [:]
                 for event in windowEvents {
                     let day = calendar.startOfDay(for: event.reviewDate).timeIntervalSince1970
@@ -238,7 +238,7 @@ public class StatsService {
                         firstAttemptByLemmaDay[key] = event
                     }
                 }
-                
+
                 let attempts = Array(firstAttemptByLemmaDay.values)
                 let retention: Double
                 if attempts.isEmpty {
@@ -247,11 +247,11 @@ public class StatsService {
                     let successful = attempts.filter { $0.grade > 2 }.count
                     retention = (Double(successful) / Double(attempts.count)) * 100.0
                 }
-                
+
                 let xPosition = Double(periodSteps - 1 - stepIndex)
                 points.append((xPosition, retention))
             }
-            
+
             return points
 
         } catch {
@@ -267,20 +267,20 @@ public class StatsService {
         let days = period.days
 
         var points: [HeatmapPoint] = []
-        
+
         if period == .year {
             points.reserveCapacity(12)
             let currentMonth = calendar.component(.month, from: today)
             let currentYear = calendar.component(.year, from: today)
-            
+
             // Start from 11 months ago to include current month
             guard let startMonthDate = calendar.date(byAdding: .month, value: -11, to: calendar.date(from: DateComponents(year: currentYear, month: currentMonth))!) else {
                 return []
             }
-            
+
             let fetchCutoff = min(cutoff, startMonthDate)
             var yearDailyCounts: [Date: Int] = [:]
-            
+
             if let events = try? fetchUserEvents(userId: userId, cutoff: fetchCutoff) {
                 let filteredEvents = events.filter(isInteractivePerformanceSignal)
                 for event in filteredEvents {
@@ -288,18 +288,18 @@ public class StatsService {
                     yearDailyCounts[day, default: 0] += 1
                 }
             }
-            
+
             var iterMonthStart = startMonthDate
             for _ in 0..<12 {
                 let nextMonthStart = calendar.date(byAdding: .month, value: 1, to: iterMonthStart)!
                 var monthlyCount = 0
-                
+
                 var iterDay = iterMonthStart
                 while iterDay < nextMonthStart {
                     monthlyCount += yearDailyCounts[iterDay, default: 0]
                     iterDay = calendar.date(byAdding: .day, value: 1, to: iterDay)!
                 }
-                
+
                 points.append(HeatmapPoint(date: iterMonthStart, count: monthlyCount))
                 iterMonthStart = nextMonthStart
             }
@@ -320,7 +320,7 @@ public class StatsService {
                 points.append(HeatmapPoint(date: day, count: dailyCounts[day, default: 0]))
             }
         }
-        
+
         return points
     }
 

@@ -31,7 +31,6 @@
 		26F896C18590A2E3D79EC740 /* OnboardingStepViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79A4BEF62D3CC876CA0F576F /* OnboardingStepViews.swift */; };
 		2B6C345446D1F017F2438E90 /* TokenizationActor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0617A2F7BFE68714A45C1DB /* TokenizationActor.swift */; };
 		2C422675CF332CD558F34333 /* CustomTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59B0C8DDA99DD6D9641E122A /* CustomTabBar.swift */; };
-		2CACA5890E85E7DAD337FC31 /* Lexical.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 48F739BE462C779AAA770891 /* Lexical.storekit */; };
 		2E59D1B504B211BF362E6376 /* SessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C24E355315DD1548C3BDDF /* SessionManager.swift */; };
 		2E7C65B110916939CC35E0E9 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ADF9C57E30DE852B735F455 /* SettingsView.swift */; };
 		30AA2DF406DFF0666B6F7A2B /* LexicalUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7AAA0CB77BD3EDB982B507D /* LexicalUITests.swift */; };
@@ -938,7 +937,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				752C0AE650DDB355F7F7B47E /* ArticleTemplateBank.json in Resources */,
-				2CACA5890E85E7DAD337FC31 /* Lexical.storekit in Resources */,
 				1453B4A2950B2DE8106042B0 /* roots.json in Resources */,
 				E9BF43DDAD2F0D63BC800D21 /* seed_data.json in Resources */,
 				02320F2E7277BBEA40FCD8B8 /* tab-explore.png in Resources */,

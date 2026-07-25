@@ -264,7 +264,7 @@ extension Color {
         default:
             (a, r, g, b) = (1, 1, 1, 0)
         }
-        
+
         self.init(
             .sRGB,
             red: Double(r) / 255,
@@ -293,7 +293,7 @@ extension UIColor {
         default:
             (a, r, g, b) = (1, 1, 1, 0)
         }
-        
+
         self.init(
             red: CGFloat(r) / 255,
             green: CGFloat(g) / 255,

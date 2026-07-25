@@ -24,7 +24,7 @@ struct ManageInterestsView: View {
                     }
                 }
             }
-            
+
             Section("Add Interest") {
                 HStack {
                     TextField("New Interest", text: $newTag)

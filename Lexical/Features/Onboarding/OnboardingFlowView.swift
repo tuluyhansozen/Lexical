@@ -7,7 +7,7 @@ struct OnboardingFlowView: View {
     private let calibrationQuestionCount = 12
 
     @Environment(\.modelContext) private var modelContext
-    @Query private var interestProfiles: [InterestProfile] 
+    @Query private var interestProfiles: [InterestProfile]
 
     @AppStorage(OnboardingStorageKeys.currentStep) private var persistedStep: Int = 0
     @AppStorage(OnboardingStorageKeys.completed) private var hasCompletedOnboarding = false

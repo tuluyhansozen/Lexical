@@ -150,7 +150,7 @@ struct SessionContent: View {
         case .question, .answer:
             if let card = manager.currentCard {
                 Spacer(minLength: 8 * scale)
-                
+
                 FlashcardView(
                     spec: spec,
                     colorScheme: colorScheme,
@@ -161,7 +161,7 @@ struct SessionContent: View {
                     },
                     isFlipped: Binding(
                         get: { revealAnswer },
-                        set: { if $0 { revealAnswer = true } } 
+                        set: { if $0 { revealAnswer = true } }
                     )
                 )
                 .padding(.horizontal, spec.horizontalPadding * scale)
@@ -169,7 +169,7 @@ struct SessionContent: View {
                 .transition(.liquidGlassSwap)
 
                 Spacer(minLength: 16 * scale)
-                
+
                 answerActions(card: card, scale: scale)
                     .opacity(revealAnswer ? 1 : 0)
                     .disabled(!revealAnswer)
@@ -224,7 +224,7 @@ struct SessionContent: View {
                 }
                 .accessibilityIdentifier("review.infoButton")
                 .accessibilityLabel("Word info")
-                
+
                 Button {
                     withAnimation(.easeInOut(duration: MotionTokens.standard)) {
                         manager.removeCurrentCardFromDeck()
@@ -472,10 +472,10 @@ extension AnyTransition {
 #Preview {
     let config = ModelConfiguration(isStoredInMemoryOnly: true)
     let container = try! ModelContainer(
-        for: UserProfile.self, 
-             UserWordState.self, 
-             ReviewEvent.self, 
-             UsageLedger.self, 
+        for: UserProfile.self,
+             UserWordState.self,
+             ReviewEvent.self,
+             UsageLedger.self,
              LexemeDefinition.self,
              InterestProfile.self,
              GeneratedContent.self,
@@ -486,7 +486,7 @@ extension AnyTransition {
 
     let profile = InterestProfile()
     container.mainContext.insert(profile)
-    
+
     let userProfile = UserProfile(userId: UserProfile.fallbackLocalUserID)
     container.mainContext.insert(userProfile)
 
@@ -496,13 +496,13 @@ extension AnyTransition {
         ("ephemeral", "lasting for a very short time", "The autumn colors were beautiful but so ephemeral."),
         ("ubiquitous", "present, appearing, or found everywhere", "The smartphones have become ubiquitous in modern society.")
     ]
-    
+
     for (word, definition, sentence) in words {
         let lexeme = LexemeDefinition(lemma: word)
         lexeme.basicMeaning = definition
         lexeme.sampleSentence = sentence
         container.mainContext.insert(lexeme)
-        
+
         let state = UserWordState(userId: userProfile.userId, lemma: word)
         state.status = .learning
         state.nextReviewDate = Date().addingTimeInterval(-86400) // Due yesterday

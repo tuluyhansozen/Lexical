@@ -9,28 +9,28 @@ import UIKit
 public final class ReviewLog {
     /// Unique identifier for this review event
     public var id: UUID
-    
+
     /// The vocabulary item that was reviewed
     public var vocabularyItem: VocabularyItem?
-    
+
     /// FSRS grade (1=Again, 2=Hard, 3=Good, 4=Easy)
     public var grade: Int
-    
+
     /// When the review occurred
     public var reviewDate: Date
-    
+
     /// Time spent on this review (in seconds)
     public var duration: TimeInterval
-    
+
     /// Device that recorded this review (for CRDT merging)
     public var deviceId: String
-    
+
     /// Stability value after this review
     public var stabilityAfter: Double
-    
+
     /// Difficulty value after this review
     public var difficultyAfter: Double
-    
+
     public init(
         vocabularyItem: VocabularyItem,
         grade: Int,
@@ -47,7 +47,7 @@ public final class ReviewLog {
         self.stabilityAfter = stabilityAfter
         self.difficultyAfter = difficultyAfter
     }
-    
+
     /// Get current device identifier
     private static var currentDeviceId: String {
         #if os(iOS)

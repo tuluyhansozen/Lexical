@@ -404,7 +404,6 @@ final class PronunciationPlayer: ObservableObject {
     }
 }
 
-
 struct WordDetailSheet: View {
     let data: WordDetailData
     var onAddToDeck: (() -> Void)? = nil

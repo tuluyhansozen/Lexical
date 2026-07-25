@@ -361,7 +361,7 @@ struct StatsView: View {
         guard let maxDay = curvePoints.last?.0, maxDay > 0 else { return "" }
         if day <= 0 { return "START" }
         if abs(day - maxDay) < 0.5 { return "NOW" }
-        
+
         if selectedPeriod == .year {
             let percentage = 1.0 - (day / maxDay)
             let monthsAgo = Int((12.0 * percentage).rounded())
@@ -570,26 +570,25 @@ private extension StatsPeriod {
     }
 }
 
-
 @MainActor
 private func statsPreviewContainer() -> ModelContainer {
     let config = ModelConfiguration(isStoredInMemoryOnly: true)
     let container = try! ModelContainer(
-        for: UserProfile.self, 
-             UserWordState.self, 
-             ReviewEvent.self, 
-             UsageLedger.self, 
+        for: UserProfile.self,
+             UserWordState.self,
+             ReviewEvent.self,
+             UsageLedger.self,
              LexemeDefinition.self,
              InterestProfile.self,
         configurations: config
     )
-    
+
     let profile = UserProfile(userId: UserProfile.fallbackLocalUserID, subscriptionTier: .premium)
     container.mainContext.insert(profile)
-    
+
     let calendar = Calendar.current
     let today = Date()
-    
+
     for i in 0..<30 {
         let date = calendar.date(byAdding: .day, value: -i, to: today)!
         let count = (i % 3) + 1
@@ -605,7 +604,7 @@ private func statsPreviewContainer() -> ModelContainer {
             )
             state.createdAt = date
             container.mainContext.insert(state)
-            
+
             let event = ReviewEvent(
                 userId: profile.userId,
                 lemma: "word\(i)_\(j)",
@@ -618,7 +617,7 @@ private func statsPreviewContainer() -> ModelContainer {
             container.mainContext.insert(event)
         }
     }
-    
+
     return container
 }
 

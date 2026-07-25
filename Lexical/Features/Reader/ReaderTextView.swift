@@ -31,10 +31,10 @@ struct ReaderTextView: UIViewRepresentable {
         // Add tap gesture for word selection
         let tapGesture = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
         textView.addGestureRecognizer(tapGesture)
-        
+
         return textView
     }
-    
+
     func updateUIView(_ textView: UITextView, context: Context) {
         // Apply attributed string with vocabulary highlighting
         let attributedText = createAttributedText()
@@ -42,11 +42,11 @@ struct ReaderTextView: UIViewRepresentable {
         context.coordinator.text = text
         context.coordinator.tokenHighlights = tokenHighlights
     }
-    
+
     func makeCoordinator() -> Coordinator {
         Coordinator(text: text, tokenHighlights: tokenHighlights, onWordTap: onWordTap)
     }
-    
+
     private func createAttributedText() -> NSAttributedString {
         let attributedString = NSMutableAttributedString(string: text)
 
@@ -64,12 +64,12 @@ struct ReaderTextView: UIViewRepresentable {
             .paragraphStyle: paragraphStyle,
             .kern: Font.bodyTextTracking
         ]
-        
+
         attributedString.addAttributes(
             baseAttributes,
             range: NSRange(location: 0, length: text.count)
         )
-        
+
         // Apply pre-computed token highlights as colored text
         let highlightColor = UIColor(Color.vocabHighlight)
         let highlightFont = UIFont.systemFont(ofSize: baseFont.pointSize, weight: .medium)
@@ -80,61 +80,61 @@ struct ReaderTextView: UIViewRepresentable {
                 .font: highlightFont
             ], range: nsRange)
         }
-        
+
         return attributedString
     }
-    
+
     class Coordinator: NSObject {
         var text: String
         var tokenHighlights: [TokenHighlight]
         let onWordTap: (String, String, Range<String.Index>) -> Void
-        
+
         init(text: String, tokenHighlights: [TokenHighlight], onWordTap: @escaping (String, String, Range<String.Index>) -> Void) {
             self.text = text
             self.tokenHighlights = tokenHighlights
             self.onWordTap = onWordTap
         }
-        
+
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
             guard let textView = gesture.view as? UITextView else { return }
-            
+
             let location = gesture.location(in: textView)
             let position = textView.closestPosition(to: location) ?? textView.beginningOfDocument
-            
+
             // Get word at tap position
             guard let wordRange = textView.tokenizer.rangeEnclosingPosition(
                 position,
                 with: .word,
                 inDirection: UITextDirection(rawValue: UITextLayoutDirection.right.rawValue)
             ) else { return }
-            
+
             guard let word = textView.text(in: wordRange) else { return }
-            
+
             // Convert to String.Index range
             let startOffset = textView.offset(from: textView.beginningOfDocument, to: wordRange.start)
             let endOffset = textView.offset(from: textView.beginningOfDocument, to: wordRange.end)
-            
+
             guard let startIndex = text.index(text.startIndex, offsetBy: startOffset, limitedBy: text.endIndex),
                   let endIndex = text.index(text.startIndex, offsetBy: endOffset, limitedBy: text.endIndex) else {
                 return
             }
-            
+
             let range = startIndex..<endIndex
             guard tokenHighlights.contains(where: { $0.range.overlaps(range) }) else {
                 return
             }
-            
+
             // Extract sentence context
             let sentence = extractSentence(containing: range)
-            
+
             onWordTap(word, sentence, range)
         }
-        
+
         private func extractSentence(containing range: Range<String.Index>) -> String {
             // Find sentence boundaries
             var start = range.lowerBound
             var end = range.upperBound
-            
+
             // Search backward for sentence start
             while start > text.startIndex {
                 let prev = text.index(before: start)
@@ -144,7 +144,7 @@ struct ReaderTextView: UIViewRepresentable {
                 }
                 start = prev
             }
-            
+
             // Search forward for sentence end
             while end < text.endIndex {
                 let char = text[end]
@@ -154,7 +154,7 @@ struct ReaderTextView: UIViewRepresentable {
                 }
                 end = text.index(after: end)
             }
-            
+
             return String(text[start..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
         }
     }

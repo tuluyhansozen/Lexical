@@ -59,7 +59,10 @@ done < <(
                     -iname '*.storekit' \
                 \) \
             \) -o \
-            \( -path '*/tmp/*' \) \
+            \( -path "$app_path/tmp/*" \) -o \
+            \( -path "$app_path/*/tmp/*" \) -o \
+            \( -path "$app_path/.tmp/*" \) -o \
+            \( -path "$app_path/*/.tmp/*" \) \
         \) \
         -print
 )

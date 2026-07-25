@@ -20,7 +20,7 @@ struct MicroDoseProvider: TimelineProvider {
             var nextWord = "No Reviews"
             var definition = "You are all caught up!"
             var learned = 0
-            
+
             do {
                 let defaults = UserDefaults(suiteName: Persistence.appGroupIdentifier) ?? .standard
                 let activeUserId = defaults.string(forKey: UserProfile.activeUserDefaultsKey) ?? UserProfile.fallbackLocalUserID
@@ -46,7 +46,7 @@ struct MicroDoseProvider: TimelineProvider {
             } catch {
                 print("Widget fetch failed: \(error)")
             }
-            
+
             let entry = MicroDoseEntry(
                 date: Date(),
                 word: nextWord,
@@ -54,7 +54,7 @@ struct MicroDoseProvider: TimelineProvider {
                 learnedCount: learned,
                 totalGoal: 10
             )
-            
+
             let timeline = Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(3600))) // Refresh every hour
             completion(timeline)
         }

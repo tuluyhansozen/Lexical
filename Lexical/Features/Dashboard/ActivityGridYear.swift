@@ -4,7 +4,7 @@ import LexicalCore
 struct ActivityGridYear: View {
     let points: [HeatmapPoint]
     let differentiateWithoutColor: Bool
-    
+
     // We expect exactly 12 points for the 12 months.
     private let columns = [
         GridItem(.adaptive(minimum: 64, maximum: 72), spacing: 8),
@@ -19,12 +19,12 @@ struct ActivityGridYear: View {
                 if index < points.count {
                     let point = points[index]
                     let level = countToLevel(point.count)
-                    
+
                     VStack(spacing: 2) {
                         Text(monthLabel(from: point.date))
                             .font(.system(size: 13, weight: .semibold, design: .rounded))
                             .foregroundStyle(textColor(for: level, isTitle: true))
-                        
+
                         Text("\(point.count)")
                             .font(.system(size: 10, weight: .medium, design: .rounded))
                             .foregroundStyle(textColor(for: level, isTitle: false))
@@ -60,7 +60,7 @@ struct ActivityGridYear: View {
             }
         }
     }
-    
+
     private func countToLevel(_ count: Int) -> Int {
         let maxCount = max(points.map(\.count).max() ?? 1, 1)
         let normalized = Double(count) / Double(maxCount)
@@ -72,7 +72,7 @@ struct ActivityGridYear: View {
         default: return 4       // rgba(79,115,92,1.0) #4f735c
         }
     }
-    
+
     private func color(for level: Int) -> Color {
         switch level {
         case 0: return Color.uiSurfaceElevated
@@ -83,7 +83,7 @@ struct ActivityGridYear: View {
         default: return Color.uiSurfaceElevated
         }
     }
-    
+
     private func textColor(for level: Int, isTitle: Bool) -> Color {
         if level >= 4 {
             // Darkest background gets white text
@@ -96,13 +96,13 @@ struct ActivityGridYear: View {
             return isTitle ? Color.uiTextSecondary.opacity(0.8) : Color.uiTextSecondary.opacity(0.6)
         }
     }
-    
+
     private func monthLabel(from date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "MMM"
         return formatter.string(from: date)
     }
-    
+
     private func fullMonthLabel(from date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "MMMM yyyy"

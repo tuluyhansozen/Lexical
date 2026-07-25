@@ -53,7 +53,6 @@ struct RecallProgressTrackView: View {
     }
 }
 
-
 struct RecallCardSurface<Content: View>: View {
     let spec: RecallFigmaSpec
     let colorScheme: ColorScheme

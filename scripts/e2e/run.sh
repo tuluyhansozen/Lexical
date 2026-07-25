@@ -2,11 +2,10 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-SIM_ID="${SIM_ID:-98FACCED-3F83-4A94-8D7B-F8905AAF08D1}"
 BUNDLE_ID="${BUNDLE_ID:-com.lexical.Lexical}"
 SCHEME="${SCHEME:-Lexical}"
 DERIVED_DATA_PATH="${DERIVED_DATA_PATH:-$ROOT_DIR/build/derived_data}"
-APP_BUNDLE_DIR="/tmp/Lexical.app"
+APP_BUNDLE_DIR=""
 RUN_ID="$(date +%Y%m%d-%H%M%S)"
 ARTIFACT_DIR="${ARTIFACT_DIR:-$ROOT_DIR/build/e2e_artifacts/$RUN_ID}"
 BUILD_LOG="$ARTIFACT_DIR/build.log"
@@ -22,6 +21,19 @@ fail() {
   echo "[E2E][FAIL] $*" | tee -a "$REPORT_FILE"
   exit 1
 }
+
+select_simulator() {
+  if [[ -n "${SIM_ID:-}" ]]; then
+    printf '%s\n' "$SIM_ID"
+    return
+  fi
+
+  xcrun simctl list devices available |
+    awk -F '[()]' '/iPhone/ && $2 ~ /^[0-9A-F-]+$/ { print $2; exit }'
+}
+
+SIM_ID="$(select_simulator)"
+[[ -n "$SIM_ID" ]] || fail "No available iPhone simulator was found. Set SIM_ID to override."
 
 assert_eq() {
   local expected="$1"
@@ -54,8 +66,8 @@ build_app() {
   (
     cd "$ROOT_DIR"
     xcodebuild \
+      -project "$ROOT_DIR/Lexical.xcodeproj" \
       -scheme "$SCHEME" \
-      -sdk iphonesimulator \
       -destination "platform=iOS Simulator,id=$SIM_ID" \
       -derivedDataPath "$DERIVED_DATA_PATH" \
       build
@@ -67,22 +79,30 @@ build_app() {
 }
 
 package_app_bundle() {
-  local binary="$DERIVED_DATA_PATH/Build/Products/Debug-iphonesimulator/Lexical"
-  local resource_bundle="$DERIVED_DATA_PATH/Build/Products/Debug-iphonesimulator/Lexical_LexicalCore.bundle"
-  local info_plist="$ROOT_DIR/Lexical/Info.plist"
+  local build_settings
+  local target_build_dir
+  local wrapper_name
 
-  [[ -f "$binary" ]] || fail "Missing app binary at $binary"
-  [[ -f "$info_plist" ]] || fail "Missing Info.plist at $info_plist"
-  [[ -d "$resource_bundle" ]] || fail "Missing resource bundle at $resource_bundle"
+  build_settings="$(
+    cd "$ROOT_DIR"
+    xcodebuild \
+      -project "$ROOT_DIR/Lexical.xcodeproj" \
+      -scheme "$SCHEME" \
+      -configuration Debug \
+      -destination "platform=iOS Simulator,id=$SIM_ID" \
+      -derivedDataPath "$DERIVED_DATA_PATH" \
+      -showBuildSettings
+  )"
+  target_build_dir="$(
+    awk -F ' = ' '/^[[:space:]]*TARGET_BUILD_DIR = / { print $2; exit }' <<<"$build_settings"
+  )"
+  wrapper_name="$(
+    awk -F ' = ' '/^[[:space:]]*WRAPPER_NAME = / { print $2; exit }' <<<"$build_settings"
+  )"
+  APP_BUNDLE_DIR="$target_build_dir/$wrapper_name"
 
-  rm -rf "$APP_BUNDLE_DIR"
-  mkdir -p "$APP_BUNDLE_DIR"
-  cp "$binary" "$APP_BUNDLE_DIR/Lexical"
-  cp "$info_plist" "$APP_BUNDLE_DIR/Info.plist"
-  cp -R "$resource_bundle" "$APP_BUNDLE_DIR/Lexical_LexicalCore.bundle"
-  echo "APPL????" > "$APP_BUNDLE_DIR/PkgInfo"
-  codesign --force --sign - --timestamp=none "$APP_BUNDLE_DIR" >/dev/null
-  log "[PASS] Packaged app bundle at $APP_BUNDLE_DIR"
+  [[ -d "$APP_BUNDLE_DIR" ]] || fail "Missing built app at $APP_BUNDLE_DIR"
+  log "[PASS] Using built app bundle at $APP_BUNDLE_DIR"
 }
 
 install_fresh() {

@@ -12,7 +12,7 @@ struct ActivityGridWeek: View {
                 if index < points.count {
                     let point = points[index]
                     let level = countToLevel(point.count)
-                    
+
                     VStack(spacing: 6) {
                         Text(dayLabel(from: point.date))
                             .font(.system(size: 10, weight: .medium, design: .rounded))
@@ -39,7 +39,7 @@ struct ActivityGridWeek: View {
                                         }
                                     }
                             }
-                            
+
                             if point.count > 0 {
                                 Text("\(point.count)")
                                     .font(.system(size: 16, weight: .medium, design: .rounded))
@@ -63,7 +63,7 @@ struct ActivityGridWeek: View {
         }
         .frame(maxWidth: .infinity)
     }
-    
+
     // Convert count to 0-4 level
     private func countToLevel(_ count: Int) -> Int {
         if count == 0 { return 0 }
@@ -76,7 +76,7 @@ struct ActivityGridWeek: View {
         default: return 4
         }
     }
-    
+
     private func textColor(for level: Int) -> Color {
         switch level {
         case 3, 4: return .white
@@ -84,7 +84,7 @@ struct ActivityGridWeek: View {
         default: return .clear
         }
     }
-    
+
     private func color(for level: Int) -> Color {
         switch level {
         case 0: return Color.uiSurfaceElevated
@@ -95,13 +95,13 @@ struct ActivityGridWeek: View {
         default: return Color.uiSurfaceElevated
         }
     }
-    
+
     private func dayLabel(from date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "E"
         return String(formatter.string(from: date).prefix(1)).uppercased()
     }
-    
+
     private func dayFullName(from date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateFormat = "EEEE"

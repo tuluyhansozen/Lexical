@@ -3,15 +3,15 @@ import Foundation
 /// FSRS v4.5 Scheduler Implementation
 /// Handles the math for memory stability and next interval calculation.
 public actor FSRSV4Engine {
-    
+
     public init() {}
 
     // FSRS Constants (Default parameters for optimized performance)
     public static let defaultWeights: [Double] = [
-        0.40255, 1.18385, 3.173, 15.69105, 
-        7.19605, 0.5345, 1.4604, 0.0046, 
-        1.54575, 0.1192, 1.01925, 1.9395, 
-        0.09615, 0.3246, 1.37885, 0.03105, 
+        0.40255, 1.18385, 3.173, 15.69105,
+        7.19605, 0.5345, 1.4604, 0.0046,
+        1.54575, 0.1192, 1.01925, 1.9395,
+        0.09615, 0.3246, 1.37885, 0.03105,
         2.7068
     ]
 
@@ -26,13 +26,13 @@ public actor FSRSV4Engine {
             return value
         }
     }
-    
+
     public struct FSRSState: Sendable {
         public let stability: Double
         public let difficulty: Double
         public let retrievability: Double
     }
-    
+
     /// Calculate the next state based on current parameters and grade
     public func nextState(
         currentStability: Double,
@@ -43,29 +43,29 @@ public actor FSRSV4Engine {
         weights: [Double]? = nil
     ) -> FSRSState {
         let w = Self.resolvedWeights(weights)
-        
+
         let retention = forgettingCurve(daysElapsed: daysElapsed, stability: currentStability)
-        
+
         // 1. Update Difficulty
         var nextD = currentDifficulty - w[6] * (Double(grade) - 3.0)
         nextD = w[5] * currentDifficulty + (1 - w[5]) * nextD
         // Mean reversion constraint
         // Clamp 1..10
         nextD = min(max(nextD, 1.0), 10.0)
-        
+
         // 2. Update Stability
         var nextS: Double = 0.0
-        
+
         if recalled {
             // Success (Grade 3 or 4)
             // S' = S * (1 + exp(w8) * (11-D) * S^-w9 * (exp(w10 * (1-R)) - 1))
             // Simplified reference impl:
             // Standard FSRS 4.5:
             // If grade >= 3
-            
+
             let factor = exp(w[8]) * (11 - nextD) * pow(currentStability, -w[9]) * (exp(w[10] * (1 - retention)) - 1)
             nextS = currentStability * (1 + factor)
-             
+
             // Easy Bonus (Grade 4)
             if grade == 4 {
                 nextS *= w[13] // hard_penalty is usually for 'Hard' pass, but standard FSRS 'Easy' might enforce boost
@@ -74,7 +74,7 @@ public actor FSRSV4Engine {
                 // Let's stick to a robust standard implementation logic.
             }
         } else {
-            // Fail (Grade 1 or 2 in this simplified logic, though Grade 2 is "Hard" pass usually. 
+            // Fail (Grade 1 or 2 in this simplified logic, though Grade 2 is "Hard" pass usually.
             // In typical FSRS/Anki: 1=Again(Fail), 2=Hard(Pass), 3=Good(Pass), 4=Easy(Pass)
             // Skill file says: "Brain Boost Trigger: Grade 1 or 2"
             // So we treat 1 and 2 as "Reset" or "Short interval" logic, BUT
@@ -84,10 +84,10 @@ public actor FSRSV4Engine {
             // But Brain Boost wants to queue Re-Insert on Grade 2.
             // Checks: "Trigger: Grade 1 (Again) or 2 (Hard)."
             // "S' = min(S * retention_factor, max_fail_stability)" for Fail.
-            
+
             // We will treat Grade 1 as TRUE FAIL. Grade 2 as PASS but with penalty?
             // "Loop until Grade >= 3". So Grade 2 is treated as "Not graduated yet" for the sessions.
-            
+
             // For Stability calculation purposes:
             // Use standard FSRS logic:
             if grade == 1 {
@@ -109,14 +109,14 @@ public actor FSRSV4Engine {
             retrievability: retention
         )
     }
-    
+
     /// Calculate days until retrievability drops to target r
     public func nextInterval(stability: Double, requestRetention: Double = 0.9) -> Double {
         // I = S/19 * (1/r - 1) doesn't match w-params often.
         // Standard formula: I = S * 9 * (1/r - 1)
         return stability * 9 * (1 / requestRetention - 1)
     }
-    
+
     private func forgettingCurve(daysElapsed: Double, stability: Double) -> Double {
         return pow(1 + 19 * daysElapsed / stability, -1)
     }
