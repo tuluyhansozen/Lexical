@@ -25,12 +25,14 @@ let package = Package(
             name: "Lexical",
             dependencies: ["LexicalCore"],
             path: "Lexical",
-        exclude: [
-            "Info.plist",
-            "PrivacyInfo.xcprivacy",
-            "Resources/StoreKit/Lexical.storekit"
-        ],
+            exclude: [
+                "Info.plist",
+                "Lexical.entitlements",
+                "Lexical.Release.entitlements",
+                "Resources/StoreKit/Lexical.storekit"
+            ],
             resources: [
+                .process("PrivacyInfo.xcprivacy"),
                 .process("Resources/ArticleTemplateBank.json"),
                 .process("Resources/Seeds/seed_data.json"),
                 .process("Resources/Seeds/roots.json"),
@@ -51,7 +53,11 @@ let package = Package(
             dependencies: ["LexicalCore"],
             path: "LexicalWidget",
             exclude: [
-                "Info.plist"
+                "Info.plist",
+                "LexicalWidget.entitlements"
+            ],
+            resources: [
+                .process("PrivacyInfo.xcprivacy")
             ],
             linkerSettings: [
                 .unsafeFlags([

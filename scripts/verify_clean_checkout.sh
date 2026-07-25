@@ -94,6 +94,8 @@ if [[ ! -d "$APP_BUNDLE" ]]; then
   exit 1
 fi
 
-EXPECT_WIDGET=0 "$CHECKOUT_DIR/scripts/verify_release_bundle.sh" "$APP_BUNDLE"
+EXPECT_PRODUCTION_ENTITLEMENTS=0 \
+  EXPECT_WIDGET=0 \
+  "$CHECKOUT_DIR/scripts/verify_release_bundle.sh" "$APP_BUNDLE"
 
 echo "Clean-checkout verification passed."

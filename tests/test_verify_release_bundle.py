@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import plistlib
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -21,14 +23,145 @@ class VerifyReleaseBundleTests(unittest.TestCase):
             text=True,
         )
 
-    @staticmethod
-    def make_valid_app(root: Path) -> Path:
+    def make_valid_app(self, root: Path) -> Path:
         app = root / "Lexical.app"
         resources = app / "Resources"
         resources.mkdir(parents=True)
         (resources / "seed_data.json").write_text("[]\n", encoding="utf-8")
         (resources / "roots.json").write_text("[]\n", encoding="utf-8")
+        executable = app / "Lexical"
+        shutil.copyfile("/usr/bin/yes", executable)
+        executable.chmod(0o755)
+
+        self.write_plist(
+            app / "Info.plist",
+            {
+                "CFBundleExecutable": "Lexical",
+                "CFBundleIdentifier": "com.lexical.Lexical",
+                "CFBundleIcons": {
+                    "CFBundlePrimaryIcon": {
+                        "CFBundleIconFiles": ["AppIcon60x60"],
+                        "CFBundleIconName": "AppIcon",
+                    }
+                },
+                "CFBundleURLTypes": [
+                    {
+                        "CFBundleURLName": "com.lexical.Lexical",
+                        "CFBundleURLSchemes": ["lexical"],
+                    }
+                ],
+                "MinimumOSVersion": "17.0",
+            },
+        )
+        self.sign_app(
+            app,
+            {
+                "com.apple.security.application-groups": [
+                    "group.com.lexical.Lexical"
+                ],
+                "com.apple.developer.icloud-services": ["CloudKit"],
+                "com.apple.developer.icloud-container-identifiers": [
+                    "iCloud.com.lexical.app"
+                ],
+                "com.apple.developer.icloud-container-environment":
+                    "Production",
+                "com.apple.developer.applesignin": ["Default"],
+                "com.apple.developer.devicecheck.appattest-environment":
+                    "production",
+                "aps-environment": "production",
+            },
+        )
+        self.write_plist(
+            app / "PrivacyInfo.xcprivacy",
+            {
+                "NSPrivacyTracking": False,
+                "NSPrivacyCollectedDataTypes": [
+                    {
+                        "NSPrivacyCollectedDataType":
+                            "NSPrivacyCollectedDataTypeUserID",
+                        "NSPrivacyCollectedDataTypeLinked": True,
+                        "NSPrivacyCollectedDataTypeTracking": False,
+                        "NSPrivacyCollectedDataTypePurposes": [
+                            "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+                        ],
+                    },
+                    {
+                        "NSPrivacyCollectedDataType":
+                            "NSPrivacyCollectedDataTypePurchaseHistory",
+                        "NSPrivacyCollectedDataTypeLinked": True,
+                        "NSPrivacyCollectedDataTypeTracking": False,
+                        "NSPrivacyCollectedDataTypePurposes": [
+                            "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+                        ],
+                    },
+                    {
+                        "NSPrivacyCollectedDataType":
+                            "NSPrivacyCollectedDataTypeProductInteraction",
+                        "NSPrivacyCollectedDataTypeLinked": True,
+                        "NSPrivacyCollectedDataTypeTracking": False,
+                        "NSPrivacyCollectedDataTypePurposes": [
+                            "NSPrivacyCollectedDataTypePurposeProductPersonalization"
+                        ],
+                    },
+                    {
+                        "NSPrivacyCollectedDataType":
+                            "NSPrivacyCollectedDataTypeOtherUserContent",
+                        "NSPrivacyCollectedDataTypeLinked": False,
+                        "NSPrivacyCollectedDataTypeTracking": False,
+                        "NSPrivacyCollectedDataTypePurposes": [
+                            "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+                        ],
+                    },
+                ],
+                "NSPrivacyAccessedAPITypes": [
+                    {
+                        "NSPrivacyAccessedAPIType":
+                            "NSPrivacyAccessedAPICategoryUserDefaults",
+                        "NSPrivacyAccessedAPITypeReasons": [
+                            "CA92.1",
+                            "1C8F.1",
+                        ],
+                    }
+                ],
+            },
+        )
         return app
+
+    @staticmethod
+    def write_plist(path: Path, value: dict[str, object]) -> None:
+        with path.open("wb") as file:
+            plistlib.dump(value, file)
+
+    def sign_app(
+        self,
+        app: Path,
+        entitlements: dict[str, object],
+    ) -> None:
+        privacy_path = app / "PrivacyInfo.xcprivacy"
+        parked_privacy_path = app.parent / "PrivacyInfo.xcprivacy"
+        if privacy_path.exists():
+            privacy_path.rename(parked_privacy_path)
+
+        entitlements_path = app.parent / "entitlements.plist"
+        self.write_plist(entitlements_path, entitlements)
+        try:
+            subprocess.run(
+                [
+                    "/usr/bin/codesign",
+                    "--force",
+                    "--sign",
+                    "-",
+                    "--entitlements",
+                    str(entitlements_path),
+                    str(app),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        finally:
+            if parked_privacy_path.exists():
+                parked_privacy_path.rename(privacy_path)
 
     def test_missing_input_returns_exit_two(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -102,6 +235,125 @@ class VerifyReleaseBundleTests(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("roots.json", result.stderr)
+
+    def test_missing_privacy_manifest_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            app = self.make_valid_app(Path(temporary_directory))
+            (app / "PrivacyInfo.xcprivacy").unlink()
+            result = self.run_verifier(app)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("privacy manifest", result.stderr.lower())
+
+    def test_missing_lexical_url_scheme_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            app = self.make_valid_app(Path(temporary_directory))
+            info_path = app / "Info.plist"
+            with info_path.open("rb") as file:
+                info = plistlib.load(file)
+            info["CFBundleURLTypes"] = []
+            self.write_plist(info_path, info)
+            result = self.run_verifier(app)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("lexical URL scheme", result.stderr)
+
+    def test_missing_primary_app_icon_metadata_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            app = self.make_valid_app(Path(temporary_directory))
+            info_path = app / "Info.plist"
+            with info_path.open("rb") as file:
+                info = plistlib.load(file)
+            info.pop("CFBundleIcons")
+            self.write_plist(info_path, info)
+            result = self.run_verifier(app)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("primary app icon", result.stderr)
+
+    def test_minimum_os_below_seventeen_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            app = self.make_valid_app(Path(temporary_directory))
+            info_path = app / "Info.plist"
+            with info_path.open("rb") as file:
+                info = plistlib.load(file)
+            info["MinimumOSVersion"] = "16.7"
+            self.write_plist(info_path, info)
+            result = self.run_verifier(app)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("MinimumOSVersion", result.stderr)
+
+    def test_privacy_manifest_requires_collected_data_and_no_tracking(
+        self,
+    ) -> None:
+        invalid_privacy_values = (
+            {
+                "NSPrivacyTracking": True,
+                "NSPrivacyCollectedDataTypes": [{"placeholder": True}],
+                "NSPrivacyAccessedAPITypes": [{"placeholder": True}],
+            },
+            {
+                "NSPrivacyTracking": False,
+                "NSPrivacyCollectedDataTypes": [],
+                "NSPrivacyAccessedAPITypes": [{"placeholder": True}],
+            },
+            {
+                "NSPrivacyTracking": False,
+                "NSPrivacyCollectedDataTypes": [{"placeholder": True}],
+                "NSPrivacyAccessedAPITypes": [],
+            },
+        )
+
+        for privacy_value in invalid_privacy_values:
+            with self.subTest(privacy_value=privacy_value):
+                with tempfile.TemporaryDirectory() as temporary_directory:
+                    app = self.make_valid_app(Path(temporary_directory))
+                    self.write_plist(
+                        app / "PrivacyInfo.xcprivacy",
+                        privacy_value,
+                    )
+                    result = self.run_verifier(app)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("privacy manifest", result.stderr.lower())
+
+    def test_missing_release_entitlement_fails(self) -> None:
+        required_entitlements = (
+            "com.apple.security.application-groups",
+            "com.apple.developer.icloud-services",
+            "com.apple.developer.icloud-container-identifiers",
+            "com.apple.developer.icloud-container-environment",
+            "com.apple.developer.applesignin",
+            "com.apple.developer.devicecheck.appattest-environment",
+            "aps-environment",
+        )
+        valid_entitlements: dict[str, object] = {
+            "com.apple.security.application-groups": [
+                "group.com.lexical.Lexical"
+            ],
+            "com.apple.developer.icloud-services": ["CloudKit"],
+            "com.apple.developer.icloud-container-identifiers": [
+                "iCloud.com.lexical.app"
+            ],
+            "com.apple.developer.icloud-container-environment": "Production",
+            "com.apple.developer.applesignin": ["Default"],
+            "com.apple.developer.devicecheck.appattest-environment":
+                "production",
+            "aps-environment": "production",
+        }
+
+        for entitlement in required_entitlements:
+            with self.subTest(entitlement=entitlement):
+                with tempfile.TemporaryDirectory() as temporary_directory:
+                    app = self.make_valid_app(Path(temporary_directory))
+                    invalid_entitlements = valid_entitlements.copy()
+                    invalid_entitlements.pop(entitlement)
+                    self.sign_app(app, invalid_entitlements)
+                    result = self.run_verifier(app)
+
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(entitlement, result.stderr)
 
 
 if __name__ == "__main__":

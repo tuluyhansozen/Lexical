@@ -6,6 +6,19 @@
 	<string>Lexical</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.lexical.Lexical</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.lexical.Lexical</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>lexical</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleName</key>
 	<string>Lexical</string>
 	<key>CFBundlePackageType</key>
@@ -27,6 +40,10 @@
 	<string>https://lexical.app/terms</string>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UIRequiresFullScreen</key>
 	<true/>
 </dict>

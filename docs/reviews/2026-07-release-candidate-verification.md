@@ -20,16 +20,20 @@ is not accepted as a substitute.
 | Gate | Command or CI job | Result |
 | --- | --- | --- |
 | Swift package tests | `swift test --scratch-path /tmp/LexicalTask1` | PASS — 170 tests |
-| Release-bundle matcher tests | `python3 -m unittest tests.test_verify_release_bundle` | PASS — 6 tests |
+| Release-bundle matcher tests | `python3 -m unittest tests.test_verify_release_bundle` | PASS — 13 tests |
 | LexicalCoreTests simulator-SDK compile | `xcodebuild -project Lexical.xcodeproj -target LexicalCoreTests -sdk iphonesimulator26.5 ... build` | PASS |
 | LexicalTests simulator-SDK compile | `xcodebuild -project Lexical.xcodeproj -target LexicalTests -sdk iphonesimulator26.5 ... build` | PASS |
 | LexicalUITests simulator-SDK compile | `xcodebuild -project Lexical.xcodeproj -target LexicalUITests -sdk iphonesimulator26.5 ... build` | PASS |
 | Release simulator-SDK build | `xcodebuild -project Lexical.xcodeproj -target Lexical -sdk iphonesimulator26.5 -configuration Release ... build` | PASS |
 | Release bundle hygiene | `bash scripts/verify_release_bundle.sh /tmp/LexicalTask2ReleaseTarget/Products/Release-iphonesimulator/Lexical.app` | PASS |
+| Task 3 Release simulator-SDK build | `xcodebuild -project Lexical.xcodeproj -target Lexical -sdk iphonesimulator26.5 -configuration Release CONFIGURATION_BUILD_DIR=/tmp/LexicalTask3NoIcon/Release-iphonesimulator build` | PASS — privacy manifest, routes, and Release source entitlements compile |
+| Task 3 bundle configuration | `EXPECT_PRODUCTION_ENTITLEMENTS=0 bash scripts/verify_release_bundle.sh /tmp/LexicalTask3NoIcon/Release-iphonesimulator/Lexical.app` | BLOCKED — no approved app icon exists in the repository |
+| Required-reason API source scan | See `docs/reviews/app-privacy-data-map.md` | PASS — UserDefaults only; CA92.1 and 1C8F.1 declared |
+| Required-reason API Release-binary scan | `nm -u Lexical.app/Lexical \| xcrun swift-demangle` | PASS — UserDefaults/AppStorage present; no other required-reason category matched |
 | SwiftFormat | `swiftformat --lint .` | PASS |
 | SwiftLint | `python3 scripts/run_swiftlint.py` | PASS — portable baseline |
 | ShellCheck | `find scripts -name '*.sh' -print0 \| xargs -0 shellcheck --severity=warning` | PASS |
-| Python regression tests | `python3 -m unittest discover -s tests -p 'test_*.py'` | PASS — 35 tests |
+| Python regression tests | `python3 -m unittest discover -s tests -p 'test_*.py'` | PASS — 42 tests |
 | Seed-tool regression tests | `PYTHONPATH=scripts/db python3 -m unittest discover -s scripts/db -p 'test_*.py'` | PASS — 13 tests |
 | iOS simulator execution | `ios-release-gates` | PENDING — add successful job URL |
 | Generic simulator analysis | `ios-release-gates` | PENDING — add successful job URL |
@@ -41,3 +45,8 @@ is not accepted as a substitute.
 - The two repository PKCS#12 files must be treated as compromised. Revocation,
   replacement signing-asset issuance, and incident-ticket evidence require
   Apple Developer account access and are not available from this workspace.
+- No approved app icon or brand source exists in the repository. A final
+  1024×1024 asset requires human approval before it can satisfy Task 3.
+- The production LLM processor's retention/deletion terms and a user-facing
+  CloudKit deletion flow are not defined. The conservative manifest is present,
+  but these policy and product gaps remain release blockers.
