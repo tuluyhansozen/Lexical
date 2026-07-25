@@ -1,4 +1,6 @@
 *.log
+*.p12
+*.pfx
 .DS_Store
 
 # Agent tasks (documented as untracked)
@@ -49,10 +51,15 @@ __pycache__/
 *.py[cod]
 
 # Seed generation artifacts
+Lexical/Resources/Seeds/*checkpoint*.jsonl
+Lexical/Resources/Seeds/*rerun*.log
+Lexical/Resources/Seeds/seed_data.backup*.json
+Lexical/Resources/Seeds/seed_data_updated*.json
 Lexical/Resources/Seeds/seed_data_refined*.partial.json
 Lexical/Resources/Seeds/sensitive_exclusions*.report.json
 Lexical/Resources/Seeds/seed_data_rerun_input.json
-Lexical/Resources/Seeds/seed_data_updated_rerun_v5.json
+Lexical/Resources/Icons/.tmp/
+Lexical/Resources/Icons/tmp/
 .agent-test-logs/
 periphery_baseline.txt
 
