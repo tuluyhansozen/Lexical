@@ -47,6 +47,16 @@
                ReferencedContainer = "container:Lexical.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "DD0A22FE90836FB37DC21B24"
+               BuildableName = "LexicalTests.xctest"
+               BlueprintName = "LexicalTests"
+               ReferencedContainer = "container:Lexical.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction
