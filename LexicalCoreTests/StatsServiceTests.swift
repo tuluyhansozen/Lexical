@@ -329,7 +329,7 @@ final class StatsServiceTests: XCTestCase {
 
     private func makeInMemoryContainer() throws -> ModelContainer {
         let schema = Schema(LexicalSchemaV5.models)
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 

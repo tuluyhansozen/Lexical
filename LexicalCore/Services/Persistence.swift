@@ -31,7 +31,7 @@ public struct Persistence {
         startupIssue = nil
 
         if isRunningTests {
-            let inMemoryConfiguration = ModelConfiguration(isStoredInMemoryOnly: true)
+            let inMemoryConfiguration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
             do {
                 return try ModelContainer(
                     for: schema,
@@ -55,7 +55,10 @@ public struct Persistence {
             print("💾 Persistence: Using standard Documents container at \(storeURL.path)")
         }
 
-        let modelConfiguration = ModelConfiguration(url: storeURL, allowsSave: true)
+        // CloudKit sync is a custom incremental engine, not SwiftData mirroring.
+        // With the iCloud entitlement present, the default .automatic would
+        // enable mirroring and reject this schema (.unique attributes).
+        let modelConfiguration = ModelConfiguration(url: storeURL, allowsSave: true, cloudKitDatabase: .none)
 
         do {
             return try ModelContainer(
@@ -154,7 +157,7 @@ public struct Persistence {
     }
 
     private static func makeInMemoryFallbackContainer(schema: Schema, context: String) -> ModelContainer {
-        let inMemoryConfiguration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let inMemoryConfiguration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         do {
             print("⚠️ Persistence: entering in-memory recovery mode (\(context))")
             return try ModelContainer(

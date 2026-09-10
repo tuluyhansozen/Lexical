@@ -693,7 +693,7 @@ private extension Array {
 
 @MainActor
 private func explorePreviewContainer() -> ModelContainer {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
         for: MorphologicalRoot.self,
         LexemeDefinition.self,

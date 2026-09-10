@@ -450,7 +450,7 @@ struct StatBadge: View {
 // so word highlighting will NOT render in Xcode Canvas preview.
 // Build and run in the Simulator to see colored highlights.
 #Preview {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
         for: UserProfile.self,
              UserWordState.self,

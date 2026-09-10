@@ -562,7 +562,7 @@ private struct OnboardingPagerStyle: ViewModifier {
 
 @MainActor
 private func onboardingPreviewContainer() -> ModelContainer {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
         for: InterestProfile.self,
              UserProfile.self,

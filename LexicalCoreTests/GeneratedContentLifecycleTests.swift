@@ -117,13 +117,13 @@ final class GeneratedContentLifecycleTests: XCTestCase {
 
     private func makeInMemoryV4Container() throws -> ModelContainer {
         let schema = Schema(GeneratedContentSchemaV4.models)
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
     private func makeMigratedV4Container(storeURL: URL) throws -> ModelContainer {
         let schema = Schema(GeneratedContentSchemaV4.models)
-        let configuration = ModelConfiguration(url: storeURL, allowsSave: true)
+        let configuration = ModelConfiguration(url: storeURL, allowsSave: true, cloudKitDatabase: .none)
         return try ModelContainer(
             for: schema,
             migrationPlan: GeneratedContentMigrationPlan.self,
@@ -133,7 +133,7 @@ final class GeneratedContentLifecycleTests: XCTestCase {
 
     private func seedV3Store(at storeURL: URL) throws {
         let schema = Schema(GeneratedContentSchemaV3.models)
-        let configuration = ModelConfiguration(url: storeURL, allowsSave: true)
+        let configuration = ModelConfiguration(url: storeURL, allowsSave: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let context = container.mainContext
 

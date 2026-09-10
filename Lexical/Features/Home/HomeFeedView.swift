@@ -385,7 +385,7 @@ struct HomeFeedView: View {
 }
 
 #Preview("Feed with Articles") {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
         for: UserProfile.self,
              UserWordState.self,
@@ -529,7 +529,7 @@ struct HomeFeedView: View {
 }
 
 #Preview("Empty State") {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
         for: UserProfile.self,
              UserWordState.self,
