@@ -51,3 +51,13 @@ were produced while no compatible runtime existed.
 - The production LLM processor's retention/deletion terms and a user-facing
   CloudKit deletion flow are not defined. The conservative manifest is present,
   but these policy and product gaps remain release blockers.
+
+## Signing configuration
+
+2026-09-11: the hardcoded team identifier `6H326J7PGT` was removed from
+`project.pbxproj` because the owner is not enrolled in the Apple Developer
+Program and the identifier must not remain an assumed identity. Simulator
+builds sign ad hoc; device/archive signing requires an explicit override,
+for example `xcodebuild DEVELOPMENT_TEAM=<team> -allowProvisioningUpdates`,
+on a machine that holds real signing assets. Signed-archive gates stay
+BLOCKED until then.
