@@ -7,13 +7,13 @@ has either a successful local transcript or a successful CI job URL.
 
 - Xcode: 26.5 (17F42)
 - Swift: 6.3.2
-- Installed simulator runtime: iOS 26.2 (23C54)
+- Installed simulator runtimes: iOS 26.2 (23C54), iOS 26.5 arm64 (23F73)
 - Selected SDK: iOS/iOS Simulator 26.5
 
-The local SDK and simulator runtime are incompatible: `xcodebuild
--showdestinations` reports no eligible iOS Simulator destination. Simulator
-execution therefore remains pending in `ios-release-gates`; local `swift test`
-is not accepted as a substitute.
+2026-09-11 update: the iOS 26.5 (23F73) simulator runtime is installed and
+`xcodebuild -showdestinations` lists eligible iOS 26.5 simulators, so
+simulator gates now run locally. Historical rows recorded before this date
+were produced while no compatible runtime existed.
 
 ## Evidence
 
@@ -27,7 +27,8 @@ is not accepted as a substitute.
 | Release simulator-SDK build | `xcodebuild -project Lexical.xcodeproj -target Lexical -sdk iphonesimulator26.5 -configuration Release ... build` | PASS |
 | Release bundle hygiene | `bash scripts/verify_release_bundle.sh /tmp/LexicalTask2ReleaseTarget/Products/Release-iphonesimulator/Lexical.app` | PASS |
 | Task 3 Release simulator-SDK build | `xcodebuild -project Lexical.xcodeproj -target Lexical -sdk iphonesimulator26.5 -configuration Release CONFIGURATION_BUILD_DIR=/tmp/LexicalTask3NoIcon/Release-iphonesimulator build` | PASS — privacy manifest, routes, and Release source entitlements compile |
-| Task 3 bundle configuration | `EXPECT_PRODUCTION_ENTITLEMENTS=0 bash scripts/verify_release_bundle.sh /tmp/LexicalTask3NoIcon/Release-iphonesimulator/Lexical.app` | BLOCKED — no approved app icon exists in the repository |
+| Task 3 bundle configuration | `EXPECT_PRODUCTION_ENTITLEMENTS=0 bash scripts/verify_release_bundle.sh /tmp/LexicalTask3Icon/Build/Products/Release-iphonesimulator/Lexical.app` | PASS (2026-09-11) — icon candidate compiled into Assets.car, CFBundleIcons present; human brand approval of the icon remains pending |
+| Full scheme simulator tests | `xcodebuild -project Lexical.xcodeproj -scheme Lexical -destination "platform=iOS Simulator,id=8BB97985-B368-4013-A10D-44F21CCEBF0B" test` | PASS (2026-09-11) — 175 tests, 0 failures across LexicalCoreTests, LexicalTests, LexicalUITests on iPhone 17 Pro (iOS 26.5); first hosted run surfaced and fixed the SwiftData automatic-CloudKit-mirroring crash |
 | Required-reason API source scan | See `docs/reviews/app-privacy-data-map.md` | PASS — UserDefaults only; CA92.1 and 1C8F.1 declared |
 | Required-reason API Release-binary scan | `nm -u Lexical.app/Lexical \| xcrun swift-demangle` | PASS — UserDefaults/AppStorage present; no other required-reason category matched |
 | SwiftFormat | `swiftformat --lint .` | PASS |

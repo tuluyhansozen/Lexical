@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		009A11C0DE001A55E7A1B001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 009A11C0DE001A55E7A1B002 /* Assets.xcassets */; };
 		00B1DA1BE4CCCDB0F7B4530D /* ReviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9B487DF44C114D2973A0AC0 /* ReviewCard.swift */; };
 		0153ABAA1BEDC14CEF124D60 /* RankPromotionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C3A21964B64E0D9618432B /* RankPromotionEngineTests.swift */; };
 		021BB69517AF7C1C9ECEEB15 /* RecallFigmaSpecTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36129952D20B1381DD14916 /* RecallFigmaSpecTests.swift */; };
@@ -208,6 +209,7 @@
 
 /* Begin PBXFileReference section */
 		009090C765D95EA6F4C4767D /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
+		009A11C0DE001A55E7A1B002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		02B4945B0E1B19F14E15544B /* OnboardingProgressGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingProgressGateTests.swift; sourceTree = "<group>"; };
 		02C04EAAB2AA7098DA998B83 /* ManageInterestsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageInterestsView.swift; sourceTree = "<group>"; };
 		09EBCAAE296B152DE7E17EEC /* CloudKitSyncManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncManager.swift; sourceTree = "<group>"; };
@@ -681,6 +683,7 @@
 		A042A3FFD5A37EBA6E07039F /* Lexical */ = {
 			isa = PBXGroup;
 			children = (
+				009A11C0DE001A55E7A1B002 /* Assets.xcassets */,
 				4229DB5E539A842963352765 /* ContentView.swift */,
 				1051B33438E3519E9FFB5689 /* LexicalApp.swift */,
 				C386118CCE4332794D997B75 /* Features */,
@@ -958,6 +961,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				009A11C0DE001A55E7A1B001 /* Assets.xcassets in Resources */,
 				752C0AE650DDB355F7F7B47E /* ArticleTemplateBank.json in Resources */,
 				1453B4A2950B2DE8106042B0 /* roots.json in Resources */,
 				E9BF43DDAD2F0D63BC800D21 /* seed_data.json in Resources */,

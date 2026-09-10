@@ -26,6 +26,7 @@ let package = Package(
             dependencies: ["LexicalCore"],
             path: "Lexical",
             exclude: [
+                "Assets.xcassets",
                 "Info.plist",
                 "Lexical.entitlements",
                 "Lexical.Release.entitlements",
