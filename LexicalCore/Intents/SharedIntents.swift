@@ -82,6 +82,7 @@ public struct GetDueCountIntent: AppIntent {
 public struct GradeCardIntent: AppIntent {
     public static var title: LocalizedStringResource = "Grade Card"
     public static var description = IntentDescription("Grades a specific card from a widget.")
+    public static var openAppWhenRun: Bool = true
 
     @Parameter(title: "Lemma")
     public var lemma: String?
@@ -96,27 +97,26 @@ public struct GradeCardIntent: AppIntent {
         self.grade = grade
     }
 
-    @MainActor
+    // May execute in an extension process, so it never touches SwiftData.
+    // It stages one idempotent command; the app consumes it through
+    // ReviewWriteCoordinator and refreshes the widget snapshot.
     public func perform() async throws -> some IntentResult {
-        guard let lemma = lemma?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
-              !lemma.isEmpty,
-              let grade,
-              (1...4).contains(grade) else {
+        guard let lemma = lemma?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased(),
+            !lemma.isEmpty,
+            let grade,
+            (1...4).contains(grade) else {
             return .result()
         }
 
-        let modelContext = ModelContext(Persistence.sharedModelContainer)
-
-        do {
-            _ = try await ReviewWriteCoordinator.submitExplicitReview(
-                grade: grade,
-                lemma: lemma,
-                durationMs: 0,
-                modelContext: modelContext
-            )
-        } catch {
-            print("GradeCardIntent error: \(error)")
-        }
+        let command = PendingReviewCommand(
+            id: UUID().uuidString,
+            lemma: lemma,
+            grade: grade,
+            createdAt: Date()
+        )
+        try? PendingReviewCommandStore.appGroup()?.stage(command)
 
         return .result()
     }

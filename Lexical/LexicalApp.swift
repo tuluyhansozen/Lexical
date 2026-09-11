@@ -76,6 +76,7 @@ struct LexicalApp: App {
 }
 
 private struct RootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var didRunBootstrapTasks = false
     @State private var didScheduleDeferredCloudSync = false
     @State private var persistenceStartupIssue: Persistence.StartupIssue? = Persistence.startupIssue
@@ -108,6 +109,12 @@ private struct RootView: View {
                 // Use new VocabularySeeder for 5000-entry seed_data.json
                 await VocabularySeeder.shared.seed(modelContainer: Persistence.sharedModelContainer)
                 SeedLexemeIndex.prewarm()
+
+                await consumeWidgetCommandsAndRefreshSnapshot()
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                guard newPhase == .active, didRunBootstrapTasks else { return }
+                Task { await consumeWidgetCommandsAndRefreshSnapshot() }
             }
             .task(id: didRunBootstrapTasks) {
                 guard didRunBootstrapTasks else { return }
@@ -133,5 +140,12 @@ private struct RootView: View {
                     dismissButton: .default(Text("Continue"))
                 )
             }
+    }
+
+    @MainActor
+    private func consumeWidgetCommandsAndRefreshSnapshot() async {
+        let modelContext = Persistence.sharedModelContainer.mainContext
+        _ = await PendingReviewCommandConsumer.consumeAll(modelContext: modelContext)
+        WidgetSnapshotService.refreshSharedSnapshot(modelContext: modelContext)
     }
 }

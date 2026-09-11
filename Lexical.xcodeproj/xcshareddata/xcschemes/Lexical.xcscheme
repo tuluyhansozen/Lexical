@@ -20,6 +20,20 @@
                ReferencedContainer = "container:Lexical.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "0D317A007A007A007A007A00"
+               BuildableName = "LexicalWidget.appex"
+               BlueprintName = "LexicalWidget"
+               ReferencedContainer = "container:Lexical.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction

@@ -299,17 +299,21 @@ if widget_info_path:
             f"found {widget_minimum_os}"
         )
 
-    widget_entitlements = read_plist(
-        widget_entitlements_path,
-        "widget entitlements",
-    )
-    if widget_entitlements.get(
-        "com.apple.security.application-groups"
-    ) != ["group.com.lexical.Lexical"]:
-        fail(
-            "widget entitlement com.apple.security.application-groups "
-            "must contain group.com.lexical.Lexical"
+    # Simulator signatures carry no entitlements; only a signed archive
+    # proves them, so the widget app-group check follows the same flag as
+    # the app entitlement check.
+    if expect_production_entitlements == "1":
+        widget_entitlements = read_plist(
+            widget_entitlements_path,
+            "widget entitlements",
         )
+        if widget_entitlements.get(
+            "com.apple.security.application-groups"
+        ) != ["group.com.lexical.Lexical"]:
+            fail(
+                "widget entitlement com.apple.security.application-groups "
+                "must contain group.com.lexical.Lexical"
+            )
 PY
 
 echo "release bundle hygiene passed: $app_path"

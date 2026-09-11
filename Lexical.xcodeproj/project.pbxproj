@@ -8,6 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		009A11C0DE001A55E7A1B001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 009A11C0DE001A55E7A1B002 /* Assets.xcassets */; };
+		0D31B001B001B001B001B001 /* LexicalWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D31F001F001F001F001F001 /* LexicalWidgetBundle.swift */; };
+		0D31B002B002B002B002B002 /* MicroDoseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D31F002F002F002F002F002 /* MicroDoseWidget.swift */; };
+		0D31B003B003B003B003B003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E21B037143A1C52A9FB23FF5 /* PrivacyInfo.xcprivacy */; };
+		0D31B004B004B004B004B004 /* LexicalCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 560ACD50D9B656B2DEDF1BAE /* LexicalCore.framework */; };
+		0D31B005B005B005B005B005 /* LexicalWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0D31F005F005F005F005F005 /* LexicalWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		0D31B006B006B006B006B006 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D31F006F006F006F006F006 /* WidgetSnapshotStore.swift */; };
+		0D31B007B007B007B007B007 /* PendingReviewCommandStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D31F007F007F007F007F007 /* PendingReviewCommandStore.swift */; };
+		0D31B008B008B008B008B008 /* WidgetSnapshotServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D31F008F008F008F008F008 /* WidgetSnapshotServiceTests.swift */; };
 		00B1DA1BE4CCCDB0F7B4530D /* ReviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9B487DF44C114D2973A0AC0 /* ReviewCard.swift */; };
 		0153ABAA1BEDC14CEF124D60 /* RankPromotionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C3A21964B64E0D9618432B /* RankPromotionEngineTests.swift */; };
 		021BB69517AF7C1C9ECEEB15 /* RecallFigmaSpecTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36129952D20B1381DD14916 /* RecallFigmaSpecTests.swift */; };
@@ -156,6 +164,20 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		0D31D001D001D001D001D001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F3935BFB2E2A53E8CF171E57 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 40F72BCADF11BB362897E114;
+			remoteInfo = LexicalCore;
+		};
+		0D31D003D003D003D003D003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F3935BFB2E2A53E8CF171E57 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0D317A007A007A007A007A00;
+			remoteInfo = LexicalWidget;
+		};
 		06DAB880FFF518DA0426D638 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = F3935BFB2E2A53E8CF171E57 /* Project object */;
@@ -194,6 +216,17 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		0D31E004E004E004E004E004 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				0D31B005B005B005B005B005 /* LexicalWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		66B51E9162F462383E2B3BB5 /* Embed Frameworks */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
@@ -210,6 +243,12 @@
 /* Begin PBXFileReference section */
 		009090C765D95EA6F4C4767D /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
 		009A11C0DE001A55E7A1B002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		0D31F001F001F001F001F001 /* LexicalWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LexicalWidgetBundle.swift; sourceTree = "<group>"; };
+		0D31F002F002F002F002F002 /* MicroDoseWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicroDoseWidget.swift; sourceTree = "<group>"; };
+		0D31F005F005F005F005F005 /* LexicalWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LexicalWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0D31F006F006F006F006F006 /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotStore.swift; sourceTree = "<group>"; };
+		0D31F007F007F007F007F007 /* PendingReviewCommandStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingReviewCommandStore.swift; sourceTree = "<group>"; };
+		0D31F008F008F008F008F008 /* WidgetSnapshotServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotServiceTests.swift; sourceTree = "<group>"; };
 		02B4945B0E1B19F14E15544B /* OnboardingProgressGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingProgressGateTests.swift; sourceTree = "<group>"; };
 		02C04EAAB2AA7098DA998B83 /* ManageInterestsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageInterestsView.swift; sourceTree = "<group>"; };
 		09EBCAAE296B152DE7E17EEC /* CloudKitSyncManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncManager.swift; sourceTree = "<group>"; };
@@ -361,6 +400,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		0D31E002E002E002E002E002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0D31B004B004B004B004B004 /* LexicalCore.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		1DB4AE6D9E08691705D08D8F /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -478,6 +525,7 @@
 				AE72BBB2DE4CCEBCA86E1616 /* SyncConflictResolver.swift */,
 				E0617A2F7BFE68714A45C1DB /* TokenizationActor.swift */,
 				DFFDAFED1CEB9C2E72024978 /* VocabularySeeder.swift */,
+				0D31F006F006F006F006F006 /* WidgetSnapshotStore.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -592,6 +640,7 @@
 				B608480910CB0A8821242E95 /* LexicalCoreTests.xctest */,
 				7950B5C96BD798A2A5813B1D /* LexicalTests.xctest */,
 				5B006BB05E52CA64293B0C24 /* LexicalUITests.xctest */,
+				0D31F005F005F005F005F005 /* LexicalWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -615,10 +664,12 @@
 		6929E2672702CCB03E6BB16C /* LexicalWidget */ = {
 			isa = PBXGroup;
 			children = (
+				0D31F001F001F001F001F001 /* LexicalWidgetBundle.swift */,
+				0D31F002F002F002F002F002 /* MicroDoseWidget.swift */,
 				E21B037143A1C52A9FB23FF5 /* PrivacyInfo.xcprivacy */,
 				4EEF274DFE01B6DF6D433271 /* LexicalWidget.entitlements */,
 			);
-			name = LexicalWidget;
+			path = LexicalWidget;
 			sourceTree = "<group>";
 		};
 		87A0EAE364F607EBBB061309 /* Models */ = {
@@ -666,6 +717,7 @@
 				F9EA7675AE4C22196CA0D0BA /* StatsServiceTests.swift */,
 				186FDCC5991A38D2B373A869 /* SubscriptionEntitlementServiceTests.swift */,
 				9380DD625A7DE6D534353ECA /* SyncConflictResolverTests.swift */,
+				0D31F008F008F008F008F008 /* WidgetSnapshotServiceTests.swift */,
 			);
 			name = LexicalCoreTests;
 			path = LexicalCoreTests;
@@ -751,6 +803,7 @@
 		D5B35A0670F1A4EBC4B08577 /* Intents */ = {
 			isa = PBXGroup;
 			children = (
+				0D31F007F007F007F007F007 /* PendingReviewCommandStore.swift */,
 				31BA3CBD59BDC74A579EDECA /* SharedIntents.swift */,
 			);
 			path = Intents;
@@ -808,6 +861,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		0D317A007A007A007A007A00 /* LexicalWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0D31C000C000C000C000C000 /* Build configuration list for PBXNativeTarget "LexicalWidget" */;
+			buildPhases = (
+				0D31E001E001E001E001E001 /* Sources */,
+				0D31E002E002E002E002E002 /* Frameworks */,
+				0D31E003E003E003E003E003 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0D31D002D002D002D002D002 /* PBXTargetDependency */,
+			);
+			name = LexicalWidget;
+			productName = LexicalWidget;
+			productReference = 0D31F005F005F005F005F005 /* LexicalWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		40F72BCADF11BB362897E114 /* LexicalCore */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = CA9AFE110F4D0FAE4E083407 /* Build configuration list for PBXNativeTarget "LexicalCore" */;
@@ -831,11 +902,13 @@
 				DAB6A0934F0C538232ED96A1 /* Resources */,
 				1DB4AE6D9E08691705D08D8F /* Frameworks */,
 				66B51E9162F462383E2B3BB5 /* Embed Frameworks */,
+				0D31E004E004E004E004E004 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				5B42CBC6B4E94946612B3C2C /* PBXTargetDependency */,
+				0D31D004D004D004D004D004 /* PBXTargetDependency */,
 			);
 			name = Lexical;
 			productName = Lexical;
@@ -927,6 +1000,7 @@
 			targets = (
 				7E549D7C493BA40613556368 /* Lexical */,
 				40F72BCADF11BB362897E114 /* LexicalCore */,
+				0D317A007A007A007A007A00 /* LexicalWidget */,
 				D9D2DCBFFE610D3D8C1BDC8E /* LexicalCoreTests */,
 				DD0A22FE90836FB37DC21B24 /* LexicalTests */,
 				F452C3A1E19A68CD9B6A4703 /* LexicalUITests */,
@@ -935,6 +1009,14 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		0D31E003E003E003E003E003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0D31B003B003B003B003B003 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		54E95F93C279C33EED5C6819 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -976,6 +1058,15 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		0D31E001E001E001E001E001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0D31B001B001B001B001B001 /* LexicalWidgetBundle.swift in Sources */,
+				0D31B002B002B002B002B002 /* MicroDoseWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		0BAA77AA90EA623C533B457E /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -1033,6 +1124,7 @@
 				51DA9AFBAA069CBC31F77BE0 /* StatsServiceTests.swift in Sources */,
 				B527F5DCE4C63DE4BDF10329 /* SubscriptionEntitlementServiceTests.swift in Sources */,
 				12677CECEBEAC60A7113460F /* SyncConflictResolverTests.swift in Sources */,
+				0D31B008B008B008B008B008 /* WidgetSnapshotServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1072,6 +1164,8 @@
 				C398D2E26DE814E9763DC179 /* NotificationTriageService.swift in Sources */,
 				08ED0FCA5522D126CB25FC07 /* OnboardingRankAssessmentService.swift in Sources */,
 				BCBB38B600A86C94E573A9FF /* Persistence.swift in Sources */,
+				0D31B006B006B006B006B006 /* WidgetSnapshotStore.swift in Sources */,
+				0D31B007B007B007B007B007 /* PendingReviewCommandStore.swift in Sources */,
 				65EF782316C2B3C4790256A4 /* RankPromotionEngine.swift in Sources */,
 				38DD75580D06EE906EC6235B /* RemoteArticleService.swift in Sources */,
 				BEFD411D7CDA3C010B4F23D5 /* ReviewEvent.swift in Sources */,
@@ -1143,6 +1237,18 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		0D31D002D002D002D002D002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = LexicalCore;
+			target = 40F72BCADF11BB362897E114 /* LexicalCore */;
+			targetProxy = 0D31D001D001D001D001D001 /* PBXContainerItemProxy */;
+		};
+		0D31D004D004D004D004D004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = LexicalWidget;
+			target = 0D317A007A007A007A007A00 /* LexicalWidget */;
+			targetProxy = 0D31D003D003D003D003D003 /* PBXContainerItemProxy */;
+		};
 		49F836B1F5EB2892AF8AF76B /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = LexicalCore;
@@ -1175,6 +1281,56 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		0D31C001C001C001C001C001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = LexicalWidget/LexicalWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LexicalWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lexical.Lexical.Widget;
+				PRODUCT_NAME = LexicalWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0D31C002C002C002C002C002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = LexicalWidget/LexicalWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = LexicalWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.lexical.Lexical.Widget;
+				PRODUCT_NAME = LexicalWidget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 		466605F4ACB665613F8B287C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1504,6 +1660,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		0D31C000C000C000C000C000 /* Build configuration list for PBXNativeTarget "LexicalWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0D31C001C001C001C001C001 /* Debug */,
+				0D31C002C002C002C002C002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		29292AA888ECD8A7E6B2FB95 /* Build configuration list for PBXNativeTarget "LexicalTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

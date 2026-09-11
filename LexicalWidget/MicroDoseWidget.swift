@@ -1,85 +1,69 @@
 import WidgetKit
 import SwiftUI
-import SwiftData
 import LexicalCore
 
+// The widget process never opens the SwiftData store. It renders the
+// immutable snapshot the app writes into the app-group container.
 struct MicroDoseProvider: TimelineProvider {
+    private static let placeholderEntry = MicroDoseEntry(
+        date: Date(),
+        dueCard: WidgetDueCard(
+            lemma: "Ineffable",
+            definition: "Too great to be expressed in words."
+        ),
+        learnedCount: 3,
+        totalGoal: 5
+    )
+
     func placeholder(in context: Context) -> MicroDoseEntry {
-        MicroDoseEntry(date: Date(), word: "Ineffable", definition: "Too great to be expressed in words.", learnedCount: 3, totalGoal: 5)
+        Self.placeholderEntry
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (MicroDoseEntry) -> ()) {
-        let entry = MicroDoseEntry(date: Date(), word: "Ineffable", definition: "Too great to be expressed in words.", learnedCount: 3, totalGoal: 5)
-        completion(entry)
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<MicroDoseEntry>) -> ()) {
-        Task {
-            // Fetch data from Shared Persistence
-            let modelContext = ModelContext(Persistence.sharedModelContainer)
-            var nextWord = "No Reviews"
-            var definition = "You are all caught up!"
-            var learned = 0
-
-            do {
-                let defaults = UserDefaults(suiteName: Persistence.appGroupIdentifier) ?? .standard
-                let activeUserId = defaults.string(forKey: UserProfile.activeUserDefaultsKey) ?? UserProfile.fallbackLocalUserID
-                let now = Date()
-                let states = try modelContext.fetch(FetchDescriptor<UserWordState>())
-                    .filter { $0.userId == activeUserId && $0.status != .ignored }
-
-                if let firstDue = states
-                    .filter({ ($0.nextReviewDate ?? now) <= now })
-                    .sorted(by: { ($0.nextReviewDate ?? now) < ($1.nextReviewDate ?? now) })
-                    .first {
-                    let dueLemma = firstDue.lemma
-                    nextWord = dueLemma
-
-                    let lexemeDescriptor = FetchDescriptor<LexemeDefinition>(
-                        predicate: #Predicate { $0.lemma == dueLemma }
-                    )
-                    let lexeme = try modelContext.fetch(lexemeDescriptor).first
-                    definition = lexeme?.basicMeaning ?? "Tap to review this card."
-                }
-
-                learned = states.filter { $0.reviewCount > 0 || $0.status == .known }.count
-            } catch {
-                print("Widget fetch failed: \(error)")
-            }
-
-            let entry = MicroDoseEntry(
-                date: Date(),
-                word: nextWord,
-                definition: definition,
-                learnedCount: learned,
-                totalGoal: 10
-            )
-
-            let timeline = Timeline(entries: [entry], policy: .after(Date().addingTimeInterval(3600))) // Refresh every hour
-            completion(timeline)
+    func getSnapshot(in context: Context, completion: @escaping (MicroDoseEntry) -> Void) {
+        if context.isPreview {
+            completion(Self.placeholderEntry)
+            return
         }
+        completion(currentEntry())
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<MicroDoseEntry>) -> Void) {
+        let timeline = Timeline(
+            entries: [currentEntry()],
+            policy: .after(Date().addingTimeInterval(3600))
+        )
+        completion(timeline)
+    }
+
+    private func currentEntry() -> MicroDoseEntry {
+        guard let snapshot = WidgetSnapshotStore.appGroup()?.read() else {
+            return MicroDoseEntry(
+                date: Date(),
+                dueCard: nil,
+                learnedCount: 0,
+                totalGoal: WidgetSnapshotService.fallbackDailyGoal
+            )
+        }
+        return MicroDoseEntry(snapshot: snapshot, date: Date())
     }
 }
 
-// MicroDoseEntry is defined in LexicalCore
-
-struct MicroDoseWidgetEntryView : View {
+struct MicroDoseWidgetEntryView: View {
     var entry: MicroDoseProvider.Entry
 
     var body: some View {
-        // Reuse the public view from LexicalCore
         MicroDoseWidgetView(entry: entry)
-        .containerBackground(for: .widget) {
-            Color.uiSurface
-        }
+            .containerBackground(for: .widget) {
+                Color.uiSurface
+            }
     }
 }
 
 struct MicroDoseWidget: Widget {
-    let kind: String = "MicroDoseWidget"
+    static let kind = WidgetConstants.microDoseKind
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: MicroDoseProvider()) { entry in
+        StaticConfiguration(kind: Self.kind, provider: MicroDoseProvider()) { entry in
             MicroDoseWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("Micro-Dose")
