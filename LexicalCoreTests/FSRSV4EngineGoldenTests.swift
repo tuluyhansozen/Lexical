@@ -2,47 +2,55 @@ import Foundation
 import LexicalCore
 import XCTest
 
+private struct Fixture: Decodable {
+    struct Initial: Decodable {
+        let grade: Int
+        let stability: Double
+        let difficulty: Double
+    }
+
+    struct Retrievability: Decodable {
+        let stability: Double
+        let elapsedDays: Double
+        let expected: Double
+    }
+
+    struct Interval: Decodable {
+        let stability: Double
+        let requestRetention: Double
+        let expected: Double
+    }
+
+    struct Transition: Decodable {
+        let stability: Double
+        let difficulty: Double
+        let elapsedDays: Double
+        let grade: Int
+        let expectedRetrievability: Double
+        let expectedStability: Double
+        let expectedDifficulty: Double
+    }
+
+    let weights: [Double]
+    let initial: [Initial]
+    let retrievability: [Retrievability]
+    let intervals: [Interval]
+    let transitions: [Transition]
+}
+
 /// Golden vectors generated from the Open Spaced Repetition py-fsrs 2.2.0
 /// reference implementation (FSRS-4.5); see the fixture's `upstream` block.
 /// Expected values are never computed with production methods.
 final class FSRSV4EngineGoldenTests: XCTestCase {
-    private struct Fixture: Decodable {
-        struct Initial: Decodable {
-            let grade: Int
-            let stability: Double
-            let difficulty: Double
-        }
-
-        struct Retrievability: Decodable {
-            let stability: Double
-            let elapsedDays: Double
-            let expected: Double
-        }
-
-        struct Interval: Decodable {
-            let stability: Double
-            let requestRetention: Double
-            let expected: Double
-        }
-
-        struct Transition: Decodable {
-            let stability: Double
-            let difficulty: Double
-            let elapsedDays: Double
-            let grade: Int
-            let expectedRetrievability: Double
-            let expectedStability: Double
-            let expectedDifficulty: Double
-        }
-
-        let weights: [Double]
-        let initial: [Initial]
-        let retrievability: [Retrievability]
-        let intervals: [Interval]
-        let transitions: [Transition]
-    }
 
     private static let accuracy = 1e-9
+
+    private struct Extreme {
+        let stability: Double
+        let difficulty: Double
+        let elapsed: Double
+        let rating: FSRSRating
+    }
 
     private func loadFixture() throws -> Fixture {
         let url = URL(fileURLWithPath: #filePath)
@@ -270,21 +278,21 @@ final class FSRSV4EngineGoldenTests: XCTestCase {
 
     func testOutputsAreFiniteAndClamped() async {
         let engine = FSRSV4Engine()
-        let extremes: [(Double, Double, Double, FSRSRating)] = [
-            (1e12, 12, 1e9, .easy),
-            (1e-12, -5, 0, .again),
-            (36_500, 1, 36_500, .good),
-            (0.0, 0.0, -10, .hard),
+        let extremes: [Extreme] = [
+            .init(stability: 1e12, difficulty: 12, elapsed: 1e9, rating: .easy),
+            .init(stability: 1e-12, difficulty: -5, elapsed: 0, rating: .again),
+            .init(stability: 36_500, difficulty: 1, elapsed: 36_500, rating: .good),
+            .init(stability: 0, difficulty: 0, elapsed: -10, rating: .hard)
         ]
-        for (stability, difficulty, elapsed, rating) in extremes {
+        for sample in extremes {
             let next = await engine.nextState(
                 state: FSRSMemoryState(
-                    stability: stability,
-                    difficulty: difficulty,
+                    stability: sample.stability,
+                    difficulty: sample.difficulty,
                     reviewCount: 5
                 ),
-                rating: rating,
-                daysElapsed: elapsed
+                rating: sample.rating,
+                daysElapsed: sample.elapsed
             )
             XCTAssertTrue(next.stability.isFinite)
             XCTAssertTrue(next.difficulty.isFinite)

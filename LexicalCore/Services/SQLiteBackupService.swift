@@ -133,7 +133,7 @@ public struct SQLiteBackupService: StoreBackupServicing {
         let paths = [
             storeURL,
             URL(fileURLWithPath: storeURL.path + "-wal"),
-            URL(fileURLWithPath: storeURL.path + "-shm"),
+            URL(fileURLWithPath: storeURL.path + "-shm")
         ]
         for url in paths where fileManager.fileExists(atPath: url.path) {
             try fileManager.removeItem(at: url)

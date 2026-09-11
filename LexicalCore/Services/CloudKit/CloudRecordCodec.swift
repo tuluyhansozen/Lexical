@@ -128,7 +128,7 @@ public enum CloudRecordCodec {
             "durationMs": .int(event.durationMs),
             "scheduledDays": .double(event.scheduledDays),
             "reviewState": .string(event.reviewState),
-            "deviceId": .string(event.deviceId),
+            "deviceId": .string(event.deviceId)
         ]
         if let sourceReviewLogId = event.sourceReviewLogId {
             fields["sourceReviewLogId"] = .string(sourceReviewLogId.uuidString)
@@ -177,7 +177,7 @@ public enum CloudRecordCodec {
             "retrievability": .double(state.retrievability),
             "reviewCount": .int(state.reviewCount),
             "lapseCount": .int(state.lapseCount),
-            "createdAt": .date(state.createdAt),
+            "createdAt": .date(state.createdAt)
         ]
         if let nextReviewDate = state.nextReviewDate {
             fields["nextReviewDate"] = .date(nextReviewDate)
@@ -236,7 +236,7 @@ public enum CloudRecordCodec {
             "entitlementUpdatedAt": .date(profile.entitlementUpdatedAt),
             "fsrsParameterMode": .string(profile.fsrsParameterModeRawValue),
             "fsrsRequestRetention": .double(profile.fsrsRequestRetention),
-            "createdAt": .date(profile.createdAt),
+            "createdAt": .date(profile.createdAt)
         ]
         if let displayName = profile.displayName {
             fields["displayName"] = .string(displayName)
@@ -301,7 +301,7 @@ public enum CloudRecordCodec {
             fields: [
                 "schemaVersion": .int(CloudSchema.schemaVersion),
                 "updatedAt": .date(importedAt),
-                "userId": .string(userId),
+                "userId": .string(userId)
             ]
         )
     }

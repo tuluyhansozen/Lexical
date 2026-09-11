@@ -362,7 +362,7 @@ final class CloudSyncEngineTests: XCTestCase {
                 reviewState: "good",
                 deviceId: "legacy",
                 sourceReviewLogId: nil
-            ),
+            )
         ]
         database.seedRecord(makeV1Record(events: v1Events))
 

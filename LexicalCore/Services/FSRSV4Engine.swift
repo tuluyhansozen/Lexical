@@ -56,16 +56,16 @@ public actor FSRSV4Engine {
         rating: FSRSRating,
         weights: [Double]? = nil
     ) -> Double {
-        let w = resolvedWeights(weights)
-        return clampStability(max(w[rating.rawValue - 1], 0.1))
+        let resolved = resolvedWeights(weights)
+        return clampStability(max(resolved[rating.rawValue - 1], 0.1))
     }
 
     public nonisolated static func initialDifficulty(
         rating: FSRSRating,
         weights: [Double]? = nil
     ) -> Double {
-        let w = resolvedWeights(weights)
-        return clampDifficulty(w[4] - w[5] * Double(rating.rawValue - 3))
+        let resolved = resolvedWeights(weights)
+        return clampDifficulty(resolved[4] - resolved[5] * Double(rating.rawValue - 3))
     }
 
     public nonisolated static func meanReversion(
@@ -73,8 +73,8 @@ public actor FSRSV4Engine {
         current: Double,
         weights: [Double]? = nil
     ) -> Double {
-        let w = resolvedWeights(weights)
-        return w[7] * initial + (1 - w[7]) * current
+        let resolved = resolvedWeights(weights)
+        return resolved[7] * initial + (1 - resolved[7]) * current
     }
 
     public nonisolated static func nextDifficulty(
@@ -82,10 +82,10 @@ public actor FSRSV4Engine {
         rating: FSRSRating,
         weights: [Double]? = nil
     ) -> Double {
-        let w = resolvedWeights(weights)
-        let updated = difficulty - w[6] * Double(rating.rawValue - 3)
+        let resolved = resolvedWeights(weights)
+        let updated = difficulty - resolved[6] * Double(rating.rawValue - 3)
         return clampDifficulty(
-            meanReversion(initial: w[4], current: updated, weights: w)
+            meanReversion(initial: resolved[4], current: updated, weights: resolved)
         )
     }
 
@@ -98,14 +98,14 @@ public actor FSRSV4Engine {
         rating: FSRSRating,
         weights: [Double]? = nil
     ) -> Double {
-        let w = resolvedWeights(weights)
+        let resolved = resolvedWeights(weights)
         let stability = clampStability(stability)
-        let hardPenalty = rating == .hard ? w[15] : 1
-        let easyBonus = rating == .easy ? w[16] : 1
-        let growth = exp(w[8])
+        let hardPenalty = rating == .hard ? resolved[15] : 1
+        let easyBonus = rating == .easy ? resolved[16] : 1
+        let growth = exp(resolved[8])
             * (11 - difficulty)
-            * pow(stability, -w[9])
-            * (exp(w[10] * (1 - retrievability)) - 1)
+            * pow(stability, -resolved[9])
+            * (exp(resolved[10] * (1 - retrievability)) - 1)
         return clampStability(
             stability * (1 + growth * hardPenalty * easyBonus)
         )
@@ -118,13 +118,13 @@ public actor FSRSV4Engine {
         retrievability: Double,
         weights: [Double]? = nil
     ) -> Double {
-        let w = resolvedWeights(weights)
+        let resolved = resolvedWeights(weights)
         let stability = clampStability(stability)
         return clampStability(
-            w[11]
-                * pow(difficulty, -w[12])
-                * (pow(stability + 1, w[13]) - 1)
-                * exp(w[14] * (1 - retrievability))
+            resolved[11]
+                * pow(difficulty, -resolved[12])
+                * (pow(stability + 1, resolved[13]) - 1)
+                * exp(resolved[14] * (1 - retrievability))
         )
     }
 
@@ -150,12 +150,12 @@ public actor FSRSV4Engine {
         daysElapsed: Double,
         weights: [Double]? = nil
     ) -> FSRSState {
-        let w = Self.resolvedWeights(weights)
+        let resolved = Self.resolvedWeights(weights)
 
         if state.isFirstReview {
             return FSRSState(
-                stability: Self.initialStability(rating: rating, weights: w),
-                difficulty: Self.initialDifficulty(rating: rating, weights: w),
+                stability: Self.initialStability(rating: rating, weights: resolved),
+                difficulty: Self.initialDifficulty(rating: rating, weights: resolved),
                 retrievability: 1.0
             )
         }
@@ -174,14 +174,14 @@ public actor FSRSV4Engine {
                 difficulty: difficulty,
                 retrievability: retention,
                 rating: rating,
-                weights: w
+                weights: resolved
             )
         } else {
             nextStability = Self.lapseStability(
                 stability: stability,
                 difficulty: difficulty,
                 retrievability: retention,
-                weights: w
+                weights: resolved
             )
         }
 
@@ -190,7 +190,7 @@ public actor FSRSV4Engine {
             difficulty: Self.nextDifficulty(
                 difficulty: difficulty,
                 rating: rating,
-                weights: w
+                weights: resolved
             ),
             retrievability: retention
         )

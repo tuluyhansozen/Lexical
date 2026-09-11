@@ -7,8 +7,9 @@ import XCTest
 final class PersistenceRecoveryStrategyTests: XCTestCase {
     // MARK: - Reset gating
 
+    private struct BackupRefused: Error {}
+
     private struct FailingBackupService: StoreBackupServicing {
-        struct BackupRefused: Error {}
         let destroyed: SendableBox
 
         func makeVerifiedBackup(of storeURL: URL) throws -> VerifiedBackup {
@@ -100,7 +101,8 @@ final class PersistenceRecoveryStrategyTests: XCTestCase {
             let contents = try String(contentsOf: source, encoding: .utf8)
             XCTAssertFalse(
                 contents.contains(".externalStorage"),
-                "\(source.lastPathComponent) uses .externalStorage; the SQLite online backup alone would then be insufficient for reset safety"
+                "\(source.lastPathComponent) uses .externalStorage; "
+                    + "the SQLite online backup alone would then be insufficient for reset safety"
             )
         }
     }

@@ -334,7 +334,7 @@ public struct CloudKitLiveDatabaseClient: CloudDatabaseClient {
         // the custom zone.
         let candidateIDs = [
             CKRecord.ID(recordName: recordName, zoneID: zoneID),
-            CKRecord.ID(recordName: recordName),
+            CKRecord.ID(recordName: recordName)
         ]
         for recordID in candidateIDs {
             do {
