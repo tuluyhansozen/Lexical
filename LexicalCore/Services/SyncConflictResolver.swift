@@ -585,10 +585,12 @@ public actor SyncConflictResolver {
             }()
 
             let newState = await fsrsEngine.nextState(
-                currentStability: stability,
-                currentDifficulty: difficulty,
-                recalled: event.grade > 1,
-                grade: event.grade,
+                state: FSRSMemoryState(
+                    stability: stability,
+                    difficulty: difficulty,
+                    reviewCount: reviewCount
+                ),
+                rating: FSRSRating(rawValue: event.grade) ?? .good,
                 daysElapsed: daysElapsed,
                 weights: personalizedWeights
             )

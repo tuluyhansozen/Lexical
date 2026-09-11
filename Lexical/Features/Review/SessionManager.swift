@@ -375,10 +375,12 @@ class SessionManager: ObservableObject {
 
     private func projectedIntervalDays(for card: ReviewCard, grade: Int) async -> Double {
         let transition = await fsrsEngine.nextState(
-            currentStability: card.stability,
-            currentDifficulty: card.difficulty,
-            recalled: grade >= 3,
-            grade: grade,
+            state: FSRSMemoryState(
+                stability: card.stability,
+                difficulty: card.difficulty,
+                reviewCount: card.lastReviewDate == nil ? 0 : 1
+            ),
+            rating: FSRSRating(rawValue: grade) ?? .good,
             daysElapsed: max(0, Date().timeIntervalSince(card.lastReviewDate ?? card.createdAt) / 86400),
             weights: sessionFSRSWeights
         )

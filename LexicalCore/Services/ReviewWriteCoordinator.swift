@@ -292,14 +292,15 @@ public struct ReviewWriteCoordinator {
     ) async -> ExplicitTransition {
         let baseDate = state.lastReviewDate ?? state.createdAt
         let daysElapsed = max(0.1, now.timeIntervalSince(baseDate) / 86_400.0)
-        let currentStability = max(state.stability, 0.1)
-        let currentDifficulty = max(state.difficulty, 0.3)
+        let rating = FSRSRating(rawValue: grade) ?? .good
 
         let fsrsState = await fsrsEngine.nextState(
-            currentStability: currentStability,
-            currentDifficulty: currentDifficulty,
-            recalled: grade >= 3,
-            grade: grade,
+            state: FSRSMemoryState(
+                stability: state.stability,
+                difficulty: state.difficulty,
+                reviewCount: state.reviewCount
+            ),
+            rating: rating,
             daysElapsed: daysElapsed,
             weights: weights
         )

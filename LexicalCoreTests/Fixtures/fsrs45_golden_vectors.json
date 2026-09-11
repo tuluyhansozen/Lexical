@@ -1,0 +1,201 @@
+{
+  "upstream": {
+    "package": "py-fsrs",
+    "version": "2.2.0",
+    "repository": "https://github.com/open-spaced-repetition/py-fsrs",
+    "commit": "7f5a5d3eb5f0bcf8be5258627a5b698d9652211d",
+    "algorithm": "FSRS-4.5"
+  },
+  "weights": [
+    0.4872,
+    1.4003,
+    3.7145,
+    13.8206,
+    5.1618,
+    1.2298,
+    0.8975,
+    0.031,
+    1.6474,
+    0.1367,
+    1.0461,
+    2.1072,
+    0.0793,
+    0.3246,
+    1.587,
+    0.2272,
+    2.8755
+  ],
+  "initial": [
+    {
+      "grade": 1,
+      "stability": 0.4872,
+      "difficulty": 7.6214
+    },
+    {
+      "grade": 2,
+      "stability": 1.4003,
+      "difficulty": 6.3916
+    },
+    {
+      "grade": 3,
+      "stability": 3.7145,
+      "difficulty": 5.1618
+    },
+    {
+      "grade": 4,
+      "stability": 13.8206,
+      "difficulty": 3.9320000000000004
+    }
+  ],
+  "retrievability": [
+    {
+      "stability": 10.0,
+      "elapsedDays": 10.0,
+      "expected": 0.9
+    },
+    {
+      "stability": 10.0,
+      "elapsedDays": 1.0,
+      "expected": 0.9884739856290503
+    },
+    {
+      "stability": 10.0,
+      "elapsedDays": 30.0,
+      "expected": 0.7661308776828738
+    },
+    {
+      "stability": 5.0,
+      "elapsedDays": 2.5,
+      "expected": 0.946058996209746
+    },
+    {
+      "stability": 0.5,
+      "elapsedDays": 0.25,
+      "expected": 0.946058996209746
+    },
+    {
+      "stability": 100.0,
+      "elapsedDays": 400.0,
+      "expected": 0.71827819602086
+    }
+  ],
+  "intervals": [
+    {
+      "stability": 10.0,
+      "requestRetention": 0.8,
+      "expected": 23.980263157894733
+    },
+    {
+      "stability": 10.0,
+      "requestRetention": 0.9,
+      "expected": 10.0
+    },
+    {
+      "stability": 1.0,
+      "requestRetention": 0.9,
+      "expected": 1.0
+    },
+    {
+      "stability": 0.01,
+      "requestRetention": 0.9,
+      "expected": 0.01
+    },
+    {
+      "stability": 250.0,
+      "requestRetention": 0.98,
+      "expected": 43.945505162322796
+    }
+  ],
+  "transitions": [
+    {
+      "stability": 10.0,
+      "difficulty": 5.0,
+      "elapsedDays": 10.0,
+      "grade": 3,
+      "expectedRetrievability": 0.9,
+      "expectedStability": 35.08389427030441,
+      "expectedDifficulty": 5.0050158
+    },
+    {
+      "stability": 10.0,
+      "difficulty": 5.0,
+      "elapsedDays": 10.0,
+      "grade": 2,
+      "expectedRetrievability": 0.9,
+      "expectedStability": 15.69906077821316,
+      "expectedDifficulty": 5.8746933
+    },
+    {
+      "stability": 10.0,
+      "difficulty": 5.0,
+      "elapsedDays": 10.0,
+      "grade": 4,
+      "expectedRetrievability": 0.9,
+      "expectedStability": 82.12873797426035,
+      "expectedDifficulty": 4.1353383
+    },
+    {
+      "stability": 10.0,
+      "difficulty": 5.0,
+      "elapsedDays": 10.0,
+      "grade": 1,
+      "expectedRetrievability": 0.9,
+      "expectedStability": 2.5603830063191944,
+      "expectedDifficulty": 6.7443707999999996
+    },
+    {
+      "stability": 2.0,
+      "difficulty": 9.5,
+      "elapsedDays": 1.0,
+      "grade": 3,
+      "expectedRetrievability": 0.946058996209746,
+      "expectedStability": 2.822678489853166,
+      "expectedDifficulty": 9.365515799999999
+    },
+    {
+      "stability": 50.0,
+      "difficulty": 1.2,
+      "elapsedDays": 100.0,
+      "grade": 2,
+      "expectedRetrievability": 0.8250286473253902,
+      "expectedStability": 118.03059455684131,
+      "expectedDifficulty": 2.1924933
+    },
+    {
+      "stability": 0.5,
+      "difficulty": 5.0,
+      "elapsedDays": 0.5,
+      "grade": 1,
+      "expectedRetrievability": 0.9,
+      "expectedStability": 0.3057700863426082,
+      "expectedDifficulty": 6.7443707999999996
+    },
+    {
+      "stability": 25.0,
+      "difficulty": 3.3,
+      "elapsedDays": 3.0,
+      "grade": 4,
+      "expectedRetrievability": 0.986216243217565,
+      "expectedStability": 51.88921283114753,
+      "expectedDifficulty": 2.4880383
+    },
+    {
+      "stability": 1.0,
+      "difficulty": 10.0,
+      "elapsedDays": 1.0,
+      "grade": 1,
+      "expectedRetrievability": 0.9,
+      "expectedStability": 0.5191287776892233,
+      "expectedDifficulty": 10
+    },
+    {
+      "stability": 400.0,
+      "difficulty": 2.0,
+      "elapsedDays": 365.0,
+      "grade": 3,
+      "expectedRetrievability": 0.9075758432632206,
+      "expectedStability": 1236.7203543433736,
+      "expectedDifficulty": 2.0980157999999998
+    }
+  ]
+}
