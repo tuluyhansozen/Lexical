@@ -19,6 +19,11 @@
 		0D32B001B001B001B001B001 /* FSRSMemoryState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D32F001F001F001F001F001 /* FSRSMemoryState.swift */; };
 		0D32B002B002B002B002B002 /* FSRSV4EngineGoldenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D32F002F002F002F002F002 /* FSRSV4EngineGoldenTests.swift */; };
 		0D32B003B003B003B003B003 /* ReviewReplayParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D32F003F003F003F003F003 /* ReviewReplayParityTests.swift */; };
+		0D33B001B001B001B001B001 /* VocabularySeedActor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D33F001F001F001F001F001 /* VocabularySeedActor.swift */; };
+		0D33B002B002B002B002B002 /* SQLiteBackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D33F002F002F002F002F002 /* SQLiteBackupService.swift */; };
+		0D33B003B003B003B003B003 /* StorageRecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D33F003F003F003F003F003 /* StorageRecoveryView.swift */; };
+		0D33B004B004B004B004B004 /* VocabularySeederTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D33F004F004F004F004F004 /* VocabularySeederTests.swift */; };
+		0D33B005B005B005B005B005 /* BootstrapAndRecoveryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D33F005F005F005F005F005 /* BootstrapAndRecoveryUITests.swift */; };
 		00B1DA1BE4CCCDB0F7B4530D /* ReviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9B487DF44C114D2973A0AC0 /* ReviewCard.swift */; };
 		0153ABAA1BEDC14CEF124D60 /* RankPromotionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C3A21964B64E0D9618432B /* RankPromotionEngineTests.swift */; };
 		021BB69517AF7C1C9ECEEB15 /* RecallFigmaSpecTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36129952D20B1381DD14916 /* RecallFigmaSpecTests.swift */; };
@@ -255,6 +260,11 @@
 		0D32F001F001F001F001F001 /* FSRSMemoryState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FSRSMemoryState.swift; sourceTree = "<group>"; };
 		0D32F002F002F002F002F002 /* FSRSV4EngineGoldenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FSRSV4EngineGoldenTests.swift; sourceTree = "<group>"; };
 		0D32F003F003F003F003F003 /* ReviewReplayParityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReviewReplayParityTests.swift; sourceTree = "<group>"; };
+		0D33F001F001F001F001F001 /* VocabularySeedActor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VocabularySeedActor.swift; sourceTree = "<group>"; };
+		0D33F002F002F002F002F002 /* SQLiteBackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SQLiteBackupService.swift; sourceTree = "<group>"; };
+		0D33F003F003F003F003F003 /* StorageRecoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageRecoveryView.swift; sourceTree = "<group>"; };
+		0D33F004F004F004F004F004 /* VocabularySeederTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VocabularySeederTests.swift; sourceTree = "<group>"; };
+		0D33F005F005F005F005F005 /* BootstrapAndRecoveryUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BootstrapAndRecoveryUITests.swift; sourceTree = "<group>"; };
 		02B4945B0E1B19F14E15544B /* OnboardingProgressGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingProgressGateTests.swift; sourceTree = "<group>"; };
 		02C04EAAB2AA7098DA998B83 /* ManageInterestsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageInterestsView.swift; sourceTree = "<group>"; };
 		09EBCAAE296B152DE7E17EEC /* CloudKitSyncManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncManager.swift; sourceTree = "<group>"; };
@@ -451,6 +461,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0D33A001A001A001A001A001 /* Recovery */ = {
+			isa = PBXGroup;
+			children = (
+				0D33F003F003F003F003F003 /* StorageRecoveryView.swift */,
+			);
+			path = Recovery;
+			sourceTree = "<group>";
+		};
 		034DFF6DB693A5AF217B49EF /* StoreKit */ = {
 			isa = PBXGroup;
 			children = (
@@ -532,6 +550,8 @@
 				E0617A2F7BFE68714A45C1DB /* TokenizationActor.swift */,
 				DFFDAFED1CEB9C2E72024978 /* VocabularySeeder.swift */,
 				0D31F006F006F006F006F006 /* WidgetSnapshotStore.swift */,
+				0D33F001F001F001F001F001 /* VocabularySeedActor.swift */,
+				0D33F002F002F002F002F002 /* SQLiteBackupService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -727,6 +747,7 @@
 				0D31F008F008F008F008F008 /* WidgetSnapshotServiceTests.swift */,
 				0D32F002F002F002F002F002 /* FSRSV4EngineGoldenTests.swift */,
 				0D32F003F003F003F003F003 /* ReviewReplayParityTests.swift */,
+				0D33F004F004F004F004F004 /* VocabularySeederTests.swift */,
 			);
 			name = LexicalCoreTests;
 			path = LexicalCoreTests;
@@ -736,6 +757,7 @@
 			isa = PBXGroup;
 			children = (
 				A7AAA0CB77BD3EDB982B507D /* LexicalUITests.swift */,
+				0D33F005F005F005F005F005 /* BootstrapAndRecoveryUITests.swift */,
 			);
 			name = LexicalUITests;
 			path = LexicalUITests;
@@ -787,6 +809,7 @@
 		C386118CCE4332794D997B75 /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				0D33A001A001A001A001A001 /* Recovery */,
 				BF58E6B4D639F16C20749208 /* Common */,
 				ED4F7C56E1700DA7F922F9F4 /* Dashboard */,
 				A4B9EE5EF188C8CF02E6AE3D /* Explore */,
@@ -1104,6 +1127,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				30AA2DF406DFF0666B6F7A2B /* LexicalUITests.swift in Sources */,
+				0D33B005B005B005B005B005 /* BootstrapAndRecoveryUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1136,6 +1160,7 @@
 				0D31B008B008B008B008B008 /* WidgetSnapshotServiceTests.swift in Sources */,
 				0D32B002B002B002B002B002 /* FSRSV4EngineGoldenTests.swift in Sources */,
 				0D32B003B003B003B003B003 /* ReviewReplayParityTests.swift in Sources */,
+				0D33B004B004B004B004B004 /* VocabularySeederTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1177,6 +1202,8 @@
 				BCBB38B600A86C94E573A9FF /* Persistence.swift in Sources */,
 				0D31B006B006B006B006B006 /* WidgetSnapshotStore.swift in Sources */,
 				0D32B001B001B001B001B001 /* FSRSMemoryState.swift in Sources */,
+				0D33B001B001B001B001B001 /* VocabularySeedActor.swift in Sources */,
+				0D33B002B002B002B002B002 /* SQLiteBackupService.swift in Sources */,
 				0D31B007B007B007B007B007 /* PendingReviewCommandStore.swift in Sources */,
 				65EF782316C2B3C4790256A4 /* RankPromotionEngine.swift in Sources */,
 				38DD75580D06EE906EC6235B /* RemoteArticleService.swift in Sources */,
@@ -1221,6 +1248,7 @@
 				E4761095E83122389B7C4D8D /* HomeFeedView.swift in Sources */,
 				8795D8AAF0B7EB235CF3C5CE /* InterestCatalog.swift in Sources */,
 				CE45FCBB3EBDB9B7B7C976C0 /* LexicalApp.swift in Sources */,
+				0D33B003B003B003B003B003 /* StorageRecoveryView.swift in Sources */,
 				4E0041884508CBF4B9CAB801 /* ManageInterestsView.swift in Sources */,
 				561F7EF1230B060922B40A32 /* OnboardingFlowView.swift in Sources */,
 				F12E5778A496656D6EA246AB /* OnboardingStorage.swift in Sources */,

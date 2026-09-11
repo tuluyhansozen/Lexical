@@ -66,12 +66,21 @@ struct LexicalApp: App {
         E2ETestLaunchConfigurator.configureIfNeeded()
     }
 
+    @State private var storeLoadState = Persistence.storeLoadState
+
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(banditScheduler)
+            switch storeLoadState {
+            case .ready(let container):
+                RootView()
+                    .environmentObject(banditScheduler)
+                    .modelContainer(container)
+            case .failed(let failure):
+                StorageRecoveryView(failure: failure) {
+                    storeLoadState = Persistence.storeLoadState
+                }
+            }
         }
-        .modelContainer(Persistence.sharedModelContainer)
     }
 }
 
@@ -79,7 +88,7 @@ private struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var didRunBootstrapTasks = false
     @State private var didScheduleDeferredCloudSync = false
-    @State private var persistenceStartupIssue: Persistence.StartupIssue? = Persistence.startupIssue
+    @ObservedObject private var seedBootstrap = VocabularySeeder.bootstrap
     @AppStorage(OnboardingStorageKeys.completed) private var hasCompletedOnboarding = false
 
     var body: some View {
@@ -128,18 +137,43 @@ private struct RootView: View {
                     print("CloudKit sync: \(report.message)")
                 }
             }
-            .onAppear {
-                if persistenceStartupIssue == nil {
-                    persistenceStartupIssue = Persistence.startupIssue
-                }
+            .overlay(alignment: .bottom) {
+                bootstrapBanner
             }
-            .alert(item: $persistenceStartupIssue) { issue in
-                Alert(
-                    title: Text(issue.title),
-                    message: Text(issue.message),
-                    dismissButton: .default(Text("Continue"))
-                )
+    }
+
+    @ViewBuilder
+    private var bootstrapBanner: some View {
+        switch seedBootstrap.state {
+        case .preparing:
+            bootstrapLabel("Preparing vocabulary…", progress: nil)
+        case .importing(let progress):
+            bootstrapLabel("Importing vocabulary…", progress: progress)
+        case .failed(let message):
+            bootstrapLabel(message, progress: nil)
+        case .idle, .ready:
+            EmptyView()
+        }
+    }
+
+    private func bootstrapLabel(_ text: String, progress: Double?) -> some View {
+        HStack(spacing: 12) {
+            if let progress {
+                ProgressView(value: progress)
+                    .frame(maxWidth: 120)
+            } else {
+                ProgressView()
             }
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.thinMaterial, in: Capsule())
+        .padding(.bottom, 12)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(text))
     }
 
     @MainActor
