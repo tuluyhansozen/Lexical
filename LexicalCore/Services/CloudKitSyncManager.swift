@@ -1,32 +1,7 @@
-import Foundation
-import SwiftData
 import CloudKit
+import Foundation
 import Security
-
-public struct CloudKitSyncReport: Sendable {
-    public let success: Bool
-    public let userId: String
-    public let pulledEvents: Int
-    public let mergedStates: Int
-    public let mergedProfiles: Int
-    public let message: String
-
-    public init(
-        success: Bool,
-        userId: String,
-        pulledEvents: Int,
-        mergedStates: Int,
-        mergedProfiles: Int,
-        message: String
-    ) {
-        self.success = success
-        self.userId = userId
-        self.pulledEvents = pulledEvents
-        self.mergedStates = mergedStates
-        self.mergedProfiles = mergedProfiles
-        self.message = message
-    }
-}
+import SwiftData
 
 public struct CloudKitEnvironmentReport: Sendable {
     public let canSync: Bool
@@ -50,129 +25,68 @@ public struct CloudKitEnvironmentReport: Sendable {
     }
 }
 
-enum CloudKitSyncError: Error, LocalizedError {
-    case payloadEncodingFailed
-    case payloadDecodingFailed
-    case invalidRecord
-
-    public var errorDescription: String? {
-        switch self {
-        case .payloadEncodingFailed:
-            return "Unable to encode sync payload for CloudKit."
-        case .payloadDecodingFailed:
-            return "Unable to decode CloudKit sync payload."
-        case .invalidRecord:
-            return "CloudKit returned an invalid sync record."
-        }
-    }
-}
-
+/// CloudKit-facing service for the incremental V2 sync design. Owns
+/// environment validation, the live database transport, and the push-driven
+/// CKSyncEngine pipeline; all merge/replay logic lives in `CloudSyncEngine`.
+/// Runtime CloudKit behavior cannot be exercised without a provisioned
+/// signing identity, so device verification remains a Task 26 gate.
 public actor CloudKitSyncManager {
     public static let shared = CloudKitSyncManager()
 
-    private let resolver: SyncConflictResolver
-    private let database: CKDatabase?
-    private let encoder = JSONEncoder()
-    private let decoder = JSONDecoder()
+    private var syncEngine: CloudSyncEngine?
+    private var pushAdapter: CloudKitSyncEngineAdapter?
 
-    private let recordType = "LexicalSyncSnapshotV1"
-    private let payloadKey = "payload"
-    private let userIdKey = "userId"
-    private let updatedAtKey = "updatedAt"
+    public init() {}
 
-    public init(
-        resolver: SyncConflictResolver = .init()
-    ) {
-        self.database = Self.makeDatabaseIfAvailable()
-        self.resolver = resolver
-    }
-
+    /// Starts the push-driven CKSyncEngine early in app launch and runs one
+    /// manual sync as the foreground fallback.
     @discardableResult
-    public func synchronize(modelContainer: ModelContainer) async -> CloudKitSyncReport {
-        let context = ModelContext(modelContainer)
-        let userId: String
-        do {
-            userId = try resolveActiveUserID(modelContext: context)
-        } catch {
-            return CloudKitSyncReport(
-                success: false,
-                userId: UserProfile.fallbackLocalUserID,
-                pulledEvents: 0,
-                mergedStates: 0,
-                mergedProfiles: 0,
-                message: "Sync skipped: failed to resolve active user (\(error.localizedDescription))"
-            )
-        }
-
+    public func start() async -> CloudSyncSummary {
         let environment = await validateRuntimeEnvironment()
-        guard environment.canSync, database != nil else {
-            return CloudKitSyncReport(
+        guard environment.canSync else {
+            return CloudSyncSummary(
                 success: false,
-                userId: userId,
-                pulledEvents: 0,
-                mergedStates: 0,
-                mergedProfiles: 0,
                 message: "Sync skipped: \(environment.message)"
             )
         }
 
-        do {
-            let localSnapshot = try localSnapshot(modelContext: context, userId: userId)
-            let remote = try await fetchRemoteSnapshot(for: userId)
-            let merged = await resolver.merge(local: localSnapshot, remote: remote.snapshot)
-
-            try applyMergedSnapshot(merged.snapshot, to: context, userId: userId)
-
-            do {
-                try await saveSnapshot(
-                    merged.snapshot,
-                    for: userId,
-                    existingRecord: remote.record
-                )
-            } catch let ckError as CKError where ckError.code == .serverRecordChanged {
-                // One retry with latest server payload to preserve eventual consistency.
-                let latestRemote = try await fetchRemoteSnapshot(for: userId)
-                let mergedRetry = await resolver.merge(local: merged.snapshot, remote: latestRemote.snapshot)
-                try applyMergedSnapshot(mergedRetry.snapshot, to: context, userId: userId)
-                try await saveSnapshot(
-                    mergedRetry.snapshot,
-                    for: userId,
-                    existingRecord: latestRemote.record
-                )
-                return CloudKitSyncReport(
-                    success: true,
-                    userId: userId,
-                    pulledEvents: mergedRetry.report.mergedEventCount,
-                    mergedStates: mergedRetry.report.mergedStateCount,
-                    mergedProfiles: mergedRetry.report.mergedProfileCount,
-                    message: "Sync completed after server-change retry."
-                )
-            }
-
-            return CloudKitSyncReport(
-                success: true,
-                userId: userId,
-                pulledEvents: merged.report.mergedEventCount,
-                mergedStates: merged.report.mergedStateCount,
-                mergedProfiles: merged.report.mergedProfileCount,
-                message: "Sync completed."
+        let engine = engineInstance()
+        if pushAdapter == nil {
+            pushAdapter = CloudKitSyncEngineAdapter(
+                core: engine,
+                stateStore: .shared
             )
-        } catch {
-            return CloudKitSyncReport(
+            pushAdapter?.start()
+        }
+        return await syncNow()
+    }
+
+    /// Manual/foreground sync: pushes queued changes and pulls increments.
+    @discardableResult
+    public func syncNow() async -> CloudSyncSummary {
+        let environment = await validateRuntimeEnvironment()
+        guard environment.canSync else {
+            return CloudSyncSummary(
                 success: false,
-                userId: userId,
-                pulledEvents: 0,
-                mergedStates: 0,
-                mergedProfiles: 0,
-                message: "Sync skipped: \(error.localizedDescription)"
+                message: "Sync skipped: \(environment.message)"
             )
         }
+        let client = CloudKitLiveDatabaseClient()
+        return await engineInstance().performSync(using: client)
     }
 
-    @discardableResult
-    public func synchronizeSharedContainer() async -> CloudKitSyncReport {
-        await synchronize(modelContainer: Persistence.sharedModelContainer)
+    private func engineInstance() -> CloudSyncEngine {
+        if let syncEngine {
+            return syncEngine
+        }
+        let engine = CloudSyncEngine(
+            modelContainer: Persistence.sharedModelContainer
+        )
+        syncEngine = engine
+        return engine
     }
+
+    // MARK: - Environment validation
 
     public func validateRuntimeEnvironment() async -> CloudKitEnvironmentReport {
         #if targetEnvironment(simulator)
@@ -224,168 +138,7 @@ public actor CloudKitSyncManager {
         #endif
     }
 
-    // MARK: - Local Snapshot
-
-    private func localSnapshot(modelContext: ModelContext, userId: String) throws -> SyncSnapshot {
-        let eventsDescriptor = FetchDescriptor<ReviewEvent>(
-            predicate: #Predicate { event in
-                event.userId == userId
-            }
-        )
-        let events = try modelContext.fetch(eventsDescriptor).map(SyncReviewEvent.init(from:))
-
-        let statesDescriptor = FetchDescriptor<UserWordState>(
-            predicate: #Predicate { state in
-                state.userId == userId
-            }
-        )
-        let states = try modelContext.fetch(statesDescriptor).map(SyncUserWordState.init(from:))
-
-        let profileDescriptor = FetchDescriptor<UserProfile>(
-            predicate: #Predicate { $0.userId == userId }
-        )
-        let profiles = try modelContext.fetch(profileDescriptor).map(SyncUserProfile.init(from:))
-
-        return SyncSnapshot(
-            reviewEvents: events,
-            userWordStates: states,
-            userProfiles: profiles,
-            generatedAt: Date()
-        )
-    }
-
-    private func resolveActiveUserID(modelContext: ModelContext) throws -> String {
-        let defaults = UserDefaults(suiteName: Persistence.appGroupIdentifier) ?? .standard
-
-        if let storedUserID = defaults.string(forKey: UserProfile.activeUserDefaultsKey),
-           let profile = try fetchProfile(userId: storedUserID, modelContext: modelContext) {
-            return profile.userId
-        }
-
-        let descriptor = FetchDescriptor<UserProfile>(
-            sortBy: [SortDescriptor(\.createdAt, order: .forward)]
-        )
-        if let firstProfile = try modelContext.fetch(descriptor).first {
-            defaults.set(firstProfile.userId, forKey: UserProfile.activeUserDefaultsKey)
-            return firstProfile.userId
-        }
-
-        let fallbackProfile = UserProfile(userId: UserProfile.fallbackLocalUserID)
-        modelContext.insert(fallbackProfile)
-        try modelContext.save()
-        defaults.set(fallbackProfile.userId, forKey: UserProfile.activeUserDefaultsKey)
-        return fallbackProfile.userId
-    }
-
-    private func fetchProfile(userId: String, modelContext: ModelContext) throws -> UserProfile? {
-        let descriptor = FetchDescriptor<UserProfile>(
-            predicate: #Predicate { profile in
-                profile.userId == userId
-            }
-        )
-        return try modelContext.fetch(descriptor).first
-    }
-
-    // MARK: - CloudKit Transport
-
-    private struct RemoteSnapshot {
-        let snapshot: SyncSnapshot
-        let record: CKRecord?
-    }
-
-    private func fetchRemoteSnapshot(for userId: String) async throws -> RemoteSnapshot {
-        let recordID = CKRecord.ID(recordName: recordName(for: userId))
-
-        do {
-            guard let record = try await fetchRecord(recordID: recordID) else {
-                return RemoteSnapshot(snapshot: SyncSnapshot(), record: nil)
-            }
-
-            guard let payloadData = record[payloadKey] as? Data else {
-                return RemoteSnapshot(snapshot: SyncSnapshot(), record: record)
-            }
-
-            let payload = try decoder.decode(SyncSnapshot.self, from: payloadData)
-            return RemoteSnapshot(snapshot: payload, record: record)
-        } catch let error as CKError where error.code == .unknownItem {
-            return RemoteSnapshot(snapshot: SyncSnapshot(), record: nil)
-        }
-    }
-
-    private func saveSnapshot(
-        _ snapshot: SyncSnapshot,
-        for userId: String,
-        existingRecord: CKRecord?
-    ) async throws {
-        let record: CKRecord = existingRecord ?? CKRecord(
-            recordType: recordType,
-            recordID: CKRecord.ID(recordName: recordName(for: userId))
-        )
-
-        guard let data = try? encoder.encode(snapshot) else {
-            throw CloudKitSyncError.payloadEncodingFailed
-        }
-
-        record[userIdKey] = userId as CKRecordValue
-        record[payloadKey] = data as CKRecordValue
-        record[updatedAtKey] = Date() as CKRecordValue
-        _ = try await saveRecord(record)
-    }
-
-    private func fetchRecord(recordID: CKRecord.ID) async throws -> CKRecord? {
-        guard let database else {
-            return nil
-        }
-
-        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CKRecord?, Error>) in
-            database.fetch(withRecordID: recordID) { record, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
-                }
-                continuation.resume(returning: record)
-            }
-        }
-    }
-
-    private func saveRecord(_ record: CKRecord) async throws -> CKRecord {
-        guard let database else {
-            throw CKError(.notAuthenticated)
-        }
-
-        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<CKRecord, Error>) in
-            database.save(record) { saved, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                    return
-                }
-                guard let saved else {
-                    continuation.resume(throwing: CloudKitSyncError.invalidRecord)
-                    return
-                }
-                continuation.resume(returning: saved)
-            }
-        }
-    }
-
-    private func recordName(for userId: String) -> String {
-        let encoded = Data(userId.utf8).base64EncodedString()
-        let safe = encoded
-            .replacingOccurrences(of: "=", with: "")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "+", with: "-")
-        return "sync_\(safe)"
-    }
-
-    private static func makeDatabaseIfAvailable() -> CKDatabase? {
-        guard hasCloudKitEntitlement() else {
-            print("CloudKitSyncManager: CloudKit entitlement missing. Sync disabled.")
-            return nil
-        }
-        return CKContainer.default().privateCloudDatabase
-    }
-
-    private static func hasCloudKitEntitlement() -> Bool {
+    static func hasCloudKitEntitlement() -> Bool {
         #if targetEnvironment(simulator)
         return false
         #elseif os(macOS)
@@ -499,131 +252,288 @@ public actor CloudKitSyncManager {
             return "unknown"
         }
     }
+}
 
-    // MARK: - Apply Merged Snapshot
+// MARK: - Live transport
 
-    private func applyMergedSnapshot(
-        _ snapshot: SyncSnapshot,
-        to modelContext: ModelContext,
-        userId: String
-    ) throws {
-        try upsertProfiles(snapshot.userProfiles.filter { $0.userId == userId }, modelContext: modelContext)
-        try upsertReviewEvents(
-            snapshot.reviewEvents.filter { $0.userId == userId },
-            userId: userId,
-            modelContext: modelContext
-        )
-        try upsertStates(
-            snapshot.userWordStates.filter { $0.userId == userId },
-            userId: userId,
-            modelContext: modelContext
-        )
-        try modelContext.save()
+/// CKDatabase-backed transport for manual/foreground syncs and migration
+/// record access.
+public struct CloudKitLiveDatabaseClient: CloudDatabaseClient {
+    private var database: CKDatabase {
+        CKContainer.default().privateCloudDatabase
     }
 
-    private func upsertProfiles(_ profiles: [SyncUserProfile], modelContext: ModelContext) throws {
-        for payload in profiles {
-            let descriptor = FetchDescriptor<UserProfile>(
-                predicate: #Predicate { $0.userId == payload.userId }
-            )
-            let profile = try modelContext.fetch(descriptor).first ?? {
-                let created = UserProfile(userId: payload.userId)
-                modelContext.insert(created)
-                return created
-            }()
+    private var zoneID: CKRecordZone.ID {
+        CKRecordZone.ID(zoneName: CloudSchema.zoneName)
+    }
 
-            profile.displayName = payload.displayName
-            profile.emailRelay = payload.emailRelay
-            profile.lexicalRank = payload.lexicalRank
-            profile.interestVector = payload.interestVector
-            profile.ignoredWords = payload.ignoredWords
-            profile.easyRatingVelocity = payload.easyRatingVelocity
-            profile.cycleCount = payload.cycleCount
-            profile.subscriptionTierRawValue = payload.subscriptionTierRawValue
-            profile.entitlementSourceRawValue = payload.entitlementSourceRawValue
-            profile.entitlementUpdatedAt = payload.entitlementUpdatedAt
-            profile.entitlementExpiresAt = payload.entitlementExpiresAt
-            profile.fsrsParameterModeRawValue = payload.fsrsParameterModeRawValue
-            profile.fsrsRequestRetention = payload.fsrsRequestRetention
-            profile.stateUpdatedAt = payload.stateUpdatedAt
+    public init() {}
+
+    public func ensureZone() async throws {
+        do {
+            _ = try await database.recordZone(for: zoneID)
+        } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
+            _ = try await database.save(CKRecordZone(zoneID: zoneID))
         }
     }
 
-    private func upsertReviewEvents(
-        _ events: [SyncReviewEvent],
-        userId: String,
-        modelContext: ModelContext
-    ) throws {
-        guard !events.isEmpty else { return }
+    public func modifyRecords(
+        saving: [CloudRecord],
+        deletingRecordNames: [String]
+    ) async throws {
+        let records = saving.map { makeCKRecord(from: $0) }
+        let deletions = deletingRecordNames.map {
+            CKRecord.ID(recordName: $0, zoneID: zoneID)
+        }
+        do {
+            _ = try await database.modifyRecords(
+                saving: records,
+                deleting: deletions,
+                savePolicy: .changedKeys
+            )
+        } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
+            throw CloudDatabaseError.zoneNotFound
+        }
+    }
 
-        let descriptor = FetchDescriptor<ReviewEvent>(
-            predicate: #Predicate { event in
-                event.userId == userId
+    public func fetchChanges(since token: String?) async throws -> CloudFetchedChanges {
+        let serverToken = token
+            .flatMap { Data(base64Encoded: $0) }
+            .flatMap { try? NSKeyedUnarchiver.unarchivedObject(
+                ofClass: CKServerChangeToken.self, from: $0
+            ) }
+
+        do {
+            let changes = try await database.recordZoneChanges(
+                inZoneWith: zoneID,
+                since: serverToken
+            )
+            let changed = changes.modificationResultsByID.compactMap { _, result -> CloudRecord? in
+                guard let record = try? result.get().record else { return nil }
+                return makeCloudRecord(from: record)
+            }
+            let deleted = changes.deletions.map(\.recordID.recordName)
+            let newTokenData = try? NSKeyedArchiver.archivedData(
+                withRootObject: changes.changeToken,
+                requiringSecureCoding: true
+            )
+            return CloudFetchedChanges(
+                changedRecords: changed,
+                deletedRecordNames: deleted,
+                changeToken: newTokenData?.base64EncodedString() ?? token
+            )
+        } catch let error as CKError where error.code == .zoneNotFound
+            || error.code == .userDeletedZone
+            || error.code == .changeTokenExpired {
+            throw CloudDatabaseError.zoneNotFound
+        }
+    }
+
+    public func fetchRecord(recordName: String) async throws -> CloudRecord? {
+        // v1 snapshot records live in the default zone; V2 records live in
+        // the custom zone.
+        let candidateIDs = [
+            CKRecord.ID(recordName: recordName, zoneID: zoneID),
+            CKRecord.ID(recordName: recordName),
+        ]
+        for recordID in candidateIDs {
+            do {
+                let record = try await database.record(for: recordID)
+                return makeCloudRecord(from: record)
+            } catch let error as CKError where error.code == .unknownItem || error.code == .zoneNotFound {
+                continue
+            }
+        }
+        return nil
+    }
+
+    public func saveIfAbsent(_ record: CloudRecord) async throws -> Bool {
+        do {
+            _ = try await database.modifyRecords(
+                saving: [makeCKRecord(from: record)],
+                deleting: [],
+                savePolicy: .ifServerRecordUnchanged
+            )
+            return true
+        } catch let error as CKError where error.code == .serverRecordChanged {
+            return false
+        }
+    }
+
+    // MARK: CKRecord translation
+
+    func makeCKRecord(from record: CloudRecord) -> CKRecord {
+        let ckRecord = CKRecord(
+            recordType: record.recordType,
+            recordID: CKRecord.ID(recordName: record.recordName, zoneID: zoneID)
+        )
+        for (key, value) in record.fields {
+            switch value {
+            case .string(let string):
+                ckRecord[key] = string as CKRecordValue
+            case .int(let int):
+                ckRecord[key] = int as CKRecordValue
+            case .double(let double):
+                ckRecord[key] = double as CKRecordValue
+            case .date(let date):
+                ckRecord[key] = date as CKRecordValue
+            case .data(let data):
+                ckRecord[key] = data as CKRecordValue
+            case .stringList(let list):
+                ckRecord[key] = list as CKRecordValue
+            }
+        }
+        return ckRecord
+    }
+
+    func makeCloudRecord(from ckRecord: CKRecord) -> CloudRecord {
+        var fields: [String: CloudValue] = [:]
+        for key in ckRecord.allKeys() {
+            switch ckRecord[key] {
+            case let value as String:
+                fields[key] = .string(value)
+            case let value as Date:
+                fields[key] = .date(value)
+            case let value as Data:
+                fields[key] = .data(value)
+            case let value as [String]:
+                fields[key] = .stringList(value)
+            case let value as Int:
+                fields[key] = .int(value)
+            case let value as Double:
+                fields[key] = .double(value)
+            case let value as NSNumber:
+                fields[key] = .double(value.doubleValue)
+            default:
+                break
+            }
+        }
+        return CloudRecord(
+            recordName: ckRecord.recordID.recordName,
+            recordType: ckRecord.recordType,
+            fields: fields
+        )
+    }
+}
+
+// MARK: - Push-driven pipeline
+
+/// Starts one CKSyncEngine for the private database. Its delegate supplies
+/// pending record-zone changes from the sync core's queue and applies
+/// fetched changes back through the same idempotent ingest path, so the
+/// push-driven and manual pipelines cannot diverge.
+public final class CloudKitSyncEngineAdapter: NSObject, CKSyncEngineDelegate, @unchecked Sendable {
+    private let core: CloudSyncEngine
+    private let stateStore: CloudSyncStateStore
+    private var engine: CKSyncEngine?
+
+    public init(core: CloudSyncEngine, stateStore: CloudSyncStateStore) {
+        self.core = core
+        self.stateStore = stateStore
+        super.init()
+    }
+
+    public func start() {
+        let savedState = stateStore.snapshot.engineStateData.flatMap {
+            try? JSONDecoder().decode(
+                CKSyncEngine.State.Serialization.self, from: $0
+            )
+        }
+        var configuration = CKSyncEngine.Configuration(
+            database: CKContainer.default().privateCloudDatabase,
+            stateSerialization: savedState,
+            delegate: self
+        )
+        configuration.automaticallySync = true
+        engine = CKSyncEngine(configuration)
+    }
+
+    /// Queues the core's dirty entities into the sync engine so it can
+    /// schedule uploads.
+    public func notifyLocalChanges() async {
+        guard let engine else { return }
+        guard let queued = try? await core.queuedChanges() else { return }
+        let zoneID = CKRecordZone.ID(zoneName: CloudSchema.zoneName)
+        let saves: [CKSyncEngine.PendingRecordZoneChange] = queued.records.map {
+            .saveRecord(CKRecord.ID(recordName: $0.recordName, zoneID: zoneID))
+        }
+        let deletes: [CKSyncEngine.PendingRecordZoneChange] = queued.deletions.map {
+            .deleteRecord(CKRecord.ID(recordName: $0, zoneID: zoneID))
+        }
+        engine.state.add(pendingRecordZoneChanges: saves + deletes)
+    }
+
+    public func handleEvent(
+        _ event: CKSyncEngine.Event,
+        syncEngine: CKSyncEngine
+    ) async {
+        switch event {
+        case .stateUpdate(let stateUpdate):
+            let data = try? JSONEncoder().encode(stateUpdate.stateSerialization)
+            stateStore.mutate { $0.engineStateData = data }
+
+        case .fetchedDatabaseChanges(let changes):
+            for deletion in changes.deletions
+            where deletion.zoneID.zoneName == CloudSchema.zoneName {
+                try? await core.recoverFromZoneLoss()
+                await notifyLocalChanges()
+            }
+
+        case .fetchedRecordZoneChanges(let changes):
+            let client = CloudKitLiveDatabaseClient()
+            let fetched = CloudFetchedChanges(
+                changedRecords: changes.modifications.map {
+                    client.makeCloudRecord(from: $0.record)
+                },
+                deletedRecordNames: changes.deletions.map {
+                    $0.recordID.recordName
+                },
+                changeToken: nil
+            )
+            try? await core.ingest(fetched)
+
+        case .sentRecordZoneChanges(let sent):
+            await core.confirmDelivered(
+                recordNames: sent.savedRecords.map(\.recordID.recordName),
+                deletedRecordNames: sent.deletedRecordIDs.map(\.recordName)
+            )
+            // Failed saves stay queued; the next batch resends them.
+            if !sent.failedRecordSaves.isEmpty {
+                await notifyLocalChanges()
+            }
+
+        case .accountChange, .willFetchChanges, .didFetchChanges,
+             .willSendChanges, .didSendChanges, .willFetchRecordZoneChanges,
+             .didFetchRecordZoneChanges:
+            break
+
+        @unknown default:
+            break
+        }
+    }
+
+    public func nextRecordZoneChangeBatch(
+        _ context: CKSyncEngine.SendChangesContext,
+        syncEngine: CKSyncEngine
+    ) async -> CKSyncEngine.RecordZoneChangeBatch? {
+        let scope = context.options.scope
+        let pending = syncEngine.state.pendingRecordZoneChanges.filter {
+            scope.contains($0)
+        }
+        guard !pending.isEmpty else { return nil }
+
+        guard let queued = try? await core.queuedChanges() else { return nil }
+        let client = CloudKitLiveDatabaseClient()
+        let recordsByName = Dictionary(
+            uniqueKeysWithValues: queued.records.map {
+                ($0.recordName, client.makeCKRecord(from: $0))
             }
         )
-        let existing = try modelContext.fetch(descriptor)
-        var existingIDs = Set(existing.map(\.eventId))
 
-        for payload in events {
-            guard !existingIDs.contains(payload.eventId) else { continue }
-            let event = ReviewEvent(
-                eventId: payload.eventId,
-                userId: payload.userId,
-                lemma: payload.lemma,
-                grade: payload.grade,
-                reviewDate: payload.reviewDate,
-                durationMs: payload.durationMs,
-                scheduledDays: payload.scheduledDays,
-                reviewState: payload.reviewState,
-                deviceId: payload.deviceId,
-                sourceReviewLogId: payload.sourceReviewLogId
-            )
-            modelContext.insert(event)
-            existingIDs.insert(payload.eventId)
+        return await CKSyncEngine.RecordZoneChangeBatch(
+            pendingChanges: pending
+        ) { recordID in
+            recordsByName[recordID.recordName]
         }
     }
-
-    private func upsertStates(
-        _ states: [SyncUserWordState],
-        userId: String,
-        modelContext: ModelContext
-    ) throws {
-        guard !states.isEmpty else { return }
-
-        let descriptor = FetchDescriptor<UserWordState>(
-            predicate: #Predicate { state in
-                state.userId == userId
-            }
-        )
-        let existing = try modelContext.fetch(descriptor)
-        var byKey: [String: UserWordState] = [:]
-        byKey.reserveCapacity(existing.count)
-        for state in existing {
-            byKey[state.userLemmaKey] = state
-        }
-
-        for payload in states {
-            let state = byKey[payload.userLemmaKey] ?? {
-                let created = UserWordState(
-                    userId: payload.userId,
-                    lemma: payload.lemma,
-                    status: payload.status
-                )
-                modelContext.insert(created)
-                byKey[payload.userLemmaKey] = created
-                return created
-            }()
-
-            state.statusRawValue = payload.statusRawValue
-            state.stability = payload.stability
-            state.difficulty = payload.difficulty
-            state.retrievability = payload.retrievability
-            state.nextReviewDate = payload.nextReviewDate
-            state.lastReviewDate = payload.lastReviewDate
-            state.reviewCount = payload.reviewCount
-            state.lapseCount = payload.lapseCount
-            state.stateUpdatedAt = payload.stateUpdatedAt
-        }
-    }
-
 }

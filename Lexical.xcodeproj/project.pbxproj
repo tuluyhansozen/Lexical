@@ -24,6 +24,11 @@
 		0D33B003B003B003B003B003 /* StorageRecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D33F003F003F003F003F003 /* StorageRecoveryView.swift */; };
 		0D33B004B004B004B004B004 /* VocabularySeederTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D33F004F004F004F004F004 /* VocabularySeederTests.swift */; };
 		0D33B005B005B005B005B005 /* BootstrapAndRecoveryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D33F005F005F005F005F005 /* BootstrapAndRecoveryUITests.swift */; };
+		0D34B001B001B001B001B001 /* CloudRecordCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D34F001F001F001F001F001 /* CloudRecordCodec.swift */; };
+		0D34B002B002B002B002B002 /* CloudDatabaseClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D34F002F002F002F002F002 /* CloudDatabaseClient.swift */; };
+		0D34B003B003B003B003B003 /* CloudSyncStateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D34F003F003F003F003F003 /* CloudSyncStateStore.swift */; };
+		0D34B004B004B004B004B004 /* CloudSyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D34F004F004F004F004F004 /* CloudSyncEngine.swift */; };
+		0D34B005B005B005B005B005 /* CloudSyncEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D34F005F005F005F005F005 /* CloudSyncEngineTests.swift */; };
 		00B1DA1BE4CCCDB0F7B4530D /* ReviewCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9B487DF44C114D2973A0AC0 /* ReviewCard.swift */; };
 		0153ABAA1BEDC14CEF124D60 /* RankPromotionEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C3A21964B64E0D9618432B /* RankPromotionEngineTests.swift */; };
 		021BB69517AF7C1C9ECEEB15 /* RecallFigmaSpecTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B36129952D20B1381DD14916 /* RecallFigmaSpecTests.swift */; };
@@ -265,6 +270,11 @@
 		0D33F003F003F003F003F003 /* StorageRecoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageRecoveryView.swift; sourceTree = "<group>"; };
 		0D33F004F004F004F004F004 /* VocabularySeederTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VocabularySeederTests.swift; sourceTree = "<group>"; };
 		0D33F005F005F005F005F005 /* BootstrapAndRecoveryUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BootstrapAndRecoveryUITests.swift; sourceTree = "<group>"; };
+		0D34F001F001F001F001F001 /* CloudRecordCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudRecordCodec.swift; sourceTree = "<group>"; };
+		0D34F002F002F002F002F002 /* CloudDatabaseClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudDatabaseClient.swift; sourceTree = "<group>"; };
+		0D34F003F003F003F003F003 /* CloudSyncStateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncStateStore.swift; sourceTree = "<group>"; };
+		0D34F004F004F004F004F004 /* CloudSyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSyncEngine.swift; sourceTree = "<group>"; };
+		0D34F005F005F005F005F005 /* CloudSyncEngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CloudSyncEngineTests.swift; sourceTree = "<group>"; };
 		02B4945B0E1B19F14E15544B /* OnboardingProgressGateTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingProgressGateTests.swift; sourceTree = "<group>"; };
 		02C04EAAB2AA7098DA998B83 /* ManageInterestsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManageInterestsView.swift; sourceTree = "<group>"; };
 		09EBCAAE296B152DE7E17EEC /* CloudKitSyncManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncManager.swift; sourceTree = "<group>"; };
@@ -461,6 +471,17 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0D34A001A001A001A001A001 /* CloudKit */ = {
+			isa = PBXGroup;
+			children = (
+				0D34F002F002F002F002F002 /* CloudDatabaseClient.swift */,
+				0D34F001F001F001F001F001 /* CloudRecordCodec.swift */,
+				0D34F004F004F004F004F004 /* CloudSyncEngine.swift */,
+				0D34F003F003F003F003F003 /* CloudSyncStateStore.swift */,
+			);
+			path = CloudKit;
+			sourceTree = "<group>";
+		};
 		0D33A001A001A001A001A001 /* Recovery */ = {
 			isa = PBXGroup;
 			children = (
@@ -519,6 +540,7 @@
 		2BE3F14E1EF8AEE6AA439420 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				0D34A001A001A001A001A001 /* CloudKit */,
 				7E9CFF0B9DE78073D3D6987C /* AdaptivePromptBuilder.swift */,
 				BFD43D0C4C3044E69D460E14 /* ArticleConstraintsEvaluator.swift */,
 				1C4DDEB1B66DB29FE43A73CF /* ArticleGenerator.swift */,
@@ -748,6 +770,7 @@
 				0D32F002F002F002F002F002 /* FSRSV4EngineGoldenTests.swift */,
 				0D32F003F003F003F003F003 /* ReviewReplayParityTests.swift */,
 				0D33F004F004F004F004F004 /* VocabularySeederTests.swift */,
+				0D34F005F005F005F005F005 /* CloudSyncEngineTests.swift */,
 			);
 			name = LexicalCoreTests;
 			path = LexicalCoreTests;
@@ -1161,6 +1184,7 @@
 				0D32B002B002B002B002B002 /* FSRSV4EngineGoldenTests.swift in Sources */,
 				0D32B003B003B003B003B003 /* ReviewReplayParityTests.swift in Sources */,
 				0D33B004B004B004B004B004 /* VocabularySeederTests.swift in Sources */,
+				0D34B005B005B005B005B005 /* CloudSyncEngineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1204,6 +1228,10 @@
 				0D32B001B001B001B001B001 /* FSRSMemoryState.swift in Sources */,
 				0D33B001B001B001B001B001 /* VocabularySeedActor.swift in Sources */,
 				0D33B002B002B002B002B002 /* SQLiteBackupService.swift in Sources */,
+				0D34B001B001B001B001B001 /* CloudRecordCodec.swift in Sources */,
+				0D34B002B002B002B002B002 /* CloudDatabaseClient.swift in Sources */,
+				0D34B003B003B003B003B003 /* CloudSyncStateStore.swift in Sources */,
+				0D34B004B004B004B004B004 /* CloudSyncEngine.swift in Sources */,
 				0D31B007B007B007B007B007 /* PendingReviewCommandStore.swift in Sources */,
 				65EF782316C2B3C4790256A4 /* RankPromotionEngine.swift in Sources */,
 				38DD75580D06EE906EC6235B /* RemoteArticleService.swift in Sources */,

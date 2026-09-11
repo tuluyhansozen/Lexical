@@ -135,6 +135,13 @@ public actor ReviewWriteCoordinator: ModelActor {
                 now: now
             )
             try modelContext.save()
+            CloudSyncStateStore.shared.markReviewEventDirty(
+                id: eventID,
+                wordStateKey: state.userLemmaKey
+            )
+            if decision != nil {
+                CloudSyncStateStore.shared.markProfileDirty(userId: userId)
+            }
             return decision
         } catch {
             modelContext.rollback()
@@ -194,6 +201,12 @@ public actor ReviewWriteCoordinator: ModelActor {
             )
             modelContext.insert(exposureEvent)
             try modelContext.save()
+            CloudSyncStateStore.shared.markReviewEventDirty(
+                id: eventID,
+                wordStateKey: UserWordState.makeKey(
+                    userId: userId, lemma: normalizedLemma
+                )
+            )
             return true
         } catch {
             modelContext.rollback()
@@ -241,6 +254,12 @@ public actor ReviewWriteCoordinator: ModelActor {
             )
             modelContext.insert(event)
             try modelContext.save()
+            CloudSyncStateStore.shared.markReviewEventDirty(
+                id: eventID,
+                wordStateKey: UserWordState.makeKey(
+                    userId: profile.userId, lemma: normalizedLemma
+                )
+            )
         } catch {
             modelContext.rollback()
             throw error

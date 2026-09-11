@@ -548,7 +548,7 @@ public actor SyncConflictResolver {
                 continue
             }
 
-            let replayed = await replayState(
+            let replayed = await replayWordState(
                 for: key,
                 seedState: localState,
                 events: ordered,
@@ -560,7 +560,7 @@ public actor SyncConflictResolver {
         return Array(stateByKey.values)
     }
 
-    private func replayState(
+    public func replayWordState(
         for userLemmaKey: String,
         seedState: SyncUserWordState?,
         events: [SyncReviewEvent],

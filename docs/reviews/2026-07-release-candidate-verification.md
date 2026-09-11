@@ -61,3 +61,16 @@ builds sign ad hoc; device/archive signing requires an explicit override,
 for example `xcodebuild DEVELOPMENT_TEAM=<team> -allowProvisioningUpdates`,
 on a machine that holds real signing assets. Signed-archive gates stay
 BLOCKED until then.
+
+## CloudKit V2 sync status (2026-09-11)
+
+The incremental per-entity sync engine (custom `LexicalPrivateV2` zone,
+SHA-256 record names, eventId-keyed review records, tombstones, one-time v1
+snapshot import with a migration marker) is implemented and unit-verified
+against a fake database (12 tests, including two-device convergence and
+zone-loss recovery). The CKSyncEngine push pipeline and live CKDatabase
+transport compile but cannot be exercised from this workspace: CloudKit
+requires a provisioned signing identity and iCloud account. Deploying the V2
+schema to CloudKit Production via CloudKit Console, TestFlight-signed
+two-device verification, and push-driven fetch validation remain BLOCKED on
+Apple Developer Program enrollment (Task 26).

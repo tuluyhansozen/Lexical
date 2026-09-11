@@ -23,6 +23,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         UNUserNotificationCenter.current().delegate = self
         _ = BanditScheduler.shared
         BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: UserDefaults.standard.lexicalNotificationsEnabled)
+        // CloudKit push-driven fetches need remote notifications registered;
+        // foreground/manual sync remains the fallback, not the primary path.
+        application.registerForRemoteNotifications()
         return true
     }
 
@@ -133,7 +136,7 @@ private struct RootView: View {
 
                 Task.detached(priority: .utility) {
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
-                    let report = await CloudKitSyncManager.shared.synchronizeSharedContainer()
+                    let report = await CloudKitSyncManager.shared.start()
                     print("CloudKit sync: \(report.message)")
                 }
             }
