@@ -533,7 +533,13 @@ public actor SyncConflictResolver {
 
         let groupedEvents = Dictionary(grouping: events, by: { UserWordState.makeKey(userId: $0.userId, lemma: $0.lemma) })
         for (key, value) in groupedEvents {
-            let ordered = value.sorted(by: sortEvents)
+            // Only explicit reviews mutate FSRS state locally, so only they
+            // replay; session attempts and implicit exposures are event-log
+            // records without transitions.
+            let ordered = value
+                .filter { ReviewEvent.isExplicitReviewState($0.reviewState) }
+                .sorted(by: sortEvents)
+            guard !ordered.isEmpty else { continue }
             let localState = stateByKey[key]
             let userId = ordered.first?.userId ?? localState?.userId ?? ""
             let personalizedWeights = weightsByUserId[userId] ?? nil
@@ -574,14 +580,14 @@ public actor SyncConflictResolver {
         var nextReviewDate: Date?
 
         for event in events {
+            // Time derives only from stored event dates, with the same 0.1
+            // day floor the local write path applies.
             let daysElapsed: Double = {
-                if let lastReviewDate {
-                    return max(0, event.reviewDate.timeIntervalSince(lastReviewDate) / 86_400.0)
-                }
-                if event.scheduledDays > 0 {
-                    return event.scheduledDays
-                }
-                return 0
+                guard let lastReviewDate else { return 0.1 }
+                return max(
+                    0.1,
+                    event.reviewDate.timeIntervalSince(lastReviewDate) / 86_400.0
+                )
             }()
 
             let newState = await fsrsEngine.nextState(
@@ -594,10 +600,6 @@ public actor SyncConflictResolver {
                 daysElapsed: daysElapsed,
                 weights: personalizedWeights
             )
-            let interval = await fsrsEngine.nextInterval(
-                stability: max(newState.stability, 0.1),
-                requestRetention: 0.9
-            )
 
             stability = newState.stability
             difficulty = newState.difficulty
@@ -607,7 +609,11 @@ public actor SyncConflictResolver {
                 lapseCount += 1
             }
             lastReviewDate = event.reviewDate
-            nextReviewDate = event.reviewDate.addingTimeInterval(interval * 86_400)
+            // The event stores the interval the local write scheduled, so
+            // replay never assumes a different retention policy.
+            nextReviewDate = event.reviewDate.addingTimeInterval(
+                max(event.scheduledDays, 0.1) * 86_400
+            )
         }
 
         let statusRawValue: String

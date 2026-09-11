@@ -22,54 +22,56 @@ private struct ExplicitTransition {
     let intervalDays: Double
 }
 
-public struct ReviewWriteCoordinator {
+/// The single write authority for review state. An app-process model actor:
+/// its dedicated context serializes the fetch/mutate/save critical section,
+/// and every mutation is idempotent by `ReviewEvent.eventId`. Widget and
+/// extension processes never open the store; their actions arrive as
+/// `PendingReviewCommand`s consumed here.
+public actor ReviewWriteCoordinator: ModelActor {
+    public nonisolated let modelContainer: ModelContainer
+    public nonisolated let modelExecutor: any ModelExecutor
+
+    /// The app-process instance. Production paths route through this so one
+    /// serial context owns all review writes.
+    public static let shared = ReviewWriteCoordinator(
+        modelContainer: Persistence.sharedModelContainer
+    )
+
     private static let implicitExposureReviewState = ReviewEvent.implicitExposureState
 
-    private let promotionEngine: RankPromotionEngine
-    private let fsrsEngine: FSRSV4Engine
+    private let promotionEngine: any RankPromotionEvaluating
     private let featureGateService: FeatureGateService
     private let fsrsPersonalizationService: FSRSPersonalizationService
     private let calendar: Calendar
 
     public init(
-        promotionEngine: RankPromotionEngine = .init(),
-        fsrsEngine: FSRSV4Engine = .init(),
+        modelContainer: ModelContainer,
+        promotionEngine: any RankPromotionEvaluating = RankPromotionEngine(),
         featureGateService: FeatureGateService = .init(),
         fsrsPersonalizationService: FSRSPersonalizationService = .init(),
         calendar: Calendar = .current
     ) {
+        self.modelContainer = modelContainer
+        self.modelExecutor = DefaultSerialModelExecutor(
+            modelContext: ModelContext(modelContainer)
+        )
         self.promotionEngine = promotionEngine
-        self.fsrsEngine = fsrsEngine
         self.featureGateService = featureGateService
         self.fsrsPersonalizationService = fsrsPersonalizationService
         self.calendar = calendar
     }
 
-    @MainActor
-    public func recordExplicitReview(
-        grade: Int,
-        lemma: String,
-        durationMs: Int,
-        modelContext: ModelContext
-    ) async throws -> RankPromotionDecision? {
-        try await recordExplicitReview(
-            grade: grade,
-            lemma: lemma,
-            durationMs: durationMs,
-            modelContext: modelContext,
-            now: Date()
-        )
-    }
+    // MARK: - Explicit reviews
 
-    @MainActor
+    @discardableResult
     public func recordExplicitReview(
+        eventID: String = UUID().uuidString,
         grade: Int,
         lemma: String,
         durationMs: Int,
-        modelContext: ModelContext,
-        now: Date
+        now: Date = Date()
     ) async throws -> RankPromotionDecision? {
-        guard (1...4).contains(grade) else {
+        guard let rating = FSRSRating(rawValue: grade) else {
             throw ReviewWriteCoordinatorError.invalidGrade(grade)
         }
 
@@ -78,95 +80,83 @@ public struct ReviewWriteCoordinator {
             throw ReviewWriteCoordinatorError.emptyLemma
         }
 
+        // Idempotency: a persisted event ID means this action already
+        // applied its one FSRS transition; retries return without mutating.
+        if try eventExists(eventID) {
+            return nil
+        }
+
         let profile = UserProfile.resolveActiveProfile(modelContext: modelContext)
         let userId = profile.userId
-        let state = try resolveState(userId: userId, lemma: normalizedLemma, modelContext: modelContext)
+        let state = try resolveState(
+            userId: userId,
+            lemma: normalizedLemma,
+            modelContext: modelContext
+        )
         let requestRetention = featureGateService.fsrsRequestRetention(for: profile)
         let personalizedWeights = try fsrsPersonalizationService.personalizedWeights(
             for: profile,
             modelContext: modelContext,
             now: now
         )
-        let transition = await explicitTransition(
-            grade: grade,
+        // No suspension points from here to save: the actor's critical
+        // section stays atomic under reentrancy.
+        let transition = explicitTransition(
+            rating: rating,
             state: state,
             now: now,
             requestRetention: requestRetention,
             weights: personalizedWeights
         )
 
-        let explicitEvent = ReviewEvent(
-            userId: userId,
-            lemma: normalizedLemma,
-            grade: grade,
-            reviewDate: now,
-            durationMs: max(durationMs, 0),
-            scheduledDays: transition.intervalDays,
-            reviewState: ReviewEvent.reviewState(for: grade),
-            deviceId: nil,
-            sourceReviewLogId: nil
-        )
-        modelContext.insert(explicitEvent)
-
-        applyExplicitTransition(transition, to: state, grade: grade, reviewDate: now)
-        try modelContext.save()
-
-        return try promotionEngine.evaluateAndApply(
-            modelContext: modelContext,
-            userId: userId,
-            now: now
-        )
+        do {
+            let explicitEvent = ReviewEvent(
+                eventId: eventID,
+                userId: userId,
+                lemma: normalizedLemma,
+                grade: grade,
+                reviewDate: now,
+                durationMs: max(durationMs, 0),
+                scheduledDays: transition.intervalDays,
+                reviewState: ReviewEvent.reviewState(for: grade),
+                deviceId: nil,
+                sourceReviewLogId: nil
+            )
+            modelContext.insert(explicitEvent)
+            applyExplicitTransition(
+                transition,
+                to: state,
+                rating: rating,
+                reviewDate: now
+            )
+            let decision = try promotionEngine.evaluateAndMutate(
+                modelContext: modelContext,
+                userId: userId,
+                now: now
+            )
+            try modelContext.save()
+            return decision
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 
-    @MainActor
-    public static func submitExplicitReview(
-        grade: Int,
-        lemma: String,
-        durationMs: Int = 0,
-        modelContext: ModelContext
-    ) async throws -> RankPromotionDecision? {
-        try await submitExplicitReview(
-            grade: grade,
-            lemma: lemma,
-            durationMs: durationMs,
-            modelContext: modelContext,
-            coordinator: .init()
-        )
-    }
+    // MARK: - Implicit exposure
 
-    @MainActor
-    public static func submitExplicitReview(
-        grade: Int,
-        lemma: String,
-        durationMs: Int = 0,
-        modelContext: ModelContext,
-        coordinator: ReviewWriteCoordinator
-    ) async throws -> RankPromotionDecision? {
-        try await coordinator.recordExplicitReview(
-            grade: grade,
-            lemma: lemma,
-            durationMs: durationMs,
-            modelContext: modelContext
-        )
-    }
-
-    @MainActor
+    @discardableResult
     public func recordImplicitExposure(
+        eventID: String = UUID().uuidString,
         lemma: String,
-        modelContext: ModelContext
-    ) throws -> Bool {
-        try recordImplicitExposure(lemma: lemma, modelContext: modelContext, now: Date())
-    }
-
-    @MainActor
-    public func recordImplicitExposure(
-        lemma: String,
-        modelContext: ModelContext,
-        now: Date
+        now: Date = Date()
     ) throws -> Bool {
         let normalizedLemma = normalizeLemma(lemma)
         guard !normalizedLemma.isEmpty else {
             throw ReviewWriteCoordinatorError.emptyLemma
+        }
+
+        if try eventExists(eventID) {
+            return false
         }
 
         let profile = UserProfile.resolveActiveProfile(modelContext: modelContext)
@@ -189,46 +179,37 @@ public struct ReviewWriteCoordinator {
             return false
         }
 
-        let exposureEvent = ReviewEvent(
-            userId: userId,
-            lemma: normalizedLemma,
-            grade: 3,
-            reviewDate: now,
-            durationMs: 250,
-            scheduledDays: 0.2,
-            reviewState: Self.implicitExposureReviewState,
-            deviceId: nil,
-            sourceReviewLogId: nil
-        )
-        modelContext.insert(exposureEvent)
-        try modelContext.save()
-        return true
+        do {
+            let exposureEvent = ReviewEvent(
+                eventId: eventID,
+                userId: userId,
+                lemma: normalizedLemma,
+                grade: 3,
+                reviewDate: now,
+                durationMs: 250,
+                scheduledDays: 0.2,
+                reviewState: Self.implicitExposureReviewState,
+                deviceId: nil,
+                sourceReviewLogId: nil
+            )
+            modelContext.insert(exposureEvent)
+            try modelContext.save()
+            return true
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 
-    @MainActor
-    public static func submitImplicitExposure(
-        lemma: String,
-        modelContext: ModelContext
-    ) throws -> Bool {
-        try submitImplicitExposure(lemma: lemma, modelContext: modelContext, coordinator: .init())
-    }
+    // MARK: - Session attempts
 
-    @MainActor
-    public static func submitImplicitExposure(
-        lemma: String,
-        modelContext: ModelContext,
-        coordinator: ReviewWriteCoordinator
-    ) throws -> Bool {
-        try coordinator.recordImplicitExposure(lemma: lemma, modelContext: modelContext)
-    }
-
-    @MainActor
     public func recordSessionAttempt(
+        eventID: String = UUID().uuidString,
         grade: Int,
         lemma: String,
         durationMs: Int,
         scheduledDays: Double,
-        modelContext: ModelContext
+        now: Date = Date()
     ) throws {
         guard (1...4).contains(grade) else {
             throw ReviewWriteCoordinatorError.invalidGrade(grade)
@@ -239,21 +220,65 @@ public struct ReviewWriteCoordinator {
             throw ReviewWriteCoordinatorError.emptyLemma
         }
 
+        if try eventExists(eventID) {
+            return
+        }
+
         let profile = UserProfile.resolveActiveProfile(modelContext: modelContext)
 
-        let event = ReviewEvent(
-            userId: profile.userId,
-            lemma: normalizedLemma,
+        do {
+            let event = ReviewEvent(
+                eventId: eventID,
+                userId: profile.userId,
+                lemma: normalizedLemma,
+                grade: grade,
+                reviewDate: now,
+                durationMs: max(durationMs, 0),
+                scheduledDays: max(0.0, scheduledDays),
+                reviewState: ReviewEvent.sessionReviewState(for: grade),
+                deviceId: nil,
+                sourceReviewLogId: nil
+            )
+            modelContext.insert(event)
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+    }
+
+    // MARK: - Shared-instance conveniences
+
+    @discardableResult
+    public static func submitExplicitReview(
+        eventID: String = UUID().uuidString,
+        grade: Int,
+        lemma: String,
+        durationMs: Int = 0
+    ) async throws -> RankPromotionDecision? {
+        try await shared.recordExplicitReview(
+            eventID: eventID,
             grade: grade,
-            reviewDate: Date(),
-            durationMs: max(durationMs, 0),
-            scheduledDays: max(0.0, scheduledDays),
-            reviewState: ReviewEvent.sessionReviewState(for: grade),
-            deviceId: nil,
-            sourceReviewLogId: nil
+            lemma: lemma,
+            durationMs: durationMs
         )
-        modelContext.insert(event)
-        try modelContext.save()
+    }
+
+    @discardableResult
+    public static func submitImplicitExposure(
+        lemma: String
+    ) async throws -> Bool {
+        try await shared.recordImplicitExposure(lemma: lemma)
+    }
+
+    // MARK: - Internals
+
+    private func eventExists(_ eventID: String) throws -> Bool {
+        var descriptor = FetchDescriptor<ReviewEvent>(
+            predicate: #Predicate { $0.eventId == eventID }
+        )
+        descriptor.fetchLimit = 1
+        return try !modelContext.fetch(descriptor).isEmpty
     }
 
     private func normalizeLemma(_ lemma: String) -> String {
@@ -284,17 +309,16 @@ public struct ReviewWriteCoordinator {
     }
 
     private func explicitTransition(
-        grade: Int,
+        rating: FSRSRating,
         state: UserWordState,
         now: Date,
         requestRetention: Double,
         weights: [Double]?
-    ) async -> ExplicitTransition {
+    ) -> ExplicitTransition {
         let baseDate = state.lastReviewDate ?? state.createdAt
         let daysElapsed = max(0.1, now.timeIntervalSince(baseDate) / 86_400.0)
-        let rating = FSRSRating(rawValue: grade) ?? .good
 
-        let fsrsState = await fsrsEngine.nextState(
+        let fsrsState = FSRSV4Engine.transition(
             state: FSRSMemoryState(
                 stability: state.stability,
                 difficulty: state.difficulty,
@@ -305,17 +329,16 @@ public struct ReviewWriteCoordinator {
             weights: weights
         )
 
-        let stability = max(fsrsState.stability, 0.1)
         let intervalDays = max(
-            await fsrsEngine.nextInterval(
-                stability: stability,
+            FSRSV4Engine.interval(
+                stability: fsrsState.stability,
                 requestRetention: max(0.8, min(0.98, requestRetention))
             ),
             0.1
         )
 
         return ExplicitTransition(
-            stability: stability,
+            stability: fsrsState.stability,
             difficulty: fsrsState.difficulty,
             retrievability: fsrsState.retrievability,
             intervalDays: intervalDays
@@ -325,7 +348,7 @@ public struct ReviewWriteCoordinator {
     private func applyExplicitTransition(
         _ transition: ExplicitTransition,
         to state: UserWordState,
-        grade: Int,
+        rating: FSRSRating,
         reviewDate: Date
     ) {
         state.stability = transition.stability
@@ -335,7 +358,7 @@ public struct ReviewWriteCoordinator {
         state.nextReviewDate = reviewDate.addingTimeInterval(transition.intervalDays * 86_400.0)
         state.reviewCount += 1
 
-        if grade == 1 {
+        if rating == .again {
             state.lapseCount += 1
         }
 

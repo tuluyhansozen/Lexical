@@ -314,8 +314,7 @@ struct SingleCardPromptView: View {
                 _ = try await ReviewWriteCoordinator.submitExplicitReview(
                     grade: grade,
                     lemma: card.lemma,
-                    durationMs: 0,
-                    modelContext: modelContext
+                    durationMs: 0
                 )
 
                 if let refreshed = fetchCardSnapshot(for: card.lemma) {

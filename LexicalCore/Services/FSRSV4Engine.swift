@@ -134,6 +134,22 @@ public actor FSRSV4Engine {
         daysElapsed: Double,
         weights: [Double]? = nil
     ) -> FSRSState {
+        Self.transition(
+            state: state,
+            rating: rating,
+            daysElapsed: daysElapsed,
+            weights: weights
+        )
+    }
+
+    /// Pure, synchronous transition. Serialized writers use this directly so
+    /// their critical sections contain no suspension points.
+    public nonisolated static func transition(
+        state: FSRSMemoryState,
+        rating: FSRSRating,
+        daysElapsed: Double,
+        weights: [Double]? = nil
+    ) -> FSRSState {
         let w = Self.resolvedWeights(weights)
 
         if state.isFirstReview {
@@ -186,9 +202,16 @@ public actor FSRSV4Engine {
         stability: Double,
         requestRetention: Double = 0.9
     ) -> Double {
-        let stability = Self.clampStability(stability)
+        Self.interval(stability: stability, requestRetention: requestRetention)
+    }
+
+    public nonisolated static func interval(
+        stability: Double,
+        requestRetention: Double = 0.9
+    ) -> Double {
+        let stability = clampStability(stability)
         let retention = min(max(requestRetention, 0.5), 0.995)
-        return stability / Self.factor * (pow(retention, 1 / Self.decay) - 1)
+        return stability / factor * (pow(retention, 1 / decay) - 1)
     }
 
     private nonisolated static func clampStability(_ value: Double) -> Double {

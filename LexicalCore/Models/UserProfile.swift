@@ -144,7 +144,7 @@ public final class UserProfile {
         stateUpdatedAt = Date()
     }
     /// Resolves the active profile and creates a local fallback profile if none exists yet.
-    @MainActor
+    /// Safe on any SwiftData context; callers own the context's isolation.
     @discardableResult
     public static func resolveActiveProfile(modelContext: ModelContext) -> UserProfile {
         let defaults = UserDefaults(suiteName: Persistence.appGroupIdentifier) ?? .standard
@@ -174,7 +174,6 @@ public final class UserProfile {
         return fallbackProfile
     }
 
-    @MainActor
     private static func fetchProfile(userId: String, modelContext: ModelContext) -> UserProfile? {
         let descriptor = FetchDescriptor<UserProfile>(
             predicate: #Predicate { profile in

@@ -215,14 +215,15 @@ struct ArticleCardView: View {
 
         guard !uniqueLemmas.isEmpty else { return }
 
-        for lemma in uniqueLemmas {
-            do {
-                _ = try ReviewWriteCoordinator.submitImplicitExposure(
-                    lemma: lemma,
-                    modelContext: modelContext
-                )
-            } catch {
-                print("ArticleCardView: failed implicit exposure write for '\(lemma)': \(error)")
+        Task {
+            for lemma in uniqueLemmas {
+                do {
+                    _ = try await ReviewWriteCoordinator.submitImplicitExposure(
+                        lemma: lemma
+                    )
+                } catch {
+                    print("ArticleCardView: failed implicit exposure write for '\(lemma)': \(error)")
+                }
             }
         }
     }

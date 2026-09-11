@@ -138,6 +138,7 @@ public struct PendingReviewCommandStore: Sendable {
 public enum PendingReviewCommandConsumer {
     @discardableResult
     public static func consumeAll(
+        coordinator: ReviewWriteCoordinator = .shared,
         modelContext: ModelContext,
         store: PendingReviewCommandStore? = .appGroup()
     ) async -> Int {
@@ -149,11 +150,13 @@ public enum PendingReviewCommandConsumer {
                 continue
             }
             do {
-                _ = try await ReviewWriteCoordinator.submitExplicitReview(
+                // The command ID doubles as the review event ID, so a retry
+                // after a crash can never apply a second FSRS transition.
+                _ = try await coordinator.recordExplicitReview(
+                    eventID: command.id,
                     grade: command.grade,
                     lemma: command.lemma,
-                    durationMs: 0,
-                    modelContext: modelContext
+                    durationMs: 0
                 )
                 store.complete(command.id)
                 applied += 1

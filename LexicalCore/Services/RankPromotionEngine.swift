@@ -32,7 +32,17 @@ public struct RankPromotionDecision {
     }
 }
 
-public struct RankPromotionEngine {
+/// Injection seam so the review write path can prove atomic rollback when
+/// promotion evaluation fails.
+public protocol RankPromotionEvaluating {
+    func evaluateAndMutate(
+        modelContext: ModelContext,
+        userId: String?,
+        now: Date
+    ) throws -> RankPromotionDecision?
+}
+
+public struct RankPromotionEngine: RankPromotionEvaluating {
     private static let implicitExposureState = "implicit_exposure"
 
     private let calibrationEngine: LexicalCalibrationEngine
@@ -68,6 +78,24 @@ public struct RankPromotionEngine {
         userId: String? = nil,
         now: Date = Date()
     ) throws -> RankPromotionDecision? {
+        let decision = try evaluateAndMutate(
+            modelContext: modelContext,
+            userId: userId,
+            now: now
+        )
+        if modelContext.hasChanges {
+            try modelContext.save()
+        }
+        return decision
+    }
+
+    /// Mutates the profile without saving so the caller can commit the
+    /// review event, state, and promotion in one transaction.
+    public func evaluateAndMutate(
+        modelContext: ModelContext,
+        userId: String? = nil,
+        now: Date = Date()
+    ) throws -> RankPromotionDecision? {
         guard let snapshot = try decisionSnapshot(modelContext: modelContext, userId: userId, now: now),
               let decision = snapshot.decision else {
             return nil
@@ -86,12 +114,13 @@ public struct RankPromotionEngine {
                 profile.lexicalRank = decision.updatedRank
                 profileChanged = true
             }
+            // ponytail: cooldown stamp lands in defaults even if the caller
+            // later rolls back; the bias is toward fewer rank adjustments.
             persistLastAdjustmentDate(for: profile.userId, date: now)
         }
 
         if profileChanged {
             profile.stateUpdatedAt = now
-            try modelContext.save()
         }
 
         return decision

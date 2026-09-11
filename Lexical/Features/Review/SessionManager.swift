@@ -43,7 +43,11 @@ class SessionManager: ObservableObject {
         self.fsrsEngine = FSRSV4Engine()
         self.featureGateService = FeatureGateService()
         self.fsrsPersonalizationService = FSRSPersonalizationService()
-        self.reviewCoordinator = ReviewWriteCoordinator()
+        // One write authority: the app's shared coordinator serializes every
+        // review write. Tests inject their own containers.
+        self.reviewCoordinator = modelContext.container === Persistence.sharedModelContainer
+            ? .shared
+            : ReviewWriteCoordinator(modelContainer: modelContext.container)
     }
 
     /// Start a new session in due-only or fallback-practice mode.
@@ -182,12 +186,11 @@ class SessionManager: ObservableObject {
             if grade < 3 {
                 let projectedIntervalDays = await projectedIntervalDays(for: card, grade: grade)
                 do {
-                    try reviewCoordinator.recordSessionAttempt(
+                    try await reviewCoordinator.recordSessionAttempt(
                         grade: grade,
                         lemma: card.lemma,
                         durationMs: 0,
-                        scheduledDays: projectedIntervalDays,
-                        modelContext: modelContext
+                        scheduledDays: projectedIntervalDays
                     )
                     print("📝 Logged review for '\(card.lemma)': Grade \(grade)")
                 } catch {
@@ -206,12 +209,11 @@ class SessionManager: ObservableObject {
                 if currentStreak < 2 {
                     let projectedIntervalDays = await projectedIntervalDays(for: card, grade: grade)
                     do {
-                        try reviewCoordinator.recordSessionAttempt(
+                        try await reviewCoordinator.recordSessionAttempt(
                             grade: grade,
                             lemma: card.lemma,
                             durationMs: 0,
-                            scheduledDays: projectedIntervalDays,
-                            modelContext: modelContext
+                            scheduledDays: projectedIntervalDays
                         )
                         print("📝 Logged review for '\(card.lemma)': Grade \(grade)")
                     } catch {
@@ -226,8 +228,7 @@ class SessionManager: ObservableObject {
                         _ = try await reviewCoordinator.recordExplicitReview(
                             grade: grade,
                             lemma: card.lemma,
-                            durationMs: 0,
-                            modelContext: modelContext
+                            durationMs: 0
                         )
                         advanceQueue()
                     } catch {
@@ -241,8 +242,7 @@ class SessionManager: ObservableObject {
                     _ = try await reviewCoordinator.recordExplicitReview(
                         grade: grade,
                         lemma: card.lemma,
-                        durationMs: 0,
-                        modelContext: modelContext
+                        durationMs: 0
                     )
                     advanceQueue()
                 } catch {
@@ -317,12 +317,11 @@ class SessionManager: ObservableObject {
         if grade < 3 {
             let projectedIntervalDays = await projectedIntervalDays(for: card, grade: grade)
             do {
-                try reviewCoordinator.recordSessionAttempt(
+                try await reviewCoordinator.recordSessionAttempt(
                     grade: grade,
                     lemma: card.lemma,
                     durationMs: 0,
-                    scheduledDays: projectedIntervalDays,
-                    modelContext: modelContext
+                    scheduledDays: projectedIntervalDays
                 )
                 print("📝 Logged fallback practice review for '\(card.lemma)': Grade \(grade)")
             } catch {
