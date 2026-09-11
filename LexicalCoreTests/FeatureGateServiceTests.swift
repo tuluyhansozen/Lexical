@@ -29,9 +29,9 @@ final class FeatureGateServiceTests: XCTestCase {
         let service = FeatureGateService()
         let now = Date(timeIntervalSince1970: 1000)
 
-        XCTAssertTrue(try service.canGenerateArticle(modelContext: context, now: now))
+        XCTAssertTrue(try service.cachedQuotaAllowsGeneration(modelContext: context, now: now))
         XCTAssertTrue(try service.recordArticleGeneration(modelContext: context, now: now))
-        XCTAssertFalse(try service.canGenerateArticle(modelContext: context, now: now))
+        XCTAssertFalse(try service.cachedQuotaAllowsGeneration(modelContext: context, now: now))
 
         let snapshot = try service.articleQuotaSnapshot(modelContext: context, now: now)
         XCTAssertEqual(snapshot.remaining, 0)
@@ -39,7 +39,7 @@ final class FeatureGateServiceTests: XCTestCase {
         XCTAssertFalse(snapshot.isUnlimited)
 
         let afterWindow = now.addingTimeInterval(TimeInterval(8 * 24 * 60 * 60))
-        XCTAssertTrue(try service.canGenerateArticle(modelContext: context, now: afterWindow))
+        XCTAssertTrue(try service.cachedQuotaAllowsGeneration(modelContext: context, now: afterWindow))
     }
 
     func testPremiumTierHasUnlimitedArticlesAndPersonalizedFSRSMode() throws {
@@ -55,7 +55,7 @@ final class FeatureGateServiceTests: XCTestCase {
         let service = FeatureGateService()
         let now = Date(timeIntervalSince1970: 2000)
 
-        XCTAssertTrue(try service.canGenerateArticle(modelContext: context, now: now))
+        XCTAssertTrue(try service.cachedQuotaAllowsGeneration(modelContext: context, now: now))
         XCTAssertTrue(try service.recordArticleGeneration(modelContext: context, now: now))
         XCTAssertTrue(try service.recordArticleGeneration(modelContext: context, now: now.addingTimeInterval(60)))
         XCTAssertTrue(try service.recordArticleGeneration(modelContext: context, now: now.addingTimeInterval(120)))

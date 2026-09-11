@@ -179,6 +179,21 @@ info_path, privacy_path, entitlements_path, widget_info_path, \
     widget_entitlements_path, expect_production_entitlements = sys.argv[1:]
 
 info = read_plist(info_path, "application Info.plist")
+ats = info.get("NSAppTransportSecurity", {})
+if ats.get("NSAllowsLocalNetworking") or ats.get("NSAllowsArbitraryLoads"):
+    fail("Release must not allow local networking or arbitrary loads")
+
+# Scan the app and embedded framework executables, including Swift type
+# metadata that survives optimized Release builds. Never scan source files.
+for binary_info in Path(info_path).parent.rglob("Info.plist"):
+    metadata = read_plist(str(binary_info), "bundle Info.plist")
+    executable = metadata.get("CFBundleExecutable")
+    if not isinstance(executable, str):
+        continue
+    binary = binary_info.parent / executable
+    if binary.is_file() and b"MockLLMProvider" in binary.read_bytes():
+        fail(f"Release contains MockLLMProvider: {binary.name}")
+
 url_types = info.get("CFBundleURLTypes", [])
 schemes = {
     scheme

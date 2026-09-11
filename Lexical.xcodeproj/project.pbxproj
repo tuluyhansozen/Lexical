@@ -7,6 +7,17 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C0D359B00000000000000000 /* AccountSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F00000000000000000 /* AccountSession.swift */; };
+		C0D359B0000000000000000A /* MockLLMProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F0000000000000000A /* MockLLMProvider.swift */; };
+		C0D359B00000000000000001 /* AppAttestClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F00000000000000001 /* AppAttestClient.swift */; };
+		C0D359B00000000000000002 /* ArticleGenerationAccessService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F00000000000000002 /* ArticleGenerationAccessService.swift */; };
+		C0D359B00000000000000003 /* ArticleServiceConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F00000000000000003 /* ArticleServiceConfiguration.swift */; };
+		C0D359B00000000000000004 /* BackendSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F00000000000000004 /* BackendSessionStore.swift */; };
+		C0D359B00000000000000005 /* SignInWithAppleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F00000000000000005 /* SignInWithAppleButton.swift */; };
+		C0D359B00000000000000006 /* ArticleServiceContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F00000000000000006 /* ArticleServiceContractTests.swift */; };
+		C0D359B00000000000000007 /* ArticleGenerationAccessServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F00000000000000007 /* ArticleGenerationAccessServiceTests.swift */; };
+		C0D359B00000000000000008 /* AccountSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F00000000000000008 /* AccountSessionTests.swift */; };
+		C0D359B00000000000000009 /* ArticleServiceViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D359F00000000000000009 /* ArticleServiceViewModelTests.swift */; };
 		009A11C0DE001A55E7A1B001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 009A11C0DE001A55E7A1B002 /* Assets.xcassets */; };
 		0D31B001B001B001B001B001 /* LexicalWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D31F001F001F001F001F001 /* LexicalWidgetBundle.swift */; };
 		0D31B002B002B002B002B002 /* MicroDoseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D31F002F002F002F002F002 /* MicroDoseWidget.swift */; };
@@ -254,6 +265,17 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C0D359F00000000000000000 /* AccountSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AccountSession.swift; path = LexicalCore/Services/AccountSession.swift; sourceTree = SOURCE_ROOT; };
+		C0D359F0000000000000000A /* MockLLMProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MockLLMProvider.swift; path = LexicalCore/Services/MockLLMProvider.swift; sourceTree = SOURCE_ROOT; };
+		C0D359F00000000000000001 /* AppAttestClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppAttestClient.swift; path = LexicalCore/Services/AppAttestClient.swift; sourceTree = SOURCE_ROOT; };
+		C0D359F00000000000000002 /* ArticleGenerationAccessService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArticleGenerationAccessService.swift; path = LexicalCore/Services/ArticleGenerationAccessService.swift; sourceTree = SOURCE_ROOT; };
+		C0D359F00000000000000003 /* ArticleServiceConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArticleServiceConfiguration.swift; path = LexicalCore/Services/ArticleServiceConfiguration.swift; sourceTree = SOURCE_ROOT; };
+		C0D359F00000000000000004 /* BackendSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BackendSessionStore.swift; path = LexicalCore/Services/BackendSessionStore.swift; sourceTree = SOURCE_ROOT; };
+		C0D359F00000000000000005 /* SignInWithAppleButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SignInWithAppleButton.swift; path = Lexical/Features/Account/SignInWithAppleButton.swift; sourceTree = SOURCE_ROOT; };
+		C0D359F00000000000000006 /* ArticleServiceContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArticleServiceContractTests.swift; path = LexicalCoreTests/ArticleServiceContractTests.swift; sourceTree = SOURCE_ROOT; };
+		C0D359F00000000000000007 /* ArticleGenerationAccessServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArticleGenerationAccessServiceTests.swift; path = LexicalCoreTests/ArticleGenerationAccessServiceTests.swift; sourceTree = SOURCE_ROOT; };
+		C0D359F00000000000000008 /* AccountSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AccountSessionTests.swift; path = LexicalCoreTests/AccountSessionTests.swift; sourceTree = SOURCE_ROOT; };
+		C0D359F00000000000000009 /* ArticleServiceViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ArticleServiceViewModelTests.swift; path = LexicalTests/ArticleServiceViewModelTests.swift; sourceTree = SOURCE_ROOT; };
 		009090C765D95EA6F4C4767D /* WidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetViews.swift; sourceTree = "<group>"; };
 		009A11C0DE001A55E7A1B002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		0D31F001F001F001F001F001 /* LexicalWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LexicalWidgetBundle.swift; sourceTree = "<group>"; };
@@ -647,6 +669,17 @@
 			isa = PBXGroup;
 			children = (
 				A042A3FFD5A37EBA6E07039F /* Lexical */,
+				C0D359F00000000000000000 /* AccountSession.swift */,
+				C0D359F0000000000000000A /* MockLLMProvider.swift */,
+				C0D359F00000000000000001 /* AppAttestClient.swift */,
+				C0D359F00000000000000002 /* ArticleGenerationAccessService.swift */,
+				C0D359F00000000000000003 /* ArticleServiceConfiguration.swift */,
+				C0D359F00000000000000004 /* BackendSessionStore.swift */,
+				C0D359F00000000000000005 /* SignInWithAppleButton.swift */,
+				C0D359F00000000000000006 /* ArticleServiceContractTests.swift */,
+				C0D359F00000000000000007 /* ArticleGenerationAccessServiceTests.swift */,
+				C0D359F00000000000000008 /* AccountSessionTests.swift */,
+				C0D359F00000000000000009 /* ArticleServiceViewModelTests.swift */,
 				F27423306C1ACEC8033EAB4F /* LexicalCore */,
 				5C468D8A31B103A0075B9E64 /* Products */,
 				525FC7DE8CBEB2AE128B1A01 /* LexicalTests */,
@@ -1126,6 +1159,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0D359B00000000000000009 /* ArticleServiceViewModelTests.swift in Sources */,
 				CF6C82C4FE76FE144DC18B92 /* CoreSemanticTokenAdoptionTests.swift in Sources */,
 				0D6D3EC18C1882E7C85D5851 /* DesignTokenConsistencyTests.swift in Sources */,
 				5C04BC9B52DC2EA970EC5B0E /* ExploreFigmaSpecTests.swift in Sources */,
@@ -1158,6 +1192,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0D359B00000000000000006 /* ArticleServiceContractTests.swift in Sources */,
+				C0D359B00000000000000007 /* ArticleGenerationAccessServiceTests.swift in Sources */,
+				C0D359B00000000000000008 /* AccountSessionTests.swift in Sources */,
 				2124950399FDF2ADAD8D491D /* AdaptivePromptBuilderTests.swift in Sources */,
 				F9F6D8EB7A3F8892769700B3 /* ArticleGeneratorDiscoveredLexemeTests.swift in Sources */,
 				CA44B376BE01DE8440F1B23C /* ArticleGeneratorPromptTests.swift in Sources */,
@@ -1192,6 +1229,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0D359B00000000000000000 /* AccountSession.swift in Sources */,
+				C0D359B0000000000000000A /* MockLLMProvider.swift in Sources */,
+				C0D359B00000000000000001 /* AppAttestClient.swift in Sources */,
+				C0D359B00000000000000002 /* ArticleGenerationAccessService.swift in Sources */,
+				C0D359B00000000000000003 /* ArticleServiceConfiguration.swift in Sources */,
+				C0D359B00000000000000004 /* BackendSessionStore.swift in Sources */,
 				95A6474588F3E60467E3B069 /* AdaptivePromptBuilder.swift in Sources */,
 				8C476C7EB38DF78634674D60 /* ArticleConstraintsEvaluator.swift in Sources */,
 				BDCE02A0A402F5968B65A8E9 /* ArticleGenerator.swift in Sources */,
@@ -1263,6 +1306,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0D359B00000000000000005 /* SignInWithAppleButton.swift in Sources */,
 				3E0B0AEEE7E48147CF03D631 /* ActivityGridWeek.swift in Sources */,
 				EFB0F07010F206CB5589A0F4 /* ActivityGridYear.swift in Sources */,
 				14934489E5AA8DCE44FA91DD /* ArticleCardView.swift in Sources */,

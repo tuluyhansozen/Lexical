@@ -7,7 +7,8 @@ struct HomeFeedView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var viewModel = ArticlesViewModel()
     @Query private var interestProfiles: [InterestProfile]
-    @AppStorage(OnboardingStorageKeys.articleStylePreference) private var articleStylePreferenceRaw: String = ArticleStylePreference.balanced.rawValue
+    @AppStorage(OnboardingStorageKeys.articleStylePreference) private var articleStylePreferenceRaw: String = ArticleStylePreference
+        .balanced.rawValue
     @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
 
     @State private var articleQuotaLabel: String?
@@ -28,6 +29,8 @@ struct HomeFeedView: View {
                 VStack(alignment: .leading, spacing: LayoutTokens.spacing16) {
                     headerView
 
+                    ArticleAccountSection(accountSession: viewModel.accountSession, isConfigured: viewModel.isServiceConfigured)
+
                     if viewModel.articles.isEmpty {
                         emptyStateCard
                     } else {
@@ -41,7 +44,7 @@ struct HomeFeedView: View {
                     }
 
                     // Upgrade pill (only when quota exhausted)
-                    if !canGenerateAnotherArticle {
+                    if viewModel.lastGenerationError == .quotaExhausted && !isPremium {
                         upgradeSecondaryButton
                             .padding(.top, LayoutTokens.spacing8)
                     }
@@ -75,6 +78,9 @@ struct HomeFeedView: View {
             viewModel.loadArticles()
             refreshArticleQuotaLabel()
         }
+        .onReceive(NotificationCenter.default.publisher(for: QuotaDisplayCache.didChange).receive(on: RunLoop.main)) { _ in
+            refreshArticleQuotaLabel()
+        }
         .alert(
             "Weekly Article Limit Reached",
             isPresented: Binding(
@@ -101,6 +107,7 @@ struct HomeFeedView: View {
                 }
             )
         ) {
+            Button("Retry") { Task { await triggerGeneration() } }
             Button("OK", role: .cancel) { }
         } message: {
             Text(generationUnavailableMessage ?? "")
@@ -269,28 +276,9 @@ struct HomeFeedView: View {
         let profile = interestProfiles.first ?? InterestProfile(selectedTags: ["Technology"])
         let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
         let articleStylePreference = ArticleStylePreference(rawValue: articleStylePreferenceRaw) ?? .balanced
-        let quotaSnapshot: ArticleGenerationQuotaSnapshot
-
-        do {
-            quotaSnapshot = try featureGateService.articleQuotaSnapshot(
-                for: activeProfile,
-                modelContext: modelContext
-            )
-            let canGenerate = quotaSnapshot.isUnlimited || quotaSnapshot.remaining > 0
-            guard canGenerate else {
-                generationLimitMessage = articleLimitMessage(from: quotaSnapshot)
-                refreshArticleQuotaLabel()
-                return
-            }
-        } catch {
-            print("HomeFeedView: failed to evaluate article quota: \(error).")
-            generationUnavailableMessage = "Article generation is temporarily unavailable. Please try again."
-            refreshArticleQuotaLabel()
-            return
-        }
-
         let targetService = LexicalTargetingService()
-        let isPremiumTier = quotaSnapshot.isUnlimited
+        // Local tier shapes content only. The server authorizes quota using the JWS.
+        let isPremiumTier = activeProfile.subscriptionTier == .premium
         let plan = targetService.articleWordPlan(
             modelContext: modelContext,
             reinforcementCount: isPremiumTier ? 5 : 3,
@@ -330,15 +318,6 @@ struct HomeFeedView: View {
             appIsActive: scenePhase == .active
         )
 
-        do {
-            _ = try featureGateService.recordArticleGeneration(
-                for: activeProfile,
-                modelContext: modelContext
-            )
-        } catch {
-            print("HomeFeedView: failed to record article usage: \(error)")
-        }
-
         refreshArticleQuotaLabel()
     }
 
@@ -346,27 +325,13 @@ struct HomeFeedView: View {
     private func refreshArticleQuotaLabel() {
         let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
 
-        do {
-            let snapshot = try featureGateService.articleQuotaSnapshot(
-                for: activeProfile,
-                modelContext: modelContext
-            )
-            isPremium = snapshot.isUnlimited
-            canGenerateAnotherArticle = snapshot.isUnlimited || snapshot.remaining > 0
-
-            if snapshot.isUnlimited {
-                articleQuotaLabel = "Premium: Unlimited article generation."
-            } else {
-                let limit = snapshot.limit ?? FeatureGateService.freeArticleLimitPerWindow
-                if let windowEnd = snapshot.windowEnd {
-                    articleQuotaLabel = "Free: \(snapshot.remaining)/\(limit) weekly article left. Resets \(windowEnd.formatted(date: .abbreviated, time: .omitted))."
-                } else {
-                    articleQuotaLabel = "Free: \(snapshot.remaining)/\(limit) weekly article left."
-                }
-            }
-        } catch {
-            isPremium = false
-            canGenerateAnotherArticle = false
+        isPremium = activeProfile.subscriptionTier == .premium
+        // A cache can neither grant nor deny a generation; every request goes to the server.
+        canGenerateAnotherArticle = viewModel.isServiceConfigured
+        if let snapshot = QuotaDisplayCache.shared.current {
+            articleQuotaLabel = "Last confirmed allowance: \(snapshot.remainingInWindow) articles remaining. "
+                + "The server checks your current allowance when you generate."
+        } else {
             articleQuotaLabel = nil
         }
     }
@@ -388,14 +353,14 @@ struct HomeFeedView: View {
     let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
         for: UserProfile.self,
-             UserWordState.self,
-             ReviewEvent.self,
-             UsageLedger.self,
-             LexemeDefinition.self,
-             InterestProfile.self,
-             GeneratedContent.self,
-             MorphologicalRoot.self,
-             DiscoveredLexeme.self,
+        UserWordState.self,
+        ReviewEvent.self,
+        UsageLedger.self,
+        LexemeDefinition.self,
+        InterestProfile.self,
+        GeneratedContent.self,
+        MorphologicalRoot.self,
+        DiscoveredLexeme.self,
         configurations: config
     )
 
@@ -532,14 +497,14 @@ struct HomeFeedView: View {
     let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
         for: UserProfile.self,
-             UserWordState.self,
-             ReviewEvent.self,
-             UsageLedger.self,
-             LexemeDefinition.self,
-             InterestProfile.self,
-             GeneratedContent.self,
-             MorphologicalRoot.self,
-             DiscoveredLexeme.self,
+        UserWordState.self,
+        ReviewEvent.self,
+        UsageLedger.self,
+        LexemeDefinition.self,
+        InterestProfile.self,
+        GeneratedContent.self,
+        MorphologicalRoot.self,
+        DiscoveredLexeme.self,
         configurations: config
     )
 

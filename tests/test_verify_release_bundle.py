@@ -13,6 +13,28 @@ SCRIPT = REPOSITORY_ROOT / "scripts" / "verify_release_bundle.sh"
 
 
 class VerifyReleaseBundleTests(unittest.TestCase):
+    def test_release_rejects_local_networking_exemption(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            app = self.make_valid_app(Path(directory))
+            path = app / "Info.plist"
+            info = plistlib.loads(path.read_bytes())
+            info["NSAppTransportSecurity"] = {"NSAllowsLocalNetworking": True}
+            self.write_plist(path, info)
+            result = self.run_verifier(app)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("local networking", result.stderr)
+
+    def test_release_rejects_mock_provider_in_embedded_framework(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            app = self.make_valid_app(Path(directory))
+            framework = app / "Frameworks" / "LexicalCore.framework"
+            framework.mkdir(parents=True)
+            (framework / "LexicalCore").write_bytes(b"fixture MockLLMProvider symbol")
+            self.write_plist(framework / "Info.plist", {"CFBundleExecutable": "LexicalCore"})
+            result = self.run_verifier(app)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("MockLLMProvider", result.stderr)
+
     def run_verifier(self, bundle: Path) -> subprocess.CompletedProcess[str]:
         self.assertTrue(SCRIPT.is_file(), "verify_release_bundle.sh must exist")
         return subprocess.run(

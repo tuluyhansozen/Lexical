@@ -74,3 +74,53 @@ requires a provisioned signing identity and iCloud account. Deploying the V2
 schema to CloudKit Production via CloudKit Console, TestFlight-signed
 two-device verification, and push-driven fetch validation remain BLOCKED on
 Apple Developer Program enrollment (Task 26).
+
+## Codex continuation — article-service client (2026-09-11)
+
+Resumed the unfinished Task 9 work from Fable on
+`codex/lexical-release-remediation`, preserving the earlier commits. No Claude
+session, paid-credit purchase, or deployment was started by this continuation.
+
+Implemented the client contract in `docs/article-service-contract.md`: explicit
+endpoint configuration with no automatic mock fallback; Apple nonce/one-time
+credential exchange; App Attest request proofs over canonical transport bytes;
+rotating refresh sessions; memory-only access tokens; verified StoreKit JWS;
+server-authoritative quota display; durable account-bound idempotency journals;
+user-safe failures; and confirmed account deletion with explicit local-learning
+retention. New files are included in Xcode target membership, not just SwiftPM.
+
+Two independent Codex review rounds found and led to fixes for suspended
+authentication races, expired-token deletion, missing deletion UI, immutable
+retry payloads, account switching, post-upgrade retries, and premature 202
+deletion acceptance. The second reviewer verified those findings were resolved.
+A further narrow review of the memory-only token-cache change could not run
+because the review agent hit its usage limit; that final change has regression
+tests but is not represented as independently reviewed.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Full SwiftPM tests | PASS — 240 tests, 0 failures; `/tmp/LexicalCodexResume-final-full4.log` |
+| Full iOS scheme tests, iPhone 17 Pro / iOS 26.5 | PASS — 246 tests (174 core, 70 app, 2 UI), 0 failures; `/tmp/LexicalCodexTask9-final-ios3.log` |
+| Release generic-simulator build | PASS — arm64/x86_64; `/tmp/LexicalCodexTask9-final-release2.log` |
+| Release bundle gate | PASS with `EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`; embedded widget, no mock-provider marker, no broad/local-network ATS exception |
+| Python regression suite | PASS — 44 tests, including ATS and embedded-framework mock rejection |
+| SwiftFormat / diff whitespace | PASS |
+| SwiftLint portable baseline | PASS — 0 violations; earlier Fable formatting/fixture nesting violations were corrected without changing FSRS formulas |
+
+The first full simulator rerun exposed a deletion test using the real Keychain
+for its newly added journal cleanup. Injecting its test store fixed isolation;
+the test now also checks that confirmed deletion removes the pending request.
+The access-token persistence regression was observed failing before the
+memory-only implementation and passes afterward. Existing CloudSync test
+async-lock warnings and macOS CoreData/XPC diagnostics remain visible in logs;
+passing tests are not a claim of a warning-free Swift 6 migration.
+
+**Task 9 remains PARTIAL / RELEASE BLOCKED.** No backend repository or staging
+endpoint is available. Atomic backend reservations, Apple/StoreKit verification,
+revocation, deployed deletion, processor retention, published privacy answers,
+and the staging/local-fake contract runner remain unimplemented or unverified.
+Simulator test doubles do not satisfy those gates. Signed Apple capability and
+certificate work remains blocked on Developer Program enrollment/owner action.
+
+Next local work is Task 10 (article lifecycle, truthful Home state, exact article
+routing), followed by the remaining Tasks 11–26. These are not marked complete.

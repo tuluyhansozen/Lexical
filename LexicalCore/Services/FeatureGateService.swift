@@ -101,16 +101,16 @@ public struct FeatureGateService {
 
     @discardableResult
     @MainActor
-    public func canGenerateArticle(
+    public func cachedQuotaAllowsGeneration(
         modelContext: ModelContext,
         now: Date = Date()
     ) throws -> Bool {
         let profile = UserProfile.resolveActiveProfile(modelContext: modelContext)
-        return try canGenerateArticle(for: profile, modelContext: modelContext, now: now)
+        return try cachedQuotaAllowsGeneration(for: profile, modelContext: modelContext, now: now)
     }
 
     @discardableResult
-    public func canGenerateArticle(
+    public func cachedQuotaAllowsGeneration(
         for profile: UserProfile,
         modelContext: ModelContext,
         now: Date = Date()

@@ -1,6 +1,6 @@
 # Lexical App Privacy Data Map
 
-Date: 2026-07-25
+Date: 2026-07-25; article-service client update: 2026-09-11
 
 Status: implementation audit complete; processor retention, user deletion, and
 published-policy confirmation remain release blockers.
@@ -23,7 +23,9 @@ request data.
 | `emailRelay` | Apple CloudKit private database | Sign in with Apple account continuity | Same as CloudKit profile | Yes | No | `NSPrivacyCollectedDataTypeEmailAddress` | Contact Info → Email Address; App Functionality | Same gap as account deletion | Privacy policy: “Account and sync data” — publication must be verified |
 | Subscription tier, product identifier-derived entitlement, expiry, and entitlement source | StoreKit on device; derived entitlement state in Apple CloudKit | Enable paid features and restore access | Local transaction state follows StoreKit; derived state follows CloudKit profile retention | Yes | No | `NSPrivacyCollectedDataTypePurchaseHistory` | Purchases; App Functionality | App Store subscription controls plus the unresolved CloudKit deletion path | Privacy policy: “Purchases and subscriptions” — publication must be verified |
 | Selected interests, topic weights, ignored words, lexical rank, learning targets, review events, grades, timing, scheduling state, and progress | Apple CloudKit private database | Cross-device learning history, recommendations, and personalization | Until the user deletes the app's iCloud data; no in-app deletion flow exists | Yes | No | `NSPrivacyCollectedDataTypeProductInteraction` | Usage Data → Product Interaction; App Functionality and Product Personalization | iCloud storage controls only; add in-app deletion before release | Privacy policy: “Learning activity and personalization” — publication must be verified |
-| Constructed article-generation prompt containing topics, preferences, reinforcement words, and learning targets | Operator of `LEXICAL_LLM_ENDPOINT` when configured | Generate personalized learning content | Not controlled by the client. A processor contract and published retention period are required before enabling a production endpoint | Conservatively yes until the processor proves unlinkability | No | `NSPrivacyCollectedDataTypeOtherUserContent` | User Content → Other User Content; App Functionality and Product Personalization | No client-side deletion API; processor deletion route is required before release | Privacy policy: “AI-generated content” and named processor — missing until production endpoint is selected |
+| Topics, preferences, reinforcement/stretch words, lexical rank, learning targets, generated-content requests | App-owned `ARTICLE_API_BASE_URL` backend when configured; backend's LLM processor | Generate personalized learning content | Backend owner must define retention and LLM processor terms before deployment | Yes | No | `NSPrivacyCollectedDataTypeOtherUserContent`, `NSPrivacyCollectedDataTypeProductInteraction` | User Content / Usage Data; App Functionality and Product Personalization | Client sends DELETE /v1/account and retains credentials until a completed response; server removal remains unverified | “AI-generated content” and named processor — publication unverified |
+| Apple identity token and one-time code, verified subject, rotating backend session, App Attest key/challenge/proof identifiers | Apple authentication services and app-owned article backend | Account authentication, anti-abuse, account-wide quota | Backend retention/revocation contract pending; backend session and pending request are held in this-device-only Keychain locally | Yes | No | `NSPrivacyCollectedDataTypeUserID` | Identifiers → User ID; App Functionality | Server must delete sessions/profile/quota/request data and revoke Apple tokens before returning 204; device client then clears credentials and pending request | “Account and article-service security” — publication unverified |
+| Verified StoreKit transaction JWS | App-owned article backend and Apple's verification services | Server-side purchase verification for quota | Backend retention contract pending | Yes | No | `NSPrivacyCollectedDataTypePurchaseHistory` | Purchases; App Functionality | DELETE /v1/account for backend copies; subscription cancellation remains separate | “Purchases and subscriptions” — publication unverified |
 
 ## Required-reason API audit
 
@@ -58,7 +60,7 @@ The widget declares `1C8F.1`.
   in the release-candidate signing task. It is a packaging cross-check, not a
   replacement for the source and binary usage scans above.
 - Confirm the production LLM processor, retention, training use, deletion
-  process, and subprocessor list before enabling `LEXICAL_LLM_ENDPOINT`.
+  process, and subprocessor list before enabling `ARTICLE_API_BASE_URL`.
 - Implement an in-app account/data-deletion flow that covers the CloudKit
   record and document it in the public privacy policy.
 - Verify that `https://lexical.app/privacy` publishes every section named in
