@@ -343,13 +343,21 @@ test_explore_screen_and_sheet() {
 
   wait_for_id explore.headerTitle
   wait_for_id explore.subtitle
+  wait_for_id explore.emptyState
+  assert_id_absent explore.node.root
+  screenshot "07_explore_empty_state"
+  terminate_app
+
+  launch_app --lexical-e2e-reset-state --lexical-e2e-complete-onboarding --lexical-e2e-explore-fixture --lexical-debug-open-explore
   wait_for_id explore.node.root
-  screenshot "07_explore_screen"
+  wait_for_id explore.node.leaf.2
+  assert_id_absent explore.node.leaf.3
+  screenshot "07b_explore_family"
 
   tap_id explore.node.root
   wait_for_id wordinfo.title
-  wait_for_id wordinfo.addToDeckButton
-  screenshot "08_explore_word_sheet"
+  assert_id_absent wordinfo.addToDeckButton
+  screenshot "08_explore_root_sheet"
 
   terminate_app
 }

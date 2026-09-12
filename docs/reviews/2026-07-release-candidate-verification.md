@@ -274,6 +274,47 @@ tests reach the optional steps without twelve calibration taps.
 Not run here: `scripts/ui_automation/run_true_ui.sh` (idb-driven) — the same
 swipe regression is covered by the XCUITest suite above.
 
-Next: Task 14 (Explore rendering, data integrity, gestures, accessibility
-layout), then Tasks 15–26. Task 9's external service, signing, policy, and
+## Task 14 — Explore legibility, truthfulness, gestures, accessibility (2026-09-12)
+
+Rendering: the leaf emboss was a filled default-foreground `Circle()` overlay
+that painted over the label; it is now a stroked emboss. Node colours moved to
+per-scheme hex palettes (`ExploreNodePalette`) checked by a WCAG contrast test
+using the new `WCAGContrast` helper: the previous root text was 1.86:1 in
+Light and leaves 3.5:1 in Dark; all node text is now ≥ 7:1 in both schemes.
+
+Data: `DailyRootResolver` picks the day by the injected calendar's local
+midnight (not UTC-day division), returns only real root members, and never
+backfills unrelated lexemes; missing data yields a non-actionable empty state
+instead of the Figma sample words as buttons; empty slots are absent. A root's
+detail sheet is explanatory (no Add to Deck) — the policy travels on
+`WordDetailData.allowsAddToDeck` because `.sheet(item:)` content read stale
+`@State`.
+
+Gestures: clamped pinch (`0.8…2.5`) and drag (`ExploreGraphTransform`),
+double-tap and a VoiceOver "Reset graph position" action, no transform
+animation under Reduce Motion, and the hint copy names the real controls.
+The accessibility list rows no longer truncate and switch to a vertical
+`AnyLayout` at accessibility sizes.
+
+`--lexical-e2e-reset-state` now also clears roots/lexemes (UI-test launches
+skip seeding, so anything present is fixture data) and
+`--lexical-e2e-explore-fixture` seeds one real family; the true-UI script's
+Explore test was updated to the truthful behaviour.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Focused tests (visual spec, resolver, Figma spec) | PASS — 18 tests |
+| Full SwiftPM tests | PASS — 271 tests, 0 failures; `/tmp/LexicalTask14-swift.log` |
+| Full iOS scheme tests | PASS — 286 tests (192 core, 84 app, 10 UI incl. `ExploreUITests`), 0 failures; `/tmp/LexicalTask14-ios1.log` (Explore UI re-run after a fixture lint fix: `/tmp/LexicalTask14-ui4.log`) |
+| Graph render + drag on simulator | PASS — root and exactly three members, legible leaf labels, drag clamped to the pan slack (screenshots in the session scratchpad) |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask14-release2.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Not verified here: pinch on hardware (the simulator drag confirms wiring;
+scale clamping is unit-tested) and VoiceOver custom-action discovery on a
+device (Task 26).
+
+Next: Task 15 (Reader selection Unicode-safe, accessible, dark-mode legible),
+then Tasks 16–26. Task 9's external service, signing, policy, and
 Apple-account blockers remain unresolved; the project is not release-ready.

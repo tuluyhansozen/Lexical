@@ -1,5 +1,6 @@
 import SwiftUI
 import XCTest
+import LexicalCore
 @testable import Lexical
 
 final class ExploreVisualSpecTests: XCTestCase {
@@ -55,6 +56,43 @@ final class ExploreVisualSpecTests: XCTestCase {
             ),
             ExploreAccessibilityMode.list
         )
+    }
+
+    func testNodeTextMeetsWCAGContrastInBothSchemes() {
+        for palette in [ExploreNodePalette.light, ExploreNodePalette.dark] {
+            XCTAssertGreaterThanOrEqual(
+                WCAGContrast.ratio(palette.rootText, over: palette.rootFill), 4.5, "root label \(palette)"
+            )
+            XCTAssertGreaterThanOrEqual(
+                WCAGContrast.ratio(palette.rootSubtitle, over: palette.rootFill), 4.5, "10pt 'root' subtitle \(palette)"
+            )
+            XCTAssertGreaterThanOrEqual(
+                WCAGContrast.ratio(palette.leafText, over: palette.leafFill), 4.5, "9pt leaf label \(palette)"
+            )
+        }
+    }
+
+    func testGraphTransformClampsScaleAndOffset() {
+        let canvas = CGSize(width: 400, height: 600)
+        let tooSmall = ExploreGraphTransform.clamped(scale: 0.1, offset: .zero, canvas: canvas)
+        XCTAssertEqual(tooSmall.scale, ExploreGraphTransform.scaleRange.lowerBound)
+        let tooLarge = ExploreGraphTransform.clamped(scale: 9, offset: CGSize(width: 5_000, height: -5_000), canvas: canvas)
+        XCTAssertEqual(tooLarge.scale, ExploreGraphTransform.scaleRange.upperBound)
+        XCTAssertLessThanOrEqual(abs(tooLarge.offset.width), canvas.width * tooLarge.scale)
+        XCTAssertLessThanOrEqual(abs(tooLarge.offset.height), canvas.height * tooLarge.scale)
+        let identity = ExploreGraphTransform.clamped(scale: 1, offset: CGSize(width: 300, height: 300), canvas: canvas)
+        XCTAssertEqual(identity.offset.width, ExploreGraphTransform.panSlack, "an unscaled graph only pans by the slack")
+        XCTAssertEqual(ExploreGraphTransform(), ExploreGraphTransform.clamped(scale: 1, offset: .zero, canvas: canvas))
+    }
+
+    func testRootDetailIsExplanatoryAndNotActionable() {
+        let detail = ExploreNodeDetail.rootDetail(root: "spec", meaning: "seeing, looking")
+        XCTAssertFalse(detail.allowsAddToDeck)
+        XCTAssertTrue(WordDetailData(lemma: "spectator", partOfSpeech: nil, definition: nil, synonyms: [], sentences: []).allowsAddToDeck)
+        XCTAssertEqual(detail.lemma, "spec")
+        XCTAssertEqual(detail.partOfSpeech, "root")
+        XCTAssertEqual(detail.definition, "seeing, looking")
+        XCTAssertTrue(detail.sentences.isEmpty)
     }
 
     func testAccessibilityModeKeepsGraphForStandardType() {

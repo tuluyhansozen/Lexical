@@ -10,6 +10,8 @@ struct WordDetailData: Identifiable, Equatable {
     let synonyms: [String]
     let sentences: [String]
     var ipa: String? = nil
+    /// False for explanatory entries (a morphological root) that are not cards.
+    var allowsAddToDeck = true
 
     var id: String { lemma }
 }

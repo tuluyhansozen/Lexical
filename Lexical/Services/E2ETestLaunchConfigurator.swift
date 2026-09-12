@@ -30,6 +30,10 @@ enum E2ETestLaunchConfigurator {
             applyReadingState(tier: .premium, generatedCountInWindow: 0)
         }
 
+        if arguments.contains("--lexical-e2e-explore-fixture") {
+            applyExploreFixture()
+        }
+
         if arguments.contains("--lexical-e2e-notifications-denied") {
             BanditScheduler.authorizationStatusOverrideForUITests = .denied
         }
@@ -37,6 +41,27 @@ enum E2ETestLaunchConfigurator {
         if arguments.contains("--lexical-e2e-pending-prompt") {
             try? PendingRouteStore.appGroup()?.stage(.promptCard(lemma: "spec", definition: "to inspect carefully"))
         }
+    }
+
+    /// One real root family so Explore renders resolver data without seeding.
+    private static func applyExploreFixture() {
+        let context = ModelContext(Persistence.sharedModelContainer)
+        deleteAll(MorphologicalRoot.self, in: context)
+        deleteAll(LexemeDefinition.self, in: context)
+        context.insert(MorphologicalRoot(
+            rootId: 1, root: "spec",
+            basicMeaning: "A morphological root tied to seeing, looking, and observation.",
+            wordIds: [1, 2, 3]
+        ))
+        let members = [
+            "spectator": "A person who watches at a show, game, or other event.",
+            "retrospect": "A survey or review of a past course of events.",
+            "spectacle": "A visually striking performance or display."
+        ]
+        for (seedId, lemma) in ["spectator", "retrospect", "spectacle"].enumerated() {
+            context.insert(LexemeDefinition(lemma: lemma, seedId: seedId + 1, rank: 2_400, basicMeaning: members[lemma]))
+        }
+        try? context.save()
     }
 
     private static func applyOnboardingFlags(_ arguments: Set<String>) {
@@ -107,6 +132,10 @@ enum E2ETestLaunchConfigurator {
         deleteAll(ReviewEvent.self, in: context)
         deleteAll(ReviewLog.self, in: context)
         deleteAll(DiscoveredLexeme.self, in: context)
+        // UI-test launches skip seeding, so vocabulary present here is fixture
+        // data from an earlier run; a reset must not let it leak across tests.
+        deleteAll(MorphologicalRoot.self, in: context)
+        deleteAll(LexemeDefinition.self, in: context)
 
         try? context.save()
     }
