@@ -150,6 +150,16 @@ prefs_plist_path() {
   echo "$d/Library/Preferences/${BUNDLE_ID}.plist"
 }
 
+app_group_dir() {
+  xcrun simctl get_app_container "$SIM_ID" "$BUNDLE_ID" groups | awk -F'\t' '$1=="group.com.lexical.Lexical"{print $2}'
+}
+
+pending_route_count() {
+  local d
+  d="$(app_group_dir)/pending-routes"
+  find "$d" -name '*.json' 2>/dev/null | wc -l | tr -d ' '
+}
+
 sqlite_query() {
   local query="$1"
   sqlite3 "$(db_path)" "$query"
@@ -317,12 +327,7 @@ test_pending_prompt_route_consumption() {
   screenshot "05_prompt_route_consumed"
   terminate_app
 
-  local remaining_lemma
-  local remaining_definition
-  remaining_lemma="$(plist_read_key "lexical.pending_prompt_lemma")"
-  remaining_definition="$(plist_read_key "lexical.pending_prompt_definition")"
-  assert_empty "$remaining_lemma" "Pending prompt lemma consumed"
-  assert_empty "$remaining_definition" "Pending prompt definition consumed"
+  assert_eq "0" "$(pending_route_count)" "Staged prompt route consumed exactly once"
 }
 
 test_regular_usage_day28_burst_perspective() {

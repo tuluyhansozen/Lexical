@@ -159,6 +159,49 @@ the existing visual tokens and local-learning behavior were preserved.
 | Release bundle gate | PASS — widget required; production-signing entitlement checks explicitly excluded for simulator |
 | SwiftLint / SwiftFormat / diff whitespace | PASS |
 
-Next: Task 11 (atomic pending routes and functional App Intents), then Tasks
-12–26. Task 9's external service, signing, policy, and Apple-account blockers
-remain unresolved; the project is not release-ready.
+## Task 11 — Typed routes, atomic pending-route queue, functional App Intents (2026-09-12)
+
+`PendingRouteStore` is an app-group file queue (one atomically replaced JSON
+file per event UUID; claim = atomic move into `processing`; complete deletes;
+release moves back). It shares `PendingFileQueue` with the existing
+review-command handoff, so both extension→app channels have one
+exactly-once implementation. `AppRouter` is now the only consumer: it drains
+the queue on cold appear, warm `.active`, and an in-process staged
+notification, navigates to the newest route, and discards staged routes when
+a live deep link arrives. The UserDefaults single-slot bridge and the three
+`lexicalOpen*` notification names are gone; `StatsView` navigates through
+the router from the environment, and `ReviewSessionRouting` (dead since
+Task 10) is deleted.
+
+Intents no longer touch SwiftData in any code path that can run in the
+widget process: `StartReviewIntent` stages `.reviewSession` before the app
+opens; `VocabularyItemQuery` and `GetDueCountIntent` read the app-written
+snapshot, which now carries a bounded due-card list (`maxDueCards = 10`) and
+the true `dueCount` while still decoding v1 files; `GradeCardIntent` accepts
+only lemmas present in that snapshot, derives its command ID from the lemma
+and snapshot generation time (a double tap cannot apply two FSRS
+transitions), and returns a dialog on every rejection. The widget-source
+SwiftData scan now also covers `SharedIntents.swift` and `WidgetViews.swift`.
+
+Not done, deliberately: the plan's `vocabularyLibrary(filter:)` route has no
+destination or `VocabularyFilter` type in the app yet; it belongs with the
+Task 17 vocabulary-management work rather than as a dead enum case now.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Focused tests (`AppIntentRouteTests`, `AppRouterTests`, scheduler/snapshot/triage) | PASS — 57 tests |
+| Full SwiftPM tests | PASS — 260 tests, 0 failures; `/tmp/LexicalTask11-swift.log` |
+| Full iOS scheme tests | PASS — 267 tests (189 core, 75 app, 3 UI), 0 failures; `/tmp/LexicalTask11-ios1.log` |
+| Deep links on simulator (`lexical://review`, `lexical://card?lemma=spectator`, `lexical://article?id=<fixture>`) | PASS — each opened its exact destination once (screenshots in the session scratchpad) |
+| Cross-process route consumption | PASS — a `.reviewSession` file written into the app-group queue from the shell was consumed on cold launch (Practice tab, session started) and removed; 0 files remained |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask11-release.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Not verified here: real notification taps, widget button taps, and Shortcuts
+invocations in extension processes need the physical-device matrix (Task 26);
+the simulator runs prove the file-queue contract and the app-side consumer.
+
+Next: Task 12 (notification actions, cancellation, denial recovery, cadence),
+then Tasks 13–26. Task 9's external service, signing, policy, and
+Apple-account blockers remain unresolved; the project is not release-ready.

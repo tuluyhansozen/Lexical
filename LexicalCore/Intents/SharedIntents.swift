@@ -1,6 +1,9 @@
 import AppIntents
-import SwiftData
 import Foundation
+
+// Intents in this file may execute inside the widget extension. None of them
+// open the SwiftData store; they read the app-written widget snapshot and
+// stage work for the app through app-group file queues.
 
 // MARK: - App Entity Conformance
 
@@ -19,17 +22,27 @@ public struct VocabularyItemEntity: AppEntity {
         self.id = id
         self.lemma = lemma
     }
+
+    init(card: WidgetDueCard) {
+        self.init(id: card.lemma, lemma: card.lemma)
+    }
 }
 
 public struct VocabularyItemQuery: EntityQuery {
     public init() {}
 
     public func entities(for identifiers: [String]) async throws -> [VocabularyItemEntity] {
-        []
+        let requested = Set(identifiers)
+        return dueCards().filter { requested.contains($0.lemma) }.map(VocabularyItemEntity.init(card:))
     }
 
+    /// Bounded by `WidgetSnapshot.maxDueCards`.
     public func suggestedEntities() async throws -> [VocabularyItemEntity] {
-        []
+        dueCards().map(VocabularyItemEntity.init(card:))
+    }
+
+    private func dueCards() -> [WidgetDueCard] {
+        WidgetSnapshotStore.appGroup()?.read()?.dueCards ?? []
     }
 }
 
@@ -42,9 +55,10 @@ public struct StartReviewIntent: AppIntent {
 
     public init() {}
 
-    @MainActor
+    // Staged before the app opens so cold and warm launches both consume it.
     public func perform() async throws -> some IntentResult {
-        .result()
+        try PendingRouteStore.appGroup()?.stage(.reviewSession)
+        return .result()
     }
 }
 
@@ -54,24 +68,8 @@ public struct GetDueCountIntent: AppIntent {
 
     public init() {}
 
-    @MainActor
     public func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
-        let modelContext = ModelContext(Persistence.sharedModelContainer)
-        let activeUser = UserProfile.resolveActiveProfile(modelContext: modelContext)
-        let now = Date()
-
-        let count: Int
-        do {
-            let userStates = try modelContext.fetch(FetchDescriptor<UserWordState>())
-            count = userStates.filter { state in
-                state.userId == activeUser.userId &&
-                state.status != .ignored &&
-                (state.nextReviewDate ?? now) <= now
-            }.count
-        } catch {
-            count = 0
-        }
-
+        let count = WidgetSnapshotStore.appGroup()?.read()?.dueCount ?? 0
         return .result(
             value: count,
             dialog: IntentDialog("You have \(count) cards due for review.")
@@ -97,27 +95,28 @@ public struct GradeCardIntent: AppIntent {
         self.grade = grade
     }
 
-    // May execute in an extension process, so it never touches SwiftData.
-    // It stages one idempotent command; the app consumes it through
-    // ReviewWriteCoordinator and refreshes the widget snapshot.
-    public func perform() async throws -> some IntentResult {
-        guard let lemma = lemma?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased(),
-            !lemma.isEmpty,
-            let grade,
-            (1...4).contains(grade) else {
-            return .result()
+    // Stages one idempotent command; the app validates the current due state
+    // and writes it through ReviewWriteCoordinator. Placeholder text and
+    // caught-up widgets never match the snapshot, so they are never graded.
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let lemma = lemma?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+              !lemma.isEmpty, let grade, (1...4).contains(grade) else {
+            return .result(dialog: "This card can't be graded.")
+        }
+        guard let snapshot = WidgetSnapshotStore.appGroup()?.read(),
+              snapshot.dueCards.contains(where: { $0.lemma == lemma }) else {
+            return .result(dialog: "\(lemma) is no longer due. Open Lexical to review.")
         }
 
+        // Same widget state + same lemma → same ID, so a double tap before the
+        // app refreshes the snapshot cannot apply two FSRS transitions.
         let command = PendingReviewCommand(
-            id: UUID().uuidString,
+            id: "widget-\(lemma)-\(Int(snapshot.generatedAt.timeIntervalSince1970))",
             lemma: lemma,
             grade: grade,
             createdAt: Date()
         )
-        try? PendingReviewCommandStore.appGroup()?.stage(command)
-
-        return .result()
+        try PendingReviewCommandStore.appGroup()?.stage(command)
+        return .result(dialog: "Marked \(lemma) as recalled. Lexical will save it.")
     }
 }

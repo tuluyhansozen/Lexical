@@ -15,6 +15,8 @@ enum AppPresentation: Equatable, Identifiable {
     }
 }
 
+/// The only object that mutates tab selection and modal presentation. Every
+/// entry path (deep link, notification, widget, intent) ends here.
 @MainActor
 @Observable
 final class AppRouter {
@@ -22,6 +24,22 @@ final class AppRouter {
     private(set) var reviewStartSignal: UInt64 = 0
     var presentation: AppPresentation?
     var routeError: String?
+    private let pendingRoutes: PendingRouteStore?
+
+    init(pendingRoutes: PendingRouteStore? = .appGroup()) {
+        self.pendingRoutes = pendingRoutes
+    }
+
+    /// Claims everything staged by notifications, widgets, and intents and
+    /// navigates to the newest. Older routes are superseded; nothing replays
+    /// after a relaunch because claiming removes the files.
+    func consumePendingRoutes() {
+        guard let pendingRoutes else { return }
+        let staged = pendingRoutes.claimAll()
+        guard let latest = staged.last else { return }
+        navigate(to: latest.route)
+        for route in staged { pendingRoutes.complete(route.id) }
+    }
 
     func navigate(to route: AppRoute) {
         routeError = nil
@@ -44,6 +62,9 @@ final class AppRouter {
 
     func handle(url: URL) {
         guard url.scheme?.lowercased() == "lexical" else { return }
+        // A live link is the user's newest intent; stale staged routes must
+        // not surface after it.
+        pendingRoutes?.discardAll()
         do {
             navigate(to: try AppRoute(url: url))
         } catch { routeError = "This link cannot be opened. Return to Reading to choose an available article." }

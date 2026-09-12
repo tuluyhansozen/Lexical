@@ -41,4 +41,39 @@ final class AppRouterTests: XCTestCase {
         XCTAssertNil(router.presentation)
         XCTAssertEqual(router.reviewStartSignal, 1)
     }
+
+    func testConsumingPendingRoutesNavigatesToNewestExactlyOnce() throws {
+        let store = makeStore()
+        let id = UUID()
+        try store.stage(.reviewSession, now: Date(timeIntervalSince1970: 1_720_000_000))
+        try store.stage(.article(id: id), now: Date(timeIntervalSince1970: 1_720_000_010))
+        let router = AppRouter(pendingRoutes: store)
+
+        router.consumePendingRoutes()
+        XCTAssertEqual(router.presentation, .article(id: id))
+        XCTAssertEqual(router.selectedTab, 0)
+        XCTAssertEqual(router.reviewStartSignal, 0, "a superseded route must not fire")
+
+        router.presentation = nil
+        router.consumePendingRoutes()
+        XCTAssertNil(router.presentation, "a warm resume after relaunch must not replay the route")
+        XCTAssertEqual(store.pendingCount(), 0)
+    }
+
+    func testLiveDeepLinkDiscardsStaleStagedRoutes() throws {
+        let store = makeStore()
+        try store.stage(.reviewSession)
+        let router = AppRouter(pendingRoutes: store)
+
+        router.handle(url: URL(string: "lexical://reading")!)
+        router.consumePendingRoutes()
+
+        XCTAssertEqual(router.selectedTab, 0)
+        XCTAssertEqual(router.reviewStartSignal, 0)
+        XCTAssertEqual(store.pendingCount(), 0)
+    }
+
+    private func makeStore() -> PendingRouteStore {
+        PendingRouteStore(directoryURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+    }
 }

@@ -47,8 +47,7 @@ enum E2ETestLaunchConfigurator {
         }
 
         if arguments.contains("--lexical-e2e-pending-prompt") {
-            UserDefaults.standard.set("spec", forKey: "lexical.pending_prompt_lemma")
-            UserDefaults.standard.set("to inspect carefully", forKey: "lexical.pending_prompt_definition")
+            try? PendingRouteStore.appGroup()?.stage(.promptCard(lemma: "spec", definition: "to inspect carefully"))
         }
     }
 
@@ -62,11 +61,9 @@ enum E2ETestLaunchConfigurator {
             OnboardingStorageKeys.calibrationConfidence,
             OnboardingStorageKeys.flowVersion,
             "userName",
-            "lexical.pending_prompt_lemma",
-            "lexical.pending_prompt_definition",
-            "lexical.pending_notification_route",
             UserProfile.activeUserDefaultsKey
         ]
+        PendingRouteStore.appGroup()?.discardAll()
 
         let stores = [
             UserDefaults.standard,

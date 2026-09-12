@@ -18,50 +18,33 @@ public struct PendingReviewCommand: Codable, Equatable, Sendable {
     }
 }
 
-/// File-based handoff of review commands from extension processes to the app.
-/// Staging writes one atomically replaced JSON file per command ID; claiming
-/// atomically moves the file into a processing directory, so a command is
-/// consumed exactly once across processes. A failed consumption releases the
-/// command back to pending for an idempotent retry.
-public struct PendingReviewCommandStore: Sendable {
+/// File-based exactly-once handoff between processes that share a directory.
+/// Staging writes one atomically replaced JSON file per ID; claiming
+/// atomically moves the file into a processing directory, so an item is
+/// consumed exactly once across app and extension processes. A failed
+/// consumption releases the item back to pending for an idempotent retry.
+public struct PendingFileQueue<Item: Codable & Sendable>: Sendable {
     private let pendingURL: URL
     private let processingURL: URL
 
     public init(directoryURL: URL) {
-        pendingURL = directoryURL.appendingPathComponent(
-            "pending", isDirectory: true
-        )
-        processingURL = directoryURL.appendingPathComponent(
-            "processing", isDirectory: true
-        )
+        pendingURL = directoryURL.appendingPathComponent("pending", isDirectory: true)
+        processingURL = directoryURL.appendingPathComponent("processing", isDirectory: true)
     }
 
-    public static func appGroup() -> PendingReviewCommandStore? {
-        FileManager.default
-            .containerURL(
-                forSecurityApplicationGroupIdentifier:
-                    Persistence.appGroupIdentifier
-            )
-            .map { containerURL in
-                PendingReviewCommandStore(
-                    directoryURL: containerURL.appendingPathComponent(
-                        "pending-review-commands", isDirectory: true
-                    )
-                )
-            }
-    }
-
-    public func stage(_ command: PendingReviewCommand) throws {
+    public func stage(_ item: Item, id: String) throws {
         try ensureDirectories()
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .secondsSince1970
-        let data = try encoder.encode(command)
-        // Data.write(.atomic) replaces via rename, so re-staging the same
-        // command ID stays idempotent.
-        try data.write(to: fileURL(for: command.id, in: pendingURL), options: .atomic)
+        let data = try encoder.encode(item)
+        // Data.write(.atomic) replaces via rename, so re-staging the same ID
+        // stays idempotent.
+        try data.write(to: fileURL(for: id, in: pendingURL), options: .atomic)
     }
 
-    public func claimAll() -> [PendingReviewCommand] {
+    /// Claims every pending item in file-name order. Callers that need a
+    /// stable order sort by a timestamp they stored in the item.
+    public func claimAll() -> [Item] {
         try? ensureDirectories()
         guard let files = try? FileManager.default.contentsOfDirectory(
             at: pendingURL,
@@ -70,36 +53,30 @@ public struct PendingReviewCommandStore: Sendable {
 
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
-        var claimed: [PendingReviewCommand] = []
+        var claimed: [Item] = []
         for file in files where file.pathExtension == "json" {
-            let destination = processingURL.appendingPathComponent(
-                file.lastPathComponent
-            )
+            let destination = processingURL.appendingPathComponent(file.lastPathComponent)
             do {
                 // moveItem is the atomic claim: it fails if another process
-                // already claimed this command.
+                // already claimed this item.
                 try FileManager.default.moveItem(at: file, to: destination)
             } catch {
                 continue
             }
 
             if let data = try? Data(contentsOf: destination),
-               let command = try? decoder.decode(
-                   PendingReviewCommand.self, from: data
-               ) {
-                claimed.append(command)
+               let item = try? decoder.decode(Item.self, from: data) {
+                claimed.append(item)
             } else {
                 // Undecodable file: drop it rather than retrying forever.
                 try? FileManager.default.removeItem(at: destination)
             }
         }
-        return claimed.sorted { $0.createdAt < $1.createdAt }
+        return claimed
     }
 
     public func complete(_ id: String) {
-        try? FileManager.default.removeItem(
-            at: fileURL(for: id, in: processingURL)
-        )
+        try? FileManager.default.removeItem(at: fileURL(for: id, in: processingURL))
     }
 
     public func release(_ id: String) {
@@ -107,6 +84,14 @@ public struct PendingReviewCommandStore: Sendable {
             at: fileURL(for: id, in: processingURL),
             to: fileURL(for: id, in: pendingURL)
         )
+    }
+
+    /// Drops pending and in-flight items. Used when a live route supersedes
+    /// everything staged before it.
+    public func discardAll() {
+        for url in [pendingURL, processingURL] {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     public func pendingCount() -> Int {
@@ -119,16 +104,47 @@ public struct PendingReviewCommandStore: Sendable {
 
     private func ensureDirectories() throws {
         for url in [pendingURL, processingURL] {
-            try FileManager.default.createDirectory(
-                at: url,
-                withIntermediateDirectories: true
-            )
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         }
     }
 
     private func fileURL(for id: String, in directory: URL) -> URL {
         directory.appendingPathComponent("\(id).json")
     }
+}
+
+/// Review-command handoff from extension processes to the app, backed by
+/// `PendingFileQueue` in the app-group container.
+public struct PendingReviewCommandStore: Sendable {
+    private let queue: PendingFileQueue<PendingReviewCommand>
+
+    public init(directoryURL: URL) {
+        queue = PendingFileQueue(directoryURL: directoryURL)
+    }
+
+    public static func appGroup() -> PendingReviewCommandStore? {
+        FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: Persistence.appGroupIdentifier)
+            .map { containerURL in
+                PendingReviewCommandStore(
+                    directoryURL: containerURL.appendingPathComponent("pending-review-commands", isDirectory: true)
+                )
+            }
+    }
+
+    public func stage(_ command: PendingReviewCommand) throws {
+        try queue.stage(command, id: command.id)
+    }
+
+    public func claimAll() -> [PendingReviewCommand] {
+        queue.claimAll().sorted { $0.createdAt < $1.createdAt }
+    }
+
+    public func complete(_ id: String) { queue.complete(id) }
+
+    public func release(_ id: String) { queue.release(id) }
+
+    public func pendingCount() -> Int { queue.pendingCount() }
 }
 
 /// App-process consumer: claims staged commands and applies them through

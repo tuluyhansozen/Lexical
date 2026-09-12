@@ -30,28 +30,6 @@ public struct NotificationTriageService {
         let rank = numericValue(userInfo["rank"])
         return NotificationTriagePayload(lemma: lemma, definition: definition, rank: rank)
     }
-    public func stagePromptRoute(_ payload: NotificationTriagePayload) {
-        guard let lemma = payload.normalizedLemma else { return }
-
-        let defaults = UserDefaults.standard
-        defaults.set(lemma, forKey: "lexical.pending_prompt_lemma")
-
-        if let definition = payload.definition,
-           !definition.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            defaults.set(definition, forKey: "lexical.pending_prompt_definition")
-        } else {
-            defaults.removeObject(forKey: "lexical.pending_prompt_definition")
-        }
-
-        NotificationCenter.default.post(
-            name: .lexicalOpenPromptCard,
-            object: nil,
-            userInfo: [
-                "lemma": lemma,
-                "definition": payload.definition as Any
-            ]
-        )
-    }
 
     @MainActor
     @discardableResult

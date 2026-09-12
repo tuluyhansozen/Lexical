@@ -68,6 +68,35 @@ final class WidgetSnapshotServiceTests: XCTestCase {
         )
     }
 
+    func testDueCardsAreBoundedOldestFirstAndDueCountIsTotal() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        insertProfile(userId: "widget.user", context: context)
+        let now = Date(timeIntervalSince1970: 1_720_000_000)
+        let total = WidgetSnapshot.maxDueCards + 3
+        for index in 0..<total {
+            context.insert(UserWordState(
+                userId: "widget.user",
+                lemma: "word\(index)",
+                status: .learning,
+                nextReviewDate: now.addingTimeInterval(Double(-index * 60)),
+                reviewCount: 1
+            ))
+        }
+        context.insert(UserWordState(
+            userId: "widget.user", lemma: "future", status: .learning,
+            nextReviewDate: now.addingTimeInterval(60), reviewCount: 1
+        ))
+        try context.save()
+
+        let snapshot = try WidgetSnapshotService.makeSnapshot(modelContext: context, defaults: defaults, now: now)
+
+        XCTAssertEqual(snapshot.dueCount, total)
+        XCTAssertEqual(snapshot.dueCards.count, WidgetSnapshot.maxDueCards)
+        XCTAssertEqual(snapshot.dueCards.first?.lemma, "word\(total - 1)", "most overdue card leads")
+        XCTAssertEqual(snapshot.dueCard, snapshot.dueCards.first)
+    }
+
     func testDailyGoalComesFromDefaultsNotHardcodedTen() throws {
         let container = try makeInMemoryContainer()
         let context = container.mainContext
@@ -218,7 +247,7 @@ final class WidgetSnapshotServiceTests: XCTestCase {
 
     func testWidgetTargetSourcesNeverOpenSwiftData() throws {
         let forbidden = ["import SwiftData", "ModelContainer", "ModelContext"]
-        for source in try widgetTargetSources() {
+        for source in try widgetTargetSources() + extensionExecutedSharedSources() {
             let contents = try String(contentsOf: source, encoding: .utf8)
             for token in forbidden {
                 XCTAssertFalse(
@@ -258,6 +287,18 @@ final class WidgetSnapshotServiceTests: XCTestCase {
         ).filter { $0.pathExtension == "swift" }
         XCTAssertFalse(sources.isEmpty, "widget sources must exist")
         return sources
+    }
+
+    /// LexicalCore sources whose code runs inside the widget process: intents
+    /// the widget invokes and the views it renders.
+    private func extensionExecutedSharedSources() -> [URL] {
+        let repoRoot = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        return [
+            repoRoot.appendingPathComponent("LexicalCore/Intents/SharedIntents.swift"),
+            repoRoot.appendingPathComponent("LexicalCore/DesignSystem/WidgetViews.swift")
+        ]
     }
 
     private func makeCommandStore() -> PendingReviewCommandStore {

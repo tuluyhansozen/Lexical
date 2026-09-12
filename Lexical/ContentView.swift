@@ -4,7 +4,6 @@ import LexicalCore
 import Foundation
 
 struct ContentView: View {
-    @EnvironmentObject var banditScheduler: BanditScheduler
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("darkModeEnabled") private var darkModeEnabled = false
     @State private var router = AppRouter()
@@ -57,28 +56,16 @@ struct ContentView: View {
         }
 #endif
         .onOpenURL { router.handle(url: $0) }
-        .onReceive(NotificationCenter.default.publisher(for: .lexicalOpenPromptCard).receive(on: RunLoop.main)) { notification in
-            guard let lemma = notification.userInfo?["lemma"] as? String else { return }
-            clearPendingPrompt()
-            router.navigate(to: .promptCard(lemma: lemma, definition: notification.userInfo?["definition"] as? String))
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .lexicalOpenReviewSession).receive(on: RunLoop.main)) { _ in
-            _ = banditScheduler.consumePendingAppRoute()
-            router.navigate(to: .reviewSession)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .lexicalOpenReadingTab).receive(on: RunLoop.main)) { notification in
-            if let pending = banditScheduler.consumePendingAppRoute() {
-                router.navigate(to: pending)
-            } else if let raw = notification.userInfo?["article_id"] as? String, let id = UUID(uuidString: raw) {
-                router.navigate(to: .article(id: id))
-            } else {
-                router.navigate(to: .readingTab)
-            }
-        }
-        .onAppear { consumePendingRoutes() }
+        // Cold launch (onAppear), warm resume (.active), and in-process staging
+        // (notification tapped while foregrounded) all drain the same queue.
+        .onAppear { router.consumePendingRoutes() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { consumePendingRoutes() }
+            if phase == .active { router.consumePendingRoutes() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: PendingRouteStore.stagedNotification).receive(on: RunLoop.main)) { _ in
+            router.consumePendingRoutes()
+        }
+        .environment(router)
 #if DEBUG
         .onAppear {
             if ProcessInfo.processInfo.arguments.contains("--lexical-debug-open-explore") {
@@ -116,21 +103,6 @@ struct ContentView: View {
         }
     }
 
-    private func clearPendingPrompt() {
-        UserDefaults.standard.removeObject(forKey: "lexical.pending_prompt_lemma")
-        UserDefaults.standard.removeObject(forKey: "lexical.pending_prompt_definition")
-    }
-
-    private func consumePendingRoutes() {
-        let defaults = UserDefaults.standard
-        if let lemma = defaults.string(forKey: "lexical.pending_prompt_lemma"),
-           !lemma.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let definition = defaults.string(forKey: "lexical.pending_prompt_definition")
-            clearPendingPrompt()
-            router.navigate(to: .promptCard(lemma: lemma, definition: definition))
-        }
-        if let route = banditScheduler.consumePendingAppRoute() { router.navigate(to: route) }
-    }
 }
 
 #if DEBUG

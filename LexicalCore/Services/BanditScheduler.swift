@@ -2,13 +2,6 @@ import Foundation
 import UserNotifications
 import SwiftData
 
-public extension Notification.Name {
-    // Kept for compatibility with existing prompt-card flow outside notification scheduling.
-    static let lexicalOpenPromptCard = Notification.Name("LexicalOpenPromptCard")
-    static let lexicalOpenReviewSession = Notification.Name("LexicalOpenReviewSession")
-    static let lexicalOpenReadingTab = Notification.Name("LexicalOpenReadingTab")
-}
-
 public final class BanditScheduler: NSObject, ObservableObject {
     public static let shared = BanditScheduler()
 
@@ -27,8 +20,7 @@ public final class BanditScheduler: NSObject, ObservableObject {
     ]
 
     private let reminderIdentifierPrefix = "LEXICAL_REMINDER_"
-    private let pendingRouteKey = "lexical.pending_notification_route"
-    private let pendingArticleIDKey = "lexical.pending_article_id"
+    private let pendingRoutes: PendingRouteStore?
     private let testReminderIDsKey = "bandit_test_reminder_ids_v1"
     private let testArticleReadyIDsKey = "bandit_test_article_ready_ids_v1"
 
@@ -69,7 +61,12 @@ public final class BanditScheduler: NSObject, ObservableObject {
         let deliveryKind: ReminderDeliveryKind
     }
 
-    public override init() {
+    public convenience override init() {
+        self.init(pendingRoutes: .appGroup())
+    }
+
+    public init(pendingRoutes: PendingRouteStore?) {
+        self.pendingRoutes = pendingRoutes
         super.init()
         setupNotifications()
     }
@@ -326,61 +323,36 @@ public final class BanditScheduler: NSObject, ObservableObject {
         UserDefaults.standard.stringArray(forKey: testArticleReadyIDsKey) ?? []
     }
 
-    public func consumePendingNotificationRoute() -> String? {
-        let defaults = UserDefaults.standard
-        guard let route = defaults.string(forKey: pendingRouteKey) else {
-            return nil
-        }
-        defaults.removeObject(forKey: pendingRouteKey)
-        return route
-    }
-
-    public func consumePendingAppRoute() -> AppRoute? {
-        let articleID = UserDefaults.standard.string(forKey: pendingArticleIDKey).flatMap(UUID.init(uuidString:))
-        UserDefaults.standard.removeObject(forKey: pendingArticleIDKey)
-        guard let route = consumePendingNotificationRoute() else { return nil }
-        switch route {
-        case Self.routeReadingTab:
-            return articleID.map { .article(id: $0) } ?? .readingTab
-        case Self.routeReviewSession:
-            return .reviewSession
-        default:
-            return nil
-        }
-    }
-
-    func stageArticleRoute(id: UUID) {
-        UserDefaults.standard.set(id.uuidString, forKey: pendingArticleIDKey)
-        UserDefaults.standard.set(Self.routeReadingTab, forKey: pendingRouteKey)
-        NotificationCenter.default.post(name: .lexicalOpenReadingTab, object: nil, userInfo: ["article_id": id.uuidString])
-    }
-
+    /// Translates a tapped notification into a staged `AppRoute`. The app
+    /// consumes it through `AppRouter` on the next appear/active/staged event.
     public func handleNotificationResponse(_ response: UNNotificationResponse) {
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else {
             return
         }
-
         let userInfo = response.notification.request.content.userInfo
-        let route = userInfo["route"] as? String
-
-        if route == Self.routeReviewSession {
-            stageRoute(Self.routeReviewSession, event: .lexicalOpenReviewSession)
-            return
+        guard let route = Self.appRoute(from: userInfo) else { return }
+        do {
+            try pendingRoutes?.stage(route)
+        } catch {
+            print("BanditScheduler: failed to stage notification route: \(error)")
         }
+    }
 
-        if route == Self.routePromptCard {
-            let triageService = NotificationTriageService()
-            let payload = triageService.payload(from: userInfo)
-            triageService.stagePromptRoute(payload)
-            return
-        }
-
-        if route == Self.routeReadingTab {
+    static func appRoute(from userInfo: [AnyHashable: Any]) -> AppRoute? {
+        switch userInfo["route"] as? String {
+        case Self.routeReviewSession:
+            return .reviewSession
+        case Self.routePromptCard:
+            let payload = NotificationTriageService().payload(from: userInfo)
+            guard let lemma = payload.normalizedLemma else { return nil }
+            return .promptCard(lemma: lemma, definition: payload.definition)
+        case Self.routeReadingTab:
             if let raw = userInfo["article_id"] as? String, let id = UUID(uuidString: raw) {
-                stageArticleRoute(id: id)
-            } else {
-                stageRoute(Self.routeReadingTab, event: .lexicalOpenReadingTab)
+                return .article(id: id)
             }
+            return .readingTab
+        default:
+            return nil
         }
     }
 
@@ -684,9 +656,4 @@ public final class BanditScheduler: NSObject, ObservableObject {
         return request.identifier.hasPrefix(reminderIdentifierPrefix)
     }
 
-    private func stageRoute(_ route: String, event: Notification.Name) {
-        UserDefaults.standard.removeObject(forKey: pendingArticleIDKey)
-        UserDefaults.standard.set(route, forKey: pendingRouteKey)
-        NotificationCenter.default.post(name: event, object: nil)
-    }
 }

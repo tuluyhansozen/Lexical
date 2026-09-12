@@ -22,10 +22,31 @@ public struct WidgetDueCard: Codable, Equatable, Sendable {
 }
 
 public struct WidgetSnapshot: Codable, Equatable, Sendable {
-    public let dueCard: WidgetDueCard?
+    /// Upper bound on cards carried to extensions; `dueCount` is the true total.
+    public static let maxDueCards = 10
+
+    /// Most overdue first. Intents and the widget grade only lemmas listed here.
+    public let dueCards: [WidgetDueCard]
+    public let dueCount: Int
     public let learnedCount: Int
     public let dailyGoal: Int
     public let generatedAt: Date
+
+    public var dueCard: WidgetDueCard? { dueCards.first }
+
+    public init(
+        dueCards: [WidgetDueCard],
+        dueCount: Int,
+        learnedCount: Int,
+        dailyGoal: Int,
+        generatedAt: Date
+    ) {
+        self.dueCards = Array(dueCards.prefix(Self.maxDueCards))
+        self.dueCount = max(dueCount, self.dueCards.count)
+        self.learnedCount = learnedCount
+        self.dailyGoal = dailyGoal
+        self.generatedAt = generatedAt
+    }
 
     public init(
         dueCard: WidgetDueCard?,
@@ -33,10 +54,41 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         dailyGoal: Int,
         generatedAt: Date
     ) {
-        self.dueCard = dueCard
-        self.learnedCount = learnedCount
-        self.dailyGoal = dailyGoal
-        self.generatedAt = generatedAt
+        self.init(
+            dueCards: dueCard.map { [$0] } ?? [],
+            dueCount: dueCard == nil ? 0 : 1,
+            learnedCount: learnedCount,
+            dailyGoal: dailyGoal,
+            generatedAt: generatedAt
+        )
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case dueCards, dueCount, learnedCount, dailyGoal, generatedAt
+        case dueCard // v1 files written before the list existed
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let cards = try container.decodeIfPresent([WidgetDueCard].self, forKey: .dueCards)
+            ?? container.decodeIfPresent(WidgetDueCard.self, forKey: .dueCard).map { [$0] }
+            ?? []
+        self.init(
+            dueCards: cards,
+            dueCount: try container.decodeIfPresent(Int.self, forKey: .dueCount) ?? cards.count,
+            learnedCount: try container.decode(Int.self, forKey: .learnedCount),
+            dailyGoal: try container.decode(Int.self, forKey: .dailyGoal),
+            generatedAt: try container.decode(Date.self, forKey: .generatedAt)
+        )
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(dueCards, forKey: .dueCards)
+        try container.encode(dueCount, forKey: .dueCount)
+        try container.encode(learnedCount, forKey: .learnedCount)
+        try container.encode(dailyGoal, forKey: .dailyGoal)
+        try container.encode(generatedAt, forKey: .generatedAt)
     }
 }
 
@@ -61,21 +113,21 @@ public enum WidgetSnapshotService {
             .fetch(FetchDescriptor<UserWordState>())
             .filter { $0.userId == activeUserId && $0.status != .ignored }
 
-        var dueCard: WidgetDueCard?
-        let dueStates = states.filter { state in
-            guard let nextReviewDate = state.nextReviewDate else { return false }
-            return nextReviewDate <= now
-        }
-        if let firstDue = dueStates.min(by: {
-            ($0.nextReviewDate ?? now) < ($1.nextReviewDate ?? now)
-        }) {
-            let lemma = firstDue.lemma
-            let descriptor = FetchDescriptor<LexemeDefinition>(
-                predicate: #Predicate { $0.lemma == lemma }
+        let dueStates = states
+            .filter { state in
+                guard let nextReviewDate = state.nextReviewDate else { return false }
+                return nextReviewDate <= now
+            }
+            .sorted { ($0.nextReviewDate ?? now, $0.lemma) < ($1.nextReviewDate ?? now, $1.lemma) }
+        let dueLemmas = dueStates.prefix(WidgetSnapshot.maxDueCards).map(\.lemma)
+        let definitions = try modelContext.fetch(
+            FetchDescriptor<LexemeDefinition>(predicate: #Predicate { dueLemmas.contains($0.lemma) })
+        )
+        let dueCards = dueLemmas.map { lemma in
+            WidgetDueCard(
+                lemma: lemma,
+                definition: definitions.first { $0.lemma == lemma }?.basicMeaning ?? "Tap to review this card."
             )
-            let definition = try modelContext.fetch(descriptor)
-                .first?.basicMeaning ?? "Tap to review this card."
-            dueCard = WidgetDueCard(lemma: lemma, definition: definition)
         }
 
         let learnedCount = states
@@ -83,7 +135,8 @@ public enum WidgetSnapshotService {
             .count
 
         return WidgetSnapshot(
-            dueCard: dueCard,
+            dueCards: dueCards,
+            dueCount: dueStates.count,
             learnedCount: learnedCount,
             dailyGoal: dailyGoal(from: defaults),
             generatedAt: now
@@ -173,5 +226,10 @@ public struct WidgetSnapshotStore: Sendable {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .secondsSince1970
         return try? decoder.decode(WidgetSnapshot.self, from: data)
+    }
+
+    public func remove() throws {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        try FileManager.default.removeItem(at: fileURL)
     }
 }

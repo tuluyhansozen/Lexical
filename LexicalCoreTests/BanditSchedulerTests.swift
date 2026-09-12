@@ -9,15 +9,27 @@ final class BanditSchedulerTests: XCTestCase {
     private let activeUserDefaultsKey = UserProfile.activeUserDefaultsKey
 
     func testArticleReadyTapPreservesExactIDAndConsumesOnce() throws {
-        let scheduler = BanditScheduler()
+        let routes = makeRouteStore()
+        let scheduler = BanditScheduler(pendingRoutes: routes)
         let id = UUID()
         let response = try makeNotificationResponse(
             actionIdentifier: UNNotificationDefaultActionIdentifier,
             userInfo: ["route": BanditScheduler.routeReadingTab, "article_id": id.uuidString]
         )
         scheduler.handleNotificationResponse(response)
-        XCTAssertEqual(scheduler.consumePendingAppRoute(), .article(id: id))
-        XCTAssertNil(scheduler.consumePendingAppRoute())
+        XCTAssertEqual(routes.claimAll().map(\.route), [.article(id: id)])
+        XCTAssertTrue(routes.claimAll().isEmpty)
+    }
+
+    func testNonDefaultActionStagesNothing() throws {
+        let routes = makeRouteStore()
+        let scheduler = BanditScheduler(pendingRoutes: routes)
+        let response = try makeNotificationResponse(
+            actionIdentifier: UNNotificationDismissActionIdentifier,
+            userInfo: ["route": BanditScheduler.routeReviewSession]
+        )
+        scheduler.handleNotificationResponse(response)
+        XCTAssertEqual(routes.pendingCount(), 0)
     }
 
     override func setUp() {
@@ -322,18 +334,9 @@ final class BanditSchedulerTests: XCTestCase {
         XCTAssertTrue(scheduler.debugReminderIdentifiersForTesting().isEmpty)
     }
 
-    func testReminderTapRoutesToReviewSessionEvent() throws {
-        let scheduler = BanditScheduler()
-        let expectation = expectation(description: "Routes to review session")
-
-        let observer = NotificationCenter.default.addObserver(
-            forName: .lexicalOpenReviewSession,
-            object: nil,
-            queue: .main
-        ) { _ in
-            expectation.fulfill()
-        }
-
+    func testReminderTapStagesReviewSessionRoute() throws {
+        let routes = makeRouteStore()
+        let scheduler = BanditScheduler(pendingRoutes: routes)
         let response = try makeNotificationResponse(
             actionIdentifier: UNNotificationDefaultActionIdentifier,
             userInfo: [
@@ -342,41 +345,26 @@ final class BanditSchedulerTests: XCTestCase {
         )
 
         scheduler.handleNotificationResponse(response)
-        wait(for: [expectation], timeout: 1.0)
-        NotificationCenter.default.removeObserver(observer)
+        XCTAssertEqual(routes.claimAll().map(\.route), [.reviewSession])
     }
 
-    func testSuggestionTapRoutesToPromptCardPendingPayload() throws {
-        let scheduler = BanditScheduler()
-        let expectation = expectation(description: "Routes to prompt card")
-
-        let observer = NotificationCenter.default.addObserver(
-            forName: .lexicalOpenPromptCard,
-            object: nil,
-            queue: .main
-        ) { notification in
-            XCTAssertEqual(notification.userInfo?["lemma"] as? String, "orbit")
-            expectation.fulfill()
-        }
-
+    func testSuggestionTapStagesNormalizedPromptCardRoute() throws {
+        let routes = makeRouteStore()
+        let scheduler = BanditScheduler(pendingRoutes: routes)
         let response = try makeNotificationResponse(
             actionIdentifier: UNNotificationDefaultActionIdentifier,
             userInfo: [
                 "route": BanditScheduler.routePromptCard,
-                "lemma": "Orbit",
+                "lemma": " Orbit ",
                 "definition": "Path around a body",
                 "rank": 1200
             ]
         )
 
         scheduler.handleNotificationResponse(response)
-        wait(for: [expectation], timeout: 1.0)
-        NotificationCenter.default.removeObserver(observer)
-
-        XCTAssertEqual(UserDefaults.standard.string(forKey: "lexical.pending_prompt_lemma"), "orbit")
         XCTAssertEqual(
-            UserDefaults.standard.string(forKey: "lexical.pending_prompt_definition"),
-            "Path around a body"
+            routes.claimAll().map(\.route),
+            [.promptCard(lemma: "orbit", definition: "Path around a body")]
         )
     }
 
@@ -439,18 +427,9 @@ final class BanditSchedulerTests: XCTestCase {
         )
     }
 
-    func testArticleReadyTapRoutesToReadingTabEvent() throws {
-        let scheduler = BanditScheduler()
-        let expectation = expectation(description: "Routes to reading tab")
-
-        let observer = NotificationCenter.default.addObserver(
-            forName: .lexicalOpenReadingTab,
-            object: nil,
-            queue: .main
-        ) { _ in
-            expectation.fulfill()
-        }
-
+    func testArticleReadyTapWithoutIDStagesReadingTab() throws {
+        let routes = makeRouteStore()
+        let scheduler = BanditScheduler(pendingRoutes: routes)
         let response = try makeNotificationResponse(
             actionIdentifier: UNNotificationDefaultActionIdentifier,
             userInfo: [
@@ -459,8 +438,7 @@ final class BanditSchedulerTests: XCTestCase {
         )
 
         scheduler.handleNotificationResponse(response)
-        wait(for: [expectation], timeout: 1.0)
-        NotificationCenter.default.removeObserver(observer)
+        XCTAssertEqual(routes.claimAll().map(\.route), [.readingTab])
     }
 
     private func makeInMemoryContainer() throws -> ModelContainer {
@@ -513,12 +491,14 @@ final class BanditSchedulerTests: XCTestCase {
         let defaults = UserDefaults.standard
         [
             "bandit_test_reminder_ids_v1",
-            "bandit_test_article_ready_ids_v1",
-            "lexical.pending_notification_route",
-            "lexical.pending_article_id",
-            "lexical.pending_prompt_lemma",
-            "lexical.pending_prompt_definition"
+            "bandit_test_article_ready_ids_v1"
         ].forEach { defaults.removeObject(forKey: $0) }
+    }
+
+    private func makeRouteStore() -> PendingRouteStore {
+        PendingRouteStore(
+            directoryURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        )
     }
 
     private func clearPersistedStoreFiles() {

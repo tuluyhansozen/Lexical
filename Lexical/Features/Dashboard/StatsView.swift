@@ -5,6 +5,7 @@ import LexicalCore
 
 struct StatsView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(AppRouter.self) private var router
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     @State private var selectedPeriod: StatsPeriod = .week
@@ -425,7 +426,7 @@ struct StatsView: View {
                 .foregroundStyle(Color.uiTextSecondary)
 
             Button(emptyState.ctaTitle) {
-                NotificationCenter.default.post(name: .lexicalOpenReviewSession, object: nil)
+                router.navigate(to: .reviewSession)
             }
             .buttonStyle(.appPrimaryFilled)
         }
@@ -624,4 +625,5 @@ private func statsPreviewContainer() -> ModelContainer {
 #Preview("StatsView - Canvas") {
     StatsView()
         .modelContainer(statsPreviewContainer())
+        .environment(AppRouter(pendingRoutes: nil))
 }
