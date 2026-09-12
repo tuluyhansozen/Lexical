@@ -51,7 +51,7 @@ enum WordDetailDataBuilder {
             + seededSentences
 
         for candidate in candidates {
-            guard let normalized = normalizedSentence(candidate) else { continue }
+            guard let normalized = normalizedSentence(candidate), !ReviewCard.isPlaceholderPrompt(normalized) else { continue }
             if sentenceSet.insert(normalized.lowercased()).inserted {
                 sentences.append(normalized)
             }
@@ -387,22 +387,22 @@ private extension NSLock {
     }
 }
 
-@MainActor
-final class PronunciationPlayer: ObservableObject {
-    private let synthesizer = AVSpeechSynthesizer()
+/// Truthful metadata text: missing data is said to be missing, never guessed.
+enum WordDetailPresentation {
+    static let partOfSpeechUnavailable = "Part of speech unavailable"
 
-    func speak(_ word: String) {
-        let trimmed = word.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
+    static func partOfSpeechText(_ raw: String?) -> String {
+        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? partOfSpeechUnavailable : trimmed.lowercased()
+    }
 
-        if synthesizer.isSpeaking {
-            synthesizer.stopSpeaking(at: .immediate)
-        }
+    static func ipaText(_ raw: String?) -> String? {
+        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
+        return raw.hasPrefix("/") ? raw : "/\(raw)/"
+    }
 
-        let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-        utterance.rate = 0.45
-        synthesizer.speak(utterance)
+    static func canReadExample(_ sentences: [String]) -> Bool {
+        sentences.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 }
 
@@ -412,7 +412,7 @@ struct WordDetailSheet: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @StateObject private var pronunciationPlayer = PronunciationPlayer()
+    @StateObject private var pronunciation = PronunciationService()
 
     private var visibleSentences: [String] {
         data.sentences
@@ -429,15 +429,11 @@ struct WordDetailSheet: View {
     }
 
     private var normalizedPartOfSpeech: String {
-        let raw = data.partOfSpeech?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return raw.isEmpty ? "noun" : raw.lowercased()
+        WordDetailPresentation.partOfSpeechText(data.partOfSpeech)
     }
 
     private var displayIPA: String? {
-        guard let raw = data.ipa?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
-            return nil
-        }
-        return raw.hasPrefix("/") ? raw : "/\(raw)/"
+        WordDetailPresentation.ipaText(data.ipa)
     }
 
     private var scrollBottomPadding: CGFloat {
@@ -520,6 +516,7 @@ struct WordDetailSheet: View {
                     Text(normalizedPartOfSpeech)
                         .font(.ui(.footnote, weight: .regular))
                         .foregroundStyle(WordInfoSheetSpec.partOfSpeechColor)
+                        .accessibilityIdentifier("wordinfo.partOfSpeech")
 
                     if let ipa = displayIPA {
                         Text(ipa)
@@ -536,7 +533,7 @@ struct WordDetailSheet: View {
             Spacer(minLength: 0)
 
             Button {
-                pronunciationPlayer.speak(data.lemma)
+                pronunciation.pronounce(word: data.lemma)
             } label: {
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.system(size: 14, weight: .semibold))
@@ -548,10 +545,12 @@ struct WordDetailSheet: View {
                         Circle()
                             .stroke(Color.uiSeparator, lineWidth: 1)
                     )
+                    .frame(minWidth: AppButtonTokens.minimumHitTarget, minHeight: AppButtonTokens.minimumHitTarget)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Play pronunciation")
-            .accessibilityHint("Speaks the word aloud.")
+            .accessibilityLabel("Pronounce word")
+            .accessibilityHint("Speaks \(displayLemma) aloud.")
+            .accessibilityIdentifier("wordinfo.pronounceButton")
         }
         .padding(.horizontal, LayoutTokens.spacing16)
         .padding(.vertical, LayoutTokens.spacing16)
@@ -582,6 +581,24 @@ struct WordDetailSheet: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(WordInfoSheetSpec.headingColor.opacity(0.82))
                 sectionHeading("Examples")
+                Spacer(minLength: 0)
+                Button {
+                    if let sentence = visibleSentences.first { pronunciation.read(sentence: sentence) }
+                } label: {
+                    Label("Read example", systemImage: "play.circle")
+                        .font(.ui(.footnote, weight: .medium))
+                        .frame(minHeight: AppButtonTokens.minimumHitTarget)
+                }
+                .buttonStyle(.borderless)
+                .tint(Color.uiAccentPrimary)
+                .disabled(!WordDetailPresentation.canReadExample(visibleSentences))
+                .accessibilityLabel("Read example")
+                .accessibilityHint(
+                    WordDetailPresentation.canReadExample(visibleSentences)
+                        ? "Reads the first example sentence aloud."
+                        : "No example sentence is available."
+                )
+                .accessibilityIdentifier("wordinfo.readExampleButton")
             }
 
             if visibleSentences.isEmpty {

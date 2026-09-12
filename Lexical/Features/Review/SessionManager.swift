@@ -504,7 +504,7 @@ class SessionManager: ObservableObject {
         let lexeme = lexemeByLemma[state.lemma]
         return ReviewCard(
             lemma: state.lemma,
-            contextSentence: lexeme?.sampleSentence ?? "Use '\(state.lemma)' in a sentence.",
+            contextSentence: lexeme?.sampleSentence ?? ReviewCard.placeholderPrompt(for: state.lemma),
             definition: lexeme?.basicMeaning,
             stability: state.stability,
             difficulty: state.difficulty,

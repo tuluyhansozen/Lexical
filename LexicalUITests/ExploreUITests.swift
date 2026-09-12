@@ -30,8 +30,8 @@ final class ExploreUITests: XCTestCase {
 
         let root = app.buttons["explore.node.root"]
         XCTAssertTrue(root.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["explore.node.leaf.2"].exists, "three fixture members")
-        XCTAssertFalse(app.buttons["explore.node.leaf.3"].exists, "empty slots are absent")
+        XCTAssertTrue(app.buttons["explore.node.leaf.3"].exists, "four fixture members")
+        XCTAssertFalse(app.buttons["explore.node.leaf.4"].exists, "empty slots are absent")
 
         root.tap()
         XCTAssertTrue(app.staticTexts["wordinfo.title"].waitForExistence(timeout: 10))

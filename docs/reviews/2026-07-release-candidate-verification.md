@@ -479,6 +479,35 @@ Not verified here: the failure card is exercised through the injected event
 source in unit tests only (SwiftData does not fail on demand in a UI test);
 the CloudKit repair path needs a device with iCloud (Task 26).
 
-Next: Task 19 (word-detail metadata and speech), then Tasks 20–26. Task 9's
-external service, signing, policy, and Apple-account blockers remain
-unresolved; the project is not release-ready.
+## Task 19 — Truthful word metadata and complete pronunciation (2026-09-12)
+
+`WordDetailPresentation` renders a missing part of speech as "Part of speech
+unavailable" (the sheet previously defaulted to "noun"), omits IPA when it is
+absent, and offers example speech only when a real sentence exists. The
+"Use 'x' in a sentence." prompt placeholder is now defined once
+(`ReviewCard.placeholderPrompt`), excluded from detail examples, and no
+longer persisted as a `sampleSentence` by the prompt card.
+
+`PronunciationService` (LexicalCore) speaks the word and the first example
+as separate utterances, stops speech in progress before a new one, and picks
+the installed voice for the learner's locale (region, then language, then
+US English). Its synthesizer is injectable, so utterance text, rates, stop
+behaviour, and voice choice are unit-tested. The sheet has "Pronounce word"
+and "Read example" buttons with accessible labels and hints; "Read example"
+is disabled without a sentence; both stay reachable at AccessibilityL.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Focused tests (`PronunciationServiceTests`, `WordInfoSheetUXTests`) | PASS — 19 tests |
+| Full SwiftPM tests | PASS — 316 tests, 0 failures; `/tmp/LexicalTask19-swift.log` |
+| Full iOS scheme tests | PASS — 341 tests (213 core, 108 app, 20 UI incl. `WordDetailUITests`: unavailable part of speech, separate speech actions, disabled example speech, AccessibilityL), 0 failures; `/tmp/LexicalTask19-ios1.log` |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask19-release.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Not verified here: audible output and voice quality need a device (the
+simulator does not exercise `AVSpeechSynthesizer` audibly in tests).
+
+Next: Task 20 (semantic colour contrast in Light and Dark), then Tasks
+21–26. Task 9's external service, signing, policy, and Apple-account
+blockers remain unresolved; the project is not release-ready.

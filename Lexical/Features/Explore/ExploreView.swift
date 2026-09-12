@@ -520,7 +520,7 @@ struct ExploreView: View {
 
         return ReviewCard(
             lemma: normalizedLemma,
-            contextSentence: lexeme?.sampleSentence ?? "Use '\(normalizedLemma)' in a sentence.",
+            contextSentence: lexeme?.sampleSentence ?? ReviewCard.placeholderPrompt(for: normalizedLemma),
             definition: lexeme?.basicMeaning,
             stability: state?.stability ?? 0.2,
             difficulty: state?.difficulty ?? 0.3,

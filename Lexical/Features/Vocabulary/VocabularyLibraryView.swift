@@ -151,7 +151,7 @@ struct VocabularyLibraryView: View {
     private func openDetail(_ entry: VocabularyLibraryEntry) {
         let card = ReviewCard(
             lemma: entry.lemma,
-            contextSentence: "Use '\(entry.lemma)' in a sentence.",
+            contextSentence: ReviewCard.placeholderPrompt(for: entry.lemma),
             definition: entry.definition,
             stability: 0,
             difficulty: 0.3,

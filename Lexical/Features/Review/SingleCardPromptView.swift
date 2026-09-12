@@ -336,10 +336,10 @@ struct SingleCardPromptView: View {
         var lexeme = try? modelContext.fetch(lexemeDescriptor).first
 
         if lexeme == nil, let presetDefinition, !presetDefinition.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            // A prompt placeholder is not an example sentence; leave it nil.
             let createdLexeme = LexemeDefinition(
                 lemma: normalizedLemma,
-                basicMeaning: presetDefinition,
-                sampleSentence: "Use '\(normalizedLemma)' in a sentence."
+                basicMeaning: presetDefinition
             )
             modelContext.insert(createdLexeme)
             lexeme = createdLexeme
@@ -368,7 +368,7 @@ struct SingleCardPromptView: View {
 
         let loaded = ReviewCard(
             lemma: normalizedLemma,
-            contextSentence: lexeme?.sampleSentence ?? "Use '\(normalizedLemma)' in a sentence.",
+            contextSentence: lexeme?.sampleSentence ?? ReviewCard.placeholderPrompt(for: normalizedLemma),
             definition: presetDefinition ?? lexeme?.basicMeaning,
             stability: state.stability,
             difficulty: state.difficulty,
@@ -477,7 +477,7 @@ struct SingleCardPromptView: View {
 
         return ReviewCard(
             lemma: normalizedLemma,
-            contextSentence: lexeme?.sampleSentence ?? "Use '\(normalizedLemma)' in a sentence.",
+            contextSentence: lexeme?.sampleSentence ?? ReviewCard.placeholderPrompt(for: normalizedLemma),
             definition: lexeme?.basicMeaning,
             stability: state.stability,
             difficulty: state.difficulty,

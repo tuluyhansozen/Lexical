@@ -51,14 +51,17 @@ enum E2ETestLaunchConfigurator {
         context.insert(MorphologicalRoot(
             rootId: 1, root: "spec",
             basicMeaning: "A morphological root tied to seeing, looking, and observation.",
-            wordIds: [1, 2, 3]
+            wordIds: [1, 2, 3, 4]
         ))
+        // "spectrolexis" is invented: it exists in no seed bundle, so its
+        // metadata stays missing and the unavailable states can be tested.
         let members = [
             "spectator": "A person who watches at a show, game, or other event.",
             "retrospect": "A survey or review of a past course of events.",
-            "spectacle": "A visually striking performance or display."
+            "spectacle": "A visually striking performance or display.",
+            "spectrolexis": "A fixture-only word with no seed metadata."
         ]
-        for (seedId, lemma) in ["spectator", "retrospect", "spectacle"].enumerated() {
+        for (seedId, lemma) in ["spectator", "retrospect", "spectacle", "spectrolexis"].enumerated() {
             context.insert(LexemeDefinition(lemma: lemma, seedId: seedId + 1, rank: 2_400, basicMeaning: members[lemma]))
         }
         try? context.save()

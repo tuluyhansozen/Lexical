@@ -14,4 +14,15 @@ struct ReviewCard: Identifiable, Equatable {
     var status: UserWordStatus
 
     var id: String { lemma }
+
+    /// Prompt shown when a word has no real example sentence. It is a
+    /// prompt, not an example: details must never present it as one.
+    static func placeholderPrompt(for lemma: String) -> String {
+        "Use '\(lemma)' in a sentence."
+    }
+
+    static func isPlaceholderPrompt(_ sentence: String) -> Bool {
+        let trimmed = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.hasPrefix("Use '") && trimmed.hasSuffix("' in a sentence.")
+    }
 }

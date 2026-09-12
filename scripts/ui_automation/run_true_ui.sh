@@ -350,8 +350,8 @@ test_explore_screen_and_sheet() {
 
   launch_app --lexical-e2e-reset-state --lexical-e2e-complete-onboarding --lexical-e2e-explore-fixture --lexical-debug-open-explore
   wait_for_id explore.node.root
-  wait_for_id explore.node.leaf.2
-  assert_id_absent explore.node.leaf.3
+  wait_for_id explore.node.leaf.3
+  assert_id_absent explore.node.leaf.4
   screenshot "07b_explore_family"
 
   tap_id explore.node.root
