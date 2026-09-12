@@ -124,7 +124,7 @@ struct RecallGradeActionButton: View {
             Text(title.uppercased())
                 .font(.system(size: 11 * scale, weight: .semibold))
                 .tracking(1.0 * scale)
-                .foregroundStyle(spec.gradeTextColor(for: colorScheme))
+                .foregroundStyle(spec.gradeTextColor(for: grade, colorScheme: colorScheme))
                 .frame(
                     width: spec.figmaGradeButtonSize * scale,
                     height: spec.figmaGradeButtonSize * scale

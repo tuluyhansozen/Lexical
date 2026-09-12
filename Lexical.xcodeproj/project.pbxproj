@@ -190,6 +190,7 @@
 		D74EF40A4D924C3EEC049682 /* tab-stats.png in Resources */ = {isa = PBXBuildFile; fileRef = 890DF4F73EC8A074BBF5B2FB /* tab-stats.png */; };
 		DA1B94581CF72EFD0BFCAA32 /* DailyRootResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD740CE77DEF665F9E283C50 /* DailyRootResolver.swift */; };
 		DD62B0C3D70C304808A249BC /* ExploreVisualSpecTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BED77FCD20613739CFF15B9C /* ExploreVisualSpecTests.swift */; };
+		C0D352000000000000000036 /* ColorContrastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000036 /* ColorContrastTests.swift */; };
 		C0D352000000000000000029 /* VocabularyLibraryViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000029 /* VocabularyLibraryViewModelTests.swift */; };
 		C0D352000000000000000028 /* SettingsNavigationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000028 /* SettingsNavigationTests.swift */; };
 		C0D35200000000000000000F /* ReaderAccessibilityModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D35100000000000000000F /* ReaderAccessibilityModelTests.swift */; };
@@ -463,6 +464,7 @@
 		B87A8358344475C78BBEF725 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B90F296F81E336F227C97677 /* InterestProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterestProfile.swift; sourceTree = "<group>"; };
 		BED77FCD20613739CFF15B9C /* ExploreVisualSpecTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ExploreVisualSpecTests.swift; sourceTree = "<group>"; };
+		C0D351000000000000000036 /* ColorContrastTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ColorContrastTests.swift; path = LexicalTests/ColorContrastTests.swift; sourceTree = SOURCE_ROOT; };
 		C0D351000000000000000029 /* VocabularyLibraryViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = VocabularyLibraryViewModelTests.swift; path = LexicalTests/VocabularyLibraryViewModelTests.swift; sourceTree = SOURCE_ROOT; };
 		C0D351000000000000000028 /* SettingsNavigationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SettingsNavigationTests.swift; path = LexicalTests/SettingsNavigationTests.swift; sourceTree = SOURCE_ROOT; };
 		C0D35100000000000000000F /* ReaderAccessibilityModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReaderAccessibilityModelTests.swift; path = LexicalTests/ReaderAccessibilityModelTests.swift; sourceTree = SOURCE_ROOT; };
@@ -721,6 +723,7 @@
 				A5D629C1B05668A6B73B2797 /* DesignTokenConsistencyTests.swift */,
 				6FF6AEDF9312768BAAA27075 /* ExploreFigmaSpecTests.swift */,
 				BED77FCD20613739CFF15B9C /* ExploreVisualSpecTests.swift */,
+				C0D351000000000000000036 /* ColorContrastTests.swift */,
 				C0D351000000000000000029 /* VocabularyLibraryViewModelTests.swift */,
 				C0D351000000000000000028 /* SettingsNavigationTests.swift */,
 				C0D35100000000000000000F /* ReaderAccessibilityModelTests.swift */,
@@ -1265,6 +1268,7 @@
 				0D6D3EC18C1882E7C85D5851 /* DesignTokenConsistencyTests.swift in Sources */,
 				5C04BC9B52DC2EA970EC5B0E /* ExploreFigmaSpecTests.swift in Sources */,
 				DD62B0C3D70C304808A249BC /* ExploreVisualSpecTests.swift in Sources */,
+				C0D352000000000000000036 /* ColorContrastTests.swift in Sources */,
 				C0D352000000000000000029 /* VocabularyLibraryViewModelTests.swift in Sources */,
 				C0D352000000000000000028 /* SettingsNavigationTests.swift in Sources */,
 				C0D35200000000000000000F /* ReaderAccessibilityModelTests.swift in Sources */,

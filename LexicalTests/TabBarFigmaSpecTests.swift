@@ -17,6 +17,9 @@ final class TabBarFigmaSpecTests: XCTestCase {
         let spec = TabBarFigmaSpec()
 
         XCTAssertEqual(spec.borderLineWidth, 0.5, accuracy: 0.001)
-        XCTAssertGreaterThan(spec.selectedOpacity, spec.unselectedOpacity)
+        // Dimming the unselected label dropped it below 4.5:1; selection is
+        // carried by the filled glyph and label weight instead.
+        XCTAssertEqual(spec.unselectedOpacity, 1, accuracy: 0.001)
+        XCTAssertEqual(spec.selectedOpacity, 1, accuracy: 0.001)
     }
 }

@@ -508,6 +508,46 @@ is disabled without a sentence; both stay reachable at AccessibilityL.
 Not verified here: audible output and voice quality need a device (the
 simulator does not exercise `AVSpeechSynthesizer` audibly in tests).
 
-Next: Task 20 (semantic colour contrast in Light and Dark), then Tasks
-21–26. Task 9's external service, signing, policy, and Apple-account
+## Task 20 — Semantic colours pass contrast in Light and Dark (2026-09-12)
+
+`ColorContrastTests` (iOS-hosted `LexicalTests`; skipped on macOS) resolves
+every semantic colour through `UIColor.resolvedColor(with:)` for both
+interface styles, composites translucent layers over their real backdrop,
+and asserts WCAG ratios: primary/secondary/tertiary/accent text on
+background, surface, and elevated surface (≥ 4.5); Reader body and
+highlight; Explore root, root caption, and leaf; the four grade buttons
+over the recall card; the Remove label; the primary and outline button
+labels, the disabled primary label at `AppButtonTokens.disabledOpacity`
+(≥ 3); tab items (selected and unselected labels, and that selection
+changes the glyph rather than only its colour); the retention badge; and
+the new `uiControlBorder` on every surface (≥ 3).
+
+Measured failures fixed: tertiary text (2.4:1 Light / 2.3–3.1 Dark → now
+≥ 4.5 with distinct hue at the compliant luminance), dark secondary text on
+the elevated surface (4.47 → 4.9), all eight grade labels (1.7–3.1 → ≥ 4.8
+with `onGradeFill`: near-black in Light, white in Dark), the Remove label
+(3.8 → ≥ 4.5 via `destructiveText`), dark-mode filled buttons (3.9 → ≥ 4.5
+by deepening the dark accent), and unselected tab labels (2.8 → ≥ 4.5 by
+dropping the 74 % dimming; the filled glyph and weight carry selection).
+The prompt-card input uses `uiControlBorder` instead of the 6 % hairline.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| `ColorContrastTests` on simulator | PASS — 7 tests; `/tmp/LexicalTask20-contrast4.log` |
+| Full SwiftPM tests | PASS — 316 tests, 0 failures; `/tmp/LexicalTask20-swift2.log` |
+| Full iOS scheme tests | PASS — 348 tests (213 core, 115 app, 20 UI), 0 failures; `/tmp/LexicalTask20-ios2.log` |
+| Screenshots: recall grades in Light, Dark, Dark + Increase Contrast | PASS — legible in all three (session scratchpad) |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask20-release.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Not verified here: Differentiate Without Color has no simulator toggle;
+the views that honour it (stat badges, heatmap borders) are unchanged and
+covered by their existing tests. Two existing tests were corrected rather
+than bypassed: the tab-bar test that asserted the dimming, and the token
+scan that forbids `Color(hex:)` in feature specs (new semantic tokens
+`onGradeFill`, `destructiveText`, `uiControlBorder` were added instead).
+
+Next: Task 21 (Dynamic Type, VoiceOver, touch targets, Reduce Motion), then
+Tasks 22–26. Task 9's external service, signing, policy, and Apple-account
 blockers remain unresolved; the project is not release-ready.

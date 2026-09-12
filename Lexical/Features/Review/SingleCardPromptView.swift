@@ -276,7 +276,7 @@ struct SingleCardPromptView: View {
                 .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.controlRadius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: LayoutTokens.controlRadius, style: .continuous)
-                        .stroke(Color.uiSeparator, lineWidth: 1)
+                        .stroke(Color.uiControlBorder, lineWidth: 1)
                 )
                 .accessibilityIdentifier("prompt.input")
 

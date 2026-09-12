@@ -46,6 +46,10 @@ final class DesignTokenConsistencyTests: XCTestCase {
         _ = Color.uiSeparator
         _ = Color.uiTextPrimary
         _ = Color.uiTextSecondary
+        _ = Color.uiTextTertiary
         _ = Color.uiAccentPrimary
+        _ = Color.uiControlBorder
+        _ = Color.onGradeFill
+        _ = Color.destructiveText
     }
 }

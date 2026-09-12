@@ -61,7 +61,7 @@ struct RecallFigmaSpec {
     // Action Buttons (Info/Remove)
     var figmaInfoButtonBackground: Color { Color.uiSurfaceElevated }
     var figmaRemoveButtonBackground: Color { Color.gradeAgain.opacity(0.08) }
-    var figmaRemoveButtonText: Color { Color.gradeAgain }
+    var figmaRemoveButtonText: Color { Color.destructiveText }
     let figmaActionButtonHeight: CGFloat = 40
     let figmaActionButtonRadius: CGFloat = 12
 
@@ -116,8 +116,19 @@ struct RecallFigmaSpec {
         }
     }
 
-    func gradeTextColor(for colorScheme: ColorScheme) -> Color {
-        Color.uiSurface
+    /// Grade labels sit on the pastel fills: near-black in Light, white in
+    /// Dark. Each grade also differs by title, never by colour alone.
+    func gradeTextColor(for grade: Int, colorScheme: ColorScheme) -> Color {
+        Color.onGradeFill
+    }
+
+    static func gradeTitle(_ grade: Int) -> String {
+        switch grade {
+        case 1: return "Again"
+        case 2: return "Hard"
+        case 3: return "Good"
+        default: return "Easy"
+        }
     }
 
 }

@@ -5,7 +5,8 @@ struct CustomTabBar: View {
     @Binding var selectedTab: Int
 
     private let spec = TabBarFigmaSpec()
-    private let tabs: [TabIconItem] = [
+    private let tabs = CustomTabBar.tabs
+    static let tabs: [TabIconItem] = [
         .init(id: 0, symbolName: "house", selectedSymbolName: "house.fill", label: "Learn", testID: "tab.learn"),
         .init(id: 1, symbolName: "safari", selectedSymbolName: "safari.fill", label: "Explore", testID: "tab.explore"),
         .init(id: 2, symbolName: "menucard", selectedSymbolName: "menucard.fill", label: "Practice", testID: "tab.review"),
@@ -72,7 +73,9 @@ struct TabBarFigmaSpec {
     let selectionDuration: Double = MotionTokens.quick
     let borderLineWidth: CGFloat = 0.5
     let selectedOpacity: Double = 1
-    let unselectedOpacity: Double = 0.74
+    // Full opacity: a dimmed label drops below 4.5:1; selection is shown by
+    // the filled glyph and label weight instead.
+    let unselectedOpacity: Double = 1
 
     var backgroundColor: Color { .uiSurface }
     var topBorderColor: Color { .uiSeparatorHard }
@@ -80,7 +83,7 @@ struct TabBarFigmaSpec {
     var unselectedIconColor: Color { .uiTextSecondary }
 }
 
-private struct TabIconItem: Identifiable {
+struct TabIconItem: Identifiable {
     let id: Int
     let symbolName: String
     let selectedSymbolName: String

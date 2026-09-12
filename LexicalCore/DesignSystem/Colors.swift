@@ -27,12 +27,12 @@ extension Color {
     public static var uiAccentDeep: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "5E8A6C") : UIColor(hex: "3B5646")
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "4F7A5C") : UIColor(hex: "3B5646")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "5E8A6C") : NSColor(hex: "3B5646")
+            return isDark ? NSColor(hex: "4F7A5C") : NSColor(hex: "3B5646")
         })
 #else
         Color(hex: "3B5646")
@@ -106,12 +106,12 @@ extension Color {
     public static var uiTextSecondary: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "9B9890") : UIColor(hex: "6B7280")
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "A3A099") : UIColor(hex: "6B7280")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "9B9890") : NSColor(hex: "6B7280")
+            return isDark ? NSColor(hex: "A3A099") : NSColor(hex: "6B7280")
         })
 #else
         Color(hex: "6B7280")
@@ -121,15 +121,15 @@ extension Color {
     public static var uiTextTertiary: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "6B685F") : UIColor(hex: "9CA3AF")
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "9C9F97") : UIColor(hex: "5F6E75")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "6B685F") : NSColor(hex: "9CA3AF")
+            return isDark ? NSColor(hex: "9C9F97") : NSColor(hex: "5F6E75")
         })
 #else
-        Color(hex: "9CA3AF")
+        Color(hex: "5F6E75")
 #endif
     }
 
@@ -225,6 +225,19 @@ extension Color {
 
     /// Hard separator for tab bar border, sheet handle — Figma #3E433E
     public static var uiSeparatorHard: Color { Color(hex: "3E433E") }
+
+    /// Label on the translucent grade fills (recall buttons): near-black
+    /// in Light, white in Dark; both clear 4.5:1 on every grade.
+    public static var onGradeFill: Color { .adaptive(light: "1A1A1A", dark: "FFFFFF") }
+
+    /// Destructive label on a red-tinted surface; adaptive so it clears
+    /// 4.5:1 in both schemes.
+    public static var destructiveText: Color { .adaptive(light: "B42828", dark: "F07070") }
+
+    /// Boundary of a form control (text field, custom toggle). Meets the
+    /// 3:1 non-text minimum on every surface in both schemes, unlike the
+    /// decorative hairline `uiSeparator`.
+    public static var uiControlBorder: Color { .adaptive(light: "767C83", dark: "7C837C") }
 
     /// Article reader body text — Figma #364153 in Light; adaptive in Dark.
     public static var readerBodyText: Color {
