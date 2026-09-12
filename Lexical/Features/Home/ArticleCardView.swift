@@ -4,8 +4,10 @@ import LexicalCore
 
 struct ArticleCardView: View {
     let article: GeneratedArticle
+    var onOpen: (UUID) -> Void = { _ in }
     @Environment(\.modelContext) private var modelContext
-    @State private var showReader = false
+    @State private var bookmarkError: String?
+    @State private var isSaving = false
     @State private var wordStatuses: [String: UserWordStatus] = [:]
     @State private var isSavedOverride: Bool?
     private let articleStore = ArticleStore()
@@ -77,6 +79,7 @@ struct ArticleCardView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(isSaving)
                 .accessibilityLabel(isSaved ? "Remove bookmark" : "Bookmark article")
                 .accessibilityHint("Bookmarked articles stay in your feed and never expire.")
                 .accessibilityIdentifier("home.articleCard.bookmark")
@@ -91,34 +94,21 @@ struct ArticleCardView: View {
             openReader()
         }
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("reading.article.\(article.id.uuidString)")
         .accessibilityAction(named: Text("Open article")) {
             openReader()
         }
         .task {
             loadWordStatuses()
         }
-        #if os(iOS)
-        .fullScreenCover(isPresented: $showReader) {
-            NavigationStack {
-                ReaderView(
-                    title: article.title,
-                    content: article.content,
-                    focusLemmas: article.targetWords
-                )
-                .navigationBarTitleDisplayMode(.inline)
-            }
+        .alert("Bookmark could not be saved", isPresented: Binding(
+            get: { bookmarkError != nil }, set: { if !$0 { bookmarkError = nil } }
+        )) {
+            Button("Retry") { toggleSaved() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(bookmarkError ?? "")
         }
-        #else
-        .sheet(isPresented: $showReader) {
-            NavigationStack {
-                ReaderView(
-                    title: article.title,
-                    content: article.content,
-                    focusLemmas: article.targetWords
-                )
-            }
-        }
-        #endif
     }
 
     private var highlightedExcerpt: AttributedString {
@@ -136,10 +126,18 @@ struct ArticleCardView: View {
 
     private func toggleSaved() {
         let newValue = !isSaved
-        isSavedOverride = newValue
+        guard !isSaving else { return }
+        isSaving = true
         let articleID = article.id
         Task {
-            await articleStore.setSaved(articleID, isSaved: newValue)
+            defer { isSaving = false }
+            do {
+                try await articleStore.setSaved(articleID, isSaved: newValue)
+                isSavedOverride = newValue
+                bookmarkError = nil
+            } catch {
+                bookmarkError = "The bookmark was not changed. Please retry."
+            }
         }
     }
 
@@ -199,39 +197,7 @@ struct ArticleCardView: View {
             .trimmingCharacters(in: .punctuationCharacters.union(.whitespacesAndNewlines))
     }
 
-    @MainActor
-    private func recordArticleExposure() {
-        Task {
-            await articleStore.markViewed(article.id)
-        }
-
-        let uniqueLemmas = Array(
-            Set(
-                article.targetWords
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
-                    .filter { !$0.isEmpty }
-            )
-        )
-
-        guard !uniqueLemmas.isEmpty else { return }
-
-        Task {
-            for lemma in uniqueLemmas {
-                do {
-                    _ = try await ReviewWriteCoordinator.submitImplicitExposure(
-                        lemma: lemma
-                    )
-                } catch {
-                    print("ArticleCardView: failed implicit exposure write for '\(lemma)': \(error)")
-                }
-            }
-        }
-    }
-
-    private func openReader() {
-        recordArticleExposure()
-        showReader = true
-    }
+    private func openReader() { onOpen(article.id) }
 }
 
 #Preview {

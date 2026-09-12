@@ -5,195 +5,132 @@ import Foundation
 
 struct ContentView: View {
     @EnvironmentObject var banditScheduler: BanditScheduler
-    @AppStorage("darkModeEnabled") private var darkModeEnabled: Bool = false
-    @State private var selectedTab: Int = 0
-    @State private var reviewStartSignal: UInt64 = 0
-    @State private var promptRoute: PromptCardRoute?
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("darkModeEnabled") private var darkModeEnabled = false
+    @State private var router = AppRouter()
 #if DEBUG
-    @State private var didAutoCycle: Bool = false
+    @State private var didAutoCycle = false
     @Query private var debugLexemeItems: [LexemeDefinition]
 #endif
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            HomeFeedView()
+        @Bindable var router = router
+        TabView(selection: $router.selectedTab) {
+            HomeFeedView(onOpenArticle: { router.navigate(to: .article(id: $0)) })
                 .tag(0)
-
-            ExploreView()
-                .tag(1)
-
+            ExploreView().tag(1)
             ReviewSessionView(
-                startSignal: reviewStartSignal,
-                onNavigateToReading: {
-                    selectedTab = 0
-                }
+                startSignal: router.reviewStartSignal,
+                onNavigateToReading: { router.navigate(to: .readingTab) }
             )
             .tag(2)
-
-            StatsView()
-                .tag(3)
-
-            SettingsView()
-                .tag(4)
+            StatsView().tag(3)
+            SettingsView().tag(4)
         }
         #if os(iOS)
-        .tabViewStyle(.page(indexDisplayMode: .never)) // We build our own custom tab bar logic if needed, or use standard
+        .tabViewStyle(.page(indexDisplayMode: .never))
         #endif
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            // Use safeAreaInset to let system manage bottom insets instead of manually calculating them.
-            CustomTabBar(selectedTab: $selectedTab)
+            CustomTabBar(selectedTab: $router.selectedTab)
         }
         .preferredColorScheme(darkModeEnabled ? .dark : .light)
         #if os(iOS)
-        .fullScreenCover(item: $promptRoute) { route in
-            NavigationStack {
-                SingleCardPromptView(
-                    lemma: route.lemma,
-                    presetDefinition: route.definition
-                )
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Close") {
-                            promptRoute = nil
-                        }
-                        .accessibilityIdentifier("prompt.closeButton")
-                    }
-                }
-            }
-        }
+        .fullScreenCover(item: $router.presentation, content: destination)
         #else
-        .sheet(item: $promptRoute) { route in
-            NavigationStack {
-                SingleCardPromptView(
-                    lemma: route.lemma,
-                    presetDefinition: route.definition
-                )
-                .toolbar {
-                    ToolbarItem {
-                        Button("Close") {
-                            promptRoute = nil
-                        }
-                        .accessibilityIdentifier("prompt.closeButton")
-                    }
-                }
-            }
-        }
+        .sheet(item: $router.presentation, content: destination)
         #endif
+        .alert("Link unavailable", isPresented: Binding(
+            get: { router.routeError != nil }, set: { if !$0 { router.routeError = nil } }
+        )) {
+            Button("Return to Reading") { router.navigate(to: .readingTab) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(router.routeError ?? "")
+        }
 #if DEBUG
         .overlay(alignment: .topTrailing) {
             if ProcessInfo.processInfo.arguments.contains("--lexical-debug-seed-overlay") {
-                DebugSeedOverlay(
-                    wordCount: debugLexemeItems.count
-                )
-                .padding(.top, 12)
-                .padding(.trailing, 12)
+                DebugSeedOverlay(wordCount: debugLexemeItems.count)
+                    .padding(.top, 12)
+                    .padding(.trailing, 12)
             }
         }
 #endif
-        .onOpenURL { url in
-            handleDeepLink(url)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .lexicalOpenPromptCard)) { notification in
+        .onOpenURL { router.handle(url: $0) }
+        .onReceive(NotificationCenter.default.publisher(for: .lexicalOpenPromptCard).receive(on: RunLoop.main)) { notification in
             guard let lemma = notification.userInfo?["lemma"] as? String else { return }
-            let definition = notification.userInfo?["definition"] as? String
-            openPromptCard(lemma: lemma, definition: definition)
+            clearPendingPrompt()
+            router.navigate(to: .promptCard(lemma: lemma, definition: notification.userInfo?["definition"] as? String))
         }
-        .onReceive(NotificationCenter.default.publisher(for: .lexicalOpenReviewSession)) { _ in
-            openReviewSession()
+        .onReceive(NotificationCenter.default.publisher(for: .lexicalOpenReviewSession).receive(on: RunLoop.main)) { _ in
+            _ = banditScheduler.consumePendingAppRoute()
+            router.navigate(to: .reviewSession)
         }
-        .onReceive(NotificationCenter.default.publisher(for: .lexicalOpenReadingTab)) { _ in
-            selectedTab = 0
+        .onReceive(NotificationCenter.default.publisher(for: .lexicalOpenReadingTab).receive(on: RunLoop.main)) { notification in
+            if let pending = banditScheduler.consumePendingAppRoute() {
+                router.navigate(to: pending)
+            } else if let raw = notification.userInfo?["article_id"] as? String, let id = UUID(uuidString: raw) {
+                router.navigate(to: .article(id: id))
+            } else {
+                router.navigate(to: .readingTab)
+            }
         }
-        .onAppear {
-            consumePendingPromptRouteIfNeeded()
-            consumePendingNotificationRouteIfNeeded()
+        .onAppear { consumePendingRoutes() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { consumePendingRoutes() }
         }
 #if DEBUG
         .onAppear {
             if ProcessInfo.processInfo.arguments.contains("--lexical-debug-open-explore") {
-                selectedTab = 1
+                router.selectedTab = 1
             } else if ProcessInfo.processInfo.arguments.contains("--lexical-debug-open-stats") {
-                selectedTab = 3
+                router.selectedTab = 3
             }
-            guard !didAutoCycle else { return }
-            guard ProcessInfo.processInfo.arguments.contains("--lexical-debug-autocycle") else { return }
+            guard !didAutoCycle, ProcessInfo.processInfo.arguments.contains("--lexical-debug-autocycle") else { return }
             didAutoCycle = true
-            startDebugAutoCycle()
+            Task { @MainActor in
+                for tab in [0, 1, 2, 3, 4] {
+                    router.selectedTab = tab
+                    try? await Task.sleep(nanoseconds: 1_200_000_000)
+                }
+            }
         }
 #endif
     }
 
-    private func handleDeepLink(_ url: URL) {
-        guard url.scheme?.lowercased() == "lexical" else { return }
-        let host = url.host?.lowercased()
-        let path = url.path.lowercased()
-        guard host == "card" || path.contains("card") else { return }
-
-        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        let lemma = components?.queryItems?.first(where: { $0.name == "lemma" })?.value
-        let definition = components?.queryItems?.first(where: { $0.name == "definition" })?.value
-        guard let lemma, !lemma.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        openPromptCard(lemma: lemma, definition: definition)
-    }
-
-    private func openPromptCard(lemma: String, definition: String?) {
-        let routed = ReviewSessionRouting.routeToPrompt(
-            reviewStartSignal: reviewStartSignal
-        )
-        selectedTab = routed.selectedTab
-        reviewStartSignal = routed.reviewStartSignal
-        promptRoute = PromptCardRoute(lemma: lemma, definition: definition)
-    }
-
-    private func openReviewSession() {
-        let routed = ReviewSessionRouting.routeToReview(
-            reviewStartSignal: reviewStartSignal
-        )
-        selectedTab = routed.selectedTab
-        reviewStartSignal = routed.reviewStartSignal
-    }
-
-    private func consumePendingPromptRouteIfNeeded() {
-        let defaults = UserDefaults.standard
-        guard let lemma = defaults.string(forKey: "lexical.pending_prompt_lemma"),
-              !lemma.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            return
-        }
-
-        let definition = defaults.string(forKey: "lexical.pending_prompt_definition")
-        defaults.removeObject(forKey: "lexical.pending_prompt_lemma")
-        defaults.removeObject(forKey: "lexical.pending_prompt_definition")
-        openPromptCard(lemma: lemma, definition: definition)
-    }
-
-    private func consumePendingNotificationRouteIfNeeded() {
-        guard let route = banditScheduler.consumePendingNotificationRoute() else { return }
-        switch route {
-        case BanditScheduler.routeReviewSession:
-            openReviewSession()
-        case BanditScheduler.routeReadingTab:
-            selectedTab = 0
-        default:
-            break
-        }
-    }
-#if DEBUG
-    private func startDebugAutoCycle() {
-        Task { @MainActor in
-            let tabs = [0, 1, 2, 3, 4]
-            for tab in tabs {
-                selectedTab = tab
-                try? await Task.sleep(nanoseconds: 1_200_000_000)
+    @ViewBuilder
+    private func destination(_ presentation: AppPresentation) -> some View {
+        NavigationStack {
+            switch presentation {
+            case .article(let id):
+                ArticleDestinationView(articleID: id).id(id)
+            case .prompt(let lemma, let definition):
+                SingleCardPromptView(lemma: lemma, presetDefinition: definition)
+                    .toolbar {
+                        ToolbarItem {
+                            Button("Close") { router.presentation = nil }
+                                .accessibilityIdentifier("prompt.closeButton")
+                        }
+                    }
             }
         }
     }
-#endif
-}
 
-private struct PromptCardRoute: Identifiable {
-    let lemma: String
-    let definition: String?
-    var id: String { lemma.lowercased() }
+    private func clearPendingPrompt() {
+        UserDefaults.standard.removeObject(forKey: "lexical.pending_prompt_lemma")
+        UserDefaults.standard.removeObject(forKey: "lexical.pending_prompt_definition")
+    }
+
+    private func consumePendingRoutes() {
+        let defaults = UserDefaults.standard
+        if let lemma = defaults.string(forKey: "lexical.pending_prompt_lemma"),
+           !lemma.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let definition = defaults.string(forKey: "lexical.pending_prompt_definition")
+            clearPendingPrompt()
+            router.navigate(to: .promptCard(lemma: lemma, definition: definition))
+        }
+        if let route = banditScheduler.consumePendingAppRoute() { router.navigate(to: route) }
+    }
 }
 
 #if DEBUG

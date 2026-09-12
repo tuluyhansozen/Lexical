@@ -1,0 +1,44 @@
+import Foundation
+import XCTest
+import LexicalCore
+@testable import Lexical
+
+@MainActor
+final class AppRouterTests: XCTestCase {
+    func testMissingArticleShowsRecoverableState() async {
+        let model = ArticleDestinationModel(articleStore: ControlledArticleStore())
+        await model.load(id: UUID())
+        if case .failed(let message) = model.state {
+            XCTAssertFalse(message.isEmpty)
+        } else { XCTFail("A missing article must not show another article or a generic tab") }
+    }
+
+    func testArticleRouteSelectsReadingAndCarriesExactID() throws {
+        let id = UUID()
+        let route = try AppRoute(url: XCTUnwrap(URL(string: "lexical://article?id=\(id.uuidString)")))
+        let router = AppRouter()
+        router.selectedTab = 4
+        router.navigate(to: route)
+        XCTAssertEqual(router.selectedTab, 0)
+        XCTAssertEqual(router.presentation, .article(id: id))
+        XCTAssertEqual(try JSONDecoder().decode(AppRoute.self, from: JSONEncoder().encode(route)), route)
+    }
+
+    func testMalformedArticleLinkShowsRecoveryRatherThanOpeningGenericReading() {
+        let router = AppRouter()
+        router.selectedTab = 4
+        router.handle(url: URL(string: "lexical://article?id=invalid")!)
+        XCTAssertNotNil(router.routeError)
+        XCTAssertNil(router.presentation)
+        XCTAssertEqual(router.selectedTab, 4)
+    }
+
+    func testReviewRouteClosesArticleAndStartsReview() {
+        let router = AppRouter()
+        router.navigate(to: .article(id: UUID()))
+        router.navigate(to: .reviewSession)
+        XCTAssertEqual(router.selectedTab, 2)
+        XCTAssertNil(router.presentation)
+        XCTAssertEqual(router.reviewStartSignal, 1)
+    }
+}

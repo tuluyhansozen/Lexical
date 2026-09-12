@@ -8,6 +8,18 @@ import XCTest
 final class BanditSchedulerTests: XCTestCase {
     private let activeUserDefaultsKey = UserProfile.activeUserDefaultsKey
 
+    func testArticleReadyTapPreservesExactIDAndConsumesOnce() throws {
+        let scheduler = BanditScheduler()
+        let id = UUID()
+        let response = try makeNotificationResponse(
+            actionIdentifier: UNNotificationDefaultActionIdentifier,
+            userInfo: ["route": BanditScheduler.routeReadingTab, "article_id": id.uuidString]
+        )
+        scheduler.handleNotificationResponse(response)
+        XCTAssertEqual(scheduler.consumePendingAppRoute(), .article(id: id))
+        XCTAssertNil(scheduler.consumePendingAppRoute())
+    }
+
     override func setUp() {
         super.setUp()
         clearPersistedStoreFiles()
@@ -503,6 +515,7 @@ final class BanditSchedulerTests: XCTestCase {
             "bandit_test_reminder_ids_v1",
             "bandit_test_article_ready_ids_v1",
             "lexical.pending_notification_route",
+            "lexical.pending_article_id",
             "lexical.pending_prompt_lemma",
             "lexical.pending_prompt_definition"
         ].forEach { defaults.removeObject(forKey: $0) }

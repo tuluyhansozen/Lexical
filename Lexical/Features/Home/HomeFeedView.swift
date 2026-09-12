@@ -3,6 +3,7 @@ import SwiftData
 import LexicalCore
 
 struct HomeFeedView: View {
+    var onOpenArticle: (UUID) -> Void
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var viewModel = ArticlesViewModel()
@@ -12,13 +13,11 @@ struct HomeFeedView: View {
     @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
 
     @State private var articleQuotaLabel: String?
-    @State private var generationLimitMessage: String?
     @State private var generationUnavailableMessage: String?
     @State private var isPremium = false
     @State private var canGenerateAnotherArticle = false
     @State private var showingPremiumOffer = false
 
-    private let featureGateService = FeatureGateService()
     private let tabBarSpec = TabBarFigmaSpec()
 
     var body: some View {
@@ -31,17 +30,7 @@ struct HomeFeedView: View {
 
                     ArticleAccountSection(accountSession: viewModel.accountSession, isConfigured: viewModel.isServiceConfigured)
 
-                    if viewModel.articles.isEmpty {
-                        emptyStateCard
-                    } else {
-                        ForEach(viewModel.articles) { article in
-                            ArticleCardView(article: article)
-                        }
-                    }
-
-                    if isPremium {
-                        recentSkeletonBlock
-                    }
+                    feedContent
 
                     // Upgrade pill (only when quota exhausted)
                     if viewModel.lastGenerationError == .quotaExhausted && !isPremium {
@@ -63,7 +52,7 @@ struct HomeFeedView: View {
             }
             .scrollIndicators(.hidden)
             .refreshable {
-                viewModel.loadArticles()
+                await viewModel.loadArticles()
                 refreshArticleQuotaLabel()
             }
 
@@ -74,27 +63,12 @@ struct HomeFeedView: View {
                     .padding(.bottom, LayoutTokens.spacing24)
             }
         }
-        .onAppear {
-            viewModel.loadArticles()
+        .task {
             refreshArticleQuotaLabel()
+            await viewModel.loadArticles()
         }
         .onReceive(NotificationCenter.default.publisher(for: QuotaDisplayCache.didChange).receive(on: RunLoop.main)) { _ in
             refreshArticleQuotaLabel()
-        }
-        .alert(
-            "Weekly Article Limit Reached",
-            isPresented: Binding(
-                get: { generationLimitMessage != nil },
-                set: { presented in
-                    if !presented {
-                        generationLimitMessage = nil
-                    }
-                }
-            )
-        ) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text(generationLimitMessage ?? "Free plan limit reached.")
         }
         .alert(
             "Article Generation Unavailable",
@@ -133,7 +107,7 @@ struct HomeFeedView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("reading.headerTitle")
 
-            Text("Daily curated articles for you")
+            Text("Personalized articles and your saved reading")
                 .font(.system(size: 14, weight: .medium))
                 .tracking(0.4)
                 .foregroundStyle(Color.uiTextSecondary)
@@ -188,43 +162,90 @@ struct HomeFeedView: View {
         }
         .buttonStyle(.appSecondaryOutline)
         .accessibilityLabel("Upgrade for more articles")
-        .accessibilityHint("Opens premium plans with unlimited generation.")
+        .accessibilityHint("Opens premium plan details and current allowances.")
         .accessibilityIdentifier("reading.upgradeButton")
     }
 
-    private var emptyStateCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("PSYCHOLOGY")
-                .font(.system(size: 12, weight: .regular))
-                .tracking(0.617)
-                .foregroundStyle(Color.uiTextSecondary)
-                .padding(.top, 16)
-
-            Text("Your feed is ready")
-                .font(.system(size: 18, weight: .semibold))
-                .tracking(-0.44)
-                .foregroundStyle(Color.uiTextPrimary)
-                .padding(.top, 7)
-                .accessibilityAddTraits(.isHeader)
-
-            Text("Generate your first personalized article to start your daily reading loop.")
-                .font(.system(size: 14, weight: .regular))
-                .tracking(-0.15)
-                .lineSpacing(22.75 - 14)
-                .foregroundStyle(Color.uiTextSecondary)
-                .padding(.top, 12)
-                .lineLimit(4)
-
-            Spacer(minLength: 8)
-
-            Text("Tap ✨ below to begin")
-                .font(.system(size: 14, weight: .regular))
-                .foregroundStyle(Color.uiTextSecondary.opacity(0.82))
-                .padding(.bottom, 16)
+    @ViewBuilder
+    private var feedContent: some View {
+        switch viewModel.loadState {
+        case .idle, .loading:
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Loading your articles").font(.headline)
+                Text("Your reading history and saved articles are being loaded.")
+                Text("Article preview").frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
+            }
+            .padding(20)
+            .appCardSurface()
+            .redacted(reason: .placeholder)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Loading articles")
+            .accessibilityIdentifier("reading.loading")
+        case .failed(let message):
+            ContentUnavailableView {
+                Label("Articles could not be loaded", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("Retry") { Task { await viewModel.loadArticles() } }
+                    .accessibilityIdentifier("reading.retryLoad")
+            }
+            .accessibilityIdentifier("reading.loadError")
+        case .loaded(let articles):
+            if articles.isEmpty {
+                emptyStateCard
+            } else if isPremium {
+                if let newest = articles.first {
+                    ArticleCardView(article: newest, onOpen: onOpenArticle)
+                }
+                recentArticles(Array(articles.dropFirst()))
+            } else {
+                ForEach(articles) { article in
+                    ArticleCardView(article: article, onOpen: onOpenArticle)
+                }
+            }
         }
-        .padding(.horizontal, LayoutTokens.spacing20)
-        .frame(maxWidth: .infinity, minHeight: 220, alignment: .topLeading)
-        .appCardSurface()
+    }
+
+    private var emptyStateCard: some View {
+        ContentUnavailableView {
+            Label("No articles yet", systemImage: "book")
+        } description: {
+            if !viewModel.isServiceConfigured {
+                Text("New articles are unavailable in this build. Vocabulary and practice remain available without signing in.")
+            } else if viewModel.lastGenerationError == .quotaExhausted {
+                Text("No articles are stored on this device, and your current allowance is exhausted. "
+                    + "Retry after it resets or check your plan.")
+            } else {
+                Text("Generate your first personalized article. Sign in with Apple above to use the article service.")
+            }
+        } actions: {
+            if viewModel.isServiceConfigured {
+                Button("New article") { Task { await triggerGeneration() } }
+                    .disabled(viewModel.isGenerating)
+                    .accessibilityIdentifier("reading.emptyGenerate")
+            }
+        }
+        .accessibilityIdentifier("reading.empty")
+    }
+
+    private func recentArticles(_ articles: [GeneratedArticle]) -> some View {
+        let grouped = Dictionary(grouping: articles) { Calendar.current.startOfDay(for: $0.generatedDate) }
+        return VStack(alignment: .leading, spacing: 16) {
+            Text("Recent").font(.headline).accessibilityAddTraits(.isHeader)
+            if articles.isEmpty {
+                Text("No earlier articles yet. Your reading history will appear here.")
+                    .foregroundStyle(Color.uiTextSecondary)
+            } else {
+                ForEach(grouped.keys.sorted(by: >), id: \.self) { date in
+                    Text(date, style: .date).font(.subheadline).accessibilityAddTraits(.isHeader)
+                    ForEach(grouped[date] ?? []) { article in
+                        ArticleCardView(article: article, onOpen: onOpenArticle)
+                    }
+                }
+            }
+        }
+        .accessibilityIdentifier("reading.recent")
     }
 
     private func quotaFooter(_ label: String) -> some View {
@@ -249,26 +270,6 @@ struct HomeFeedView: View {
         )
         .accessibilityLabel(label)
         .accessibilityIdentifier("reading.quotaLabel")
-    }
-
-    private var recentSkeletonBlock: some View {
-        VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
-            Text("Recent")
-                .font(.display(.subheadline, weight: .semibold))
-                .foregroundStyle(Color.uiTextSecondary)
-
-            ForEach(0..<3, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.uiSurface)
-                    .frame(height: 52)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.uiSeparator, lineWidth: 1)
-                    )
-            }
-        }
-        .padding(LayoutTokens.spacing16)
-        .appCardSurface()
     }
 
     @MainActor
@@ -516,7 +517,7 @@ struct HomeFeedView: View {
 
     return ZStack(alignment: .bottom) {
         NavigationStack {
-            HomeFeedView()
+            HomeFeedView(onOpenArticle: { _ in })
         }
         CustomTabBar(selectedTab: .constant(0))
     }

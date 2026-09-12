@@ -66,7 +66,7 @@ public actor ArticleGenerator {
         userId: String? = nil,
         articleStylePreference: String? = nil
     ) async throws -> GeneratedArticle {
-        let recentArticles = await store.loadAll()
+        let recentArticles = try await store.loadAll()
         let plan = promptPlanner.buildPlan(
             profile: profile,
             recentArticles: recentArticles,

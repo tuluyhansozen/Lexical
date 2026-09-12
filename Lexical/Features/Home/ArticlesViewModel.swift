@@ -2,32 +2,55 @@ import Foundation
 import SwiftData
 import LexicalCore
 
+enum Loadable<Value> {
+    case idle, loading, loaded(Value), failed(String)
+}
+
 @MainActor
 class ArticlesViewModel: ObservableObject {
-    @Published var articles: [GeneratedArticle] = []
+    @Published private(set) var loadState: Loadable<[GeneratedArticle]> = .idle
+    var articles: [GeneratedArticle] {
+        if case .loaded(let articles) = loadState { return articles }
+        return []
+    }
     @Published var isGenerating: Bool = false
     @Published var lastGenerationError: ArticleGenerationError?
     @Published var lastGenerationErrorMessage: String?
 
-    private let articleStore = ArticleStore()
+    private let articleStore: any ArticleStoring
+    private var loadRevision: UInt64 = 0
     private let accessService: ArticleGenerationAccessService?
     let accountSession: AccountSession
     let isServiceConfigured: Bool
     private let requestJournal = ArticleGenerationRequestJournal()
 
-    init(configuration: ArticleServiceConfiguration? = try? .production()) {
+    init(
+        configuration: ArticleServiceConfiguration? = try? .production(),
+        articleStore: any ArticleStoring = ArticleStore()
+    ) {
+        self.articleStore = articleStore
         let store = KeychainBackendSessionStore()
         let api = configuration.map { HTTPArticleBackendAPI(configuration: $0) }
         isServiceConfigured = configuration != nil
         accessService = api.map { ArticleGenerationAccessService(api: $0, sessionStore: store) }
         accountSession = AccountSession(sessionStore: store, api: api, accessService: accessService)
-        loadArticles()
     }
 
-    func loadArticles() {
-        Task {
-            let loaded = await articleStore.loadAll()
-            self.articles = loaded
+    func loadArticles() async {
+        loadRevision &+= 1
+        let revision = loadRevision
+        loadState = .loading
+        do {
+            let loaded = try await articleStore.loadAll()
+            guard revision == loadRevision else { return }
+            try Task.checkCancellation()
+            loadState = .loaded(loaded)
+        } catch is CancellationError {
+            if revision == loadRevision { loadState = .idle }
+        } catch {
+            if revision == loadRevision {
+                loadState = .failed("Your articles could not be loaded. Retry to read the content stored on this device.")
+            }
         }
     }
 
@@ -79,8 +102,7 @@ class ArticlesViewModel: ObservableObject {
                 )
                 try await articleStore.save(article)
                 try requestJournal.finish(pendingRequest)
-                articles.removeAll { $0.id == article.id }
-                articles.insert(article, at: 0)
+                await loadArticles()
                 return article
             } catch let error as ArticleGenerationError {
                 if let attemptedRequest {

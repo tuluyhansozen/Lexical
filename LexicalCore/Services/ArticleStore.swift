@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-public struct GeneratedArticle: Codable, Identifiable {
+public struct GeneratedArticle: Codable, Identifiable, Sendable, Equatable {
     public var id: UUID
     public var title: String
     public var content: String
@@ -47,49 +47,66 @@ public struct GeneratedArticle: Codable, Identifiable {
     }
 }
 
-public actor ArticleStore {
+public protocol ArticleStoring: Sendable {
+    func save(_ article: GeneratedArticle) async throws
+    func loadAll() async throws -> [GeneratedArticle]
+    func load(id: UUID) async throws -> GeneratedArticle?
+    func setSaved(_ id: UUID, isSaved: Bool) async throws
+    func markViewed(_ id: UUID, viewedAt: Date) async throws
+}
+
+public enum ArticleStoreError: Error { case articleNotFound }
+
+public actor ArticleStore: ArticleStoring {
     public static let defaultUnsavedTTL: TimeInterval = 72 * 60 * 60
     private let unsavedTTL: TimeInterval
+    private let modelContainer: ModelContainer
+    private let now: @Sendable () -> Date
 
-    public init(unsavedTTL: TimeInterval = defaultUnsavedTTL) {
+    public init(
+        unsavedTTL: TimeInterval = defaultUnsavedTTL,
+        modelContainer: ModelContainer = Persistence.sharedModelContainer,
+        now: @escaping @Sendable () -> Date = { Date() }
+    ) {
         self.unsavedTTL = max(60, unsavedTTL)
+        self.modelContainer = modelContainer
+        self.now = now
     }
-        public func save(_ article: GeneratedArticle) throws {
-        let context = ModelContext(Persistence.sharedModelContainer)
+    public func save(_ article: GeneratedArticle) throws {
+        let context = ModelContext(modelContainer)
         let record = try upsertRecord(for: article, modelContext: context)
         record.touch()
-        _ = try cleanupExpiredUnsaved(in: context, now: Date())
+        _ = try cleanupExpiredUnsaved(in: context, now: now())
         try context.save()
     }
 
-    public func loadAll() -> [GeneratedArticle] {
-        let context = ModelContext(Persistence.sharedModelContainer)
-        do {
-            _ = try cleanupExpiredUnsaved(in: context, now: Date())
-            let descriptor = FetchDescriptor<GeneratedContent>(
-                sortBy: [SortDescriptor(\GeneratedContent.createdAt, order: .reverse)]
-            )
-            let rows = try context.fetch(descriptor)
-            return rows.map(GeneratedArticle.init(record:))
-        } catch {
-            print("ArticleStore: failed to load generated content: \(error)")
-            return []
-        }
-    }
-        public func setSaved(_ id: UUID, isSaved: Bool = true) {
-        let context = ModelContext(Persistence.sharedModelContainer)
-        guard let row = try? record(for: id.uuidString, in: context) else { return }
-        row.isSaved = isSaved
-        row.touch()
-        try? context.save()
+    public func loadAll() throws -> [GeneratedArticle] {
+        let context = ModelContext(modelContainer)
+        _ = try cleanupExpiredUnsaved(in: context, now: now())
+        let descriptor = FetchDescriptor<GeneratedContent>(
+            sortBy: [SortDescriptor(\GeneratedContent.createdAt, order: .reverse)]
+        )
+        return try context.fetch(descriptor).map(GeneratedArticle.init(record:))
     }
 
-    public func markViewed(_ id: UUID, viewedAt: Date = Date()) {
-        let context = ModelContext(Persistence.sharedModelContainer)
-        guard let row = try? record(for: id.uuidString, in: context) else { return }
+    public func load(id: UUID) throws -> GeneratedArticle? {
+        try loadAll().first { $0.id == id }
+    }
+
+    public func setSaved(_ id: UUID, isSaved: Bool = true) throws {
+        let context = ModelContext(modelContainer)
+        guard let row = try record(for: id.uuidString, in: context) else { throw ArticleStoreError.articleNotFound }
+        row.isSaved = isSaved
+        row.touch()
+        try context.save()
+    }
+
+    public func markViewed(_ id: UUID, viewedAt: Date = Date()) throws {
+        let context = ModelContext(modelContainer)
+        guard let row = try record(for: id.uuidString, in: context) else { throw ArticleStoreError.articleNotFound }
         row.lastViewedAt = viewedAt
         row.touch(now: viewedAt)
-        try? context.save()
+        try context.save()
     }
 
     private func record(
@@ -117,7 +134,8 @@ public actor ArticleStore {
             existing.difficultyScore = article.difficultyScore
             existing.targetRank = article.targetRank
             existing.createdAt = article.generatedDate
-            existing.isSaved = article.isSaved
+            // A replayed server response must not undo a bookmark made locally.
+            existing.isSaved = existing.isSaved || article.isSaved
             return existing
         }
 
@@ -141,12 +159,20 @@ public actor ArticleStore {
         now: Date
     ) throws -> Int {
         let cutoff = now.addingTimeInterval(-unsavedTTL)
+        var newestDescriptor = FetchDescriptor<GeneratedContent>(
+            predicate: #Predicate { !$0.isSaved },
+            sortBy: [SortDescriptor(\GeneratedContent.createdAt, order: .reverse), SortDescriptor(\GeneratedContent.articleId)]
+        )
+        newestDescriptor.fetchLimit = 1
+        let protectedID = try modelContext.fetch(newestDescriptor).first?.articleId
         let descriptor = FetchDescriptor<GeneratedContent>(
             predicate: #Predicate { row in
                 row.isSaved == false && row.createdAt < cutoff
             }
         )
-        let expired = try modelContext.fetch(descriptor)
+        // Keep the last unsaved article until a replacement is durable. Without
+        // a verified server quota window, time alone must not empty the feed.
+        let expired = try modelContext.fetch(descriptor).filter { $0.articleId != protectedID }
         for row in expired {
             modelContext.delete(row)
         }

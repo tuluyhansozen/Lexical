@@ -93,9 +93,10 @@ Two independent Codex review rounds found and led to fixes for suspended
 authentication races, expired-token deletion, missing deletion UI, immutable
 retry payloads, account switching, post-upgrade retries, and premature 202
 deletion acceptance. The second reviewer verified those findings were resolved.
-A further narrow review of the memory-only token-cache change could not run
-because the review agent hit its usage limit; that final change has regression
-tests but is not represented as independently reviewed.
+A further narrow review of the memory-only token-cache change initially paused
+when the review agent hit its usage limit. After that limit window passed, the
+review completed with no Critical or Important findings; no reset or additional
+credit purchase was made.
 
 | Fresh local gate | Result / evidence |
 | --- | --- |
@@ -122,5 +123,42 @@ and the staging/local-fake contract runner remain unimplemented or unverified.
 Simulator test doubles do not satisfy those gates. Signed Apple capability and
 certificate work remains blocked on Developer Program enrollment/owner action.
 
-Next local work is Task 10 (article lifecycle, truthful Home state, exact article
-routing), followed by the remaining Tasks 11–26. These are not marked complete.
+## Task 10 — Reading lifecycle and exact routes (2026-09-11)
+
+Implemented explicit idle/loading/loaded/failed feed states with awaited refresh,
+cancellation handling, and stale-load revision guards. Storage failures now
+propagate instead of masquerading as an empty feed. Empty-state actions do not
+reference a hidden generate button, and premium Recent displays actual dated
+articles rather than permanent skeletons.
+
+Production ArticleStore tests now cover real SwiftData retention and bookmark
+preservation (the older migration-fixture tests remain separately useful).
+The newest unsaved article is conservatively kept until another unsaved article
+is stored; older unsaved rows can expire after 72 hours. This prevents a gap even
+when the server's quota window is unknown. Saved articles never auto-expire, and
+replayed generation saves no longer undo a user's bookmark. Bookmark UI confirms
+the durable write before changing state and offers Retry on failure.
+
+AppRoute/AppRouter now own Reading, article, review, and prompt presentation.
+Cards and strict deep links open the exact stored UUID; missing articles show a
+recoverable destination. Article notifications preserve their UUID through the
+existing pending-route bridge. This bridge is still single-slot UserDefaults;
+Task 11 must replace it with the cross-process atomic pending-route queue and
+complete App Intent routing. It is not claimed to be cross-process exactly-once.
+
+Independent read-only review found no Critical or Important regressions in this
+scope. SwiftUI patterns guided explicit lifecycle state and item-based routing;
+the existing visual tokens and local-learning behavior were preserved.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Full SwiftPM tests | PASS — 248 tests, 0 failures; `/tmp/LexicalTask10-final-swift.log` |
+| Full iOS scheme tests | PASS (2026-09-12) — 255 tests (177 core, 75 app, 3 UI incl. the new deep-link route test), 0 failures; `/tmp/LexicalTask10-ios2.log` |
+| Deep-link UI test root cause | The earlier failure (`/tmp/LexicalTask10-ui-routes2.log`) was test-side: the test tapped a stale Springboard "Open in Lexical?" alert left by an earlier manual experiment, which delivered an old, reset fixture UUID and correctly produced the "Article unavailable" destination. `XCUIApplication.open` delivers the URL directly on relaunch, so the tap was removed; assertions unchanged. |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask10-final-release.log` |
+| Release bundle gate | PASS — widget required; production-signing entitlement checks explicitly excluded for simulator |
+| SwiftLint / SwiftFormat / diff whitespace | PASS |
+
+Next: Task 11 (atomic pending routes and functional App Intents), then Tasks
+12–26. Task 9's external service, signing, policy, and Apple-account blockers
+remain unresolved; the project is not release-ready.
