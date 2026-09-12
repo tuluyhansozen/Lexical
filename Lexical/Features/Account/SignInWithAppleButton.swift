@@ -1,13 +1,17 @@
 import AuthenticationServices
 import LexicalCore
+import SwiftData
 import SwiftUI
 
 struct ArticleAccountSection: View {
     @ObservedObject var accountSession: AccountSession
     let isConfigured: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var modelContext
+    @AppStorage(OnboardingStorageKeys.completed) private var hasCompletedOnboarding = false
     @State private var accountError: String?
     @State private var confirmDeletion = false
+    @State private var offerLocalErase = false
     @State private var isDeleting = false
 
     var body: some View {
@@ -16,7 +20,10 @@ struct ArticleAccountSection: View {
                 Text("Article generation is not configured for this build. Your vocabulary, practice, and saved articles remain available.")
                     .accessibilityIdentifier("reading.serviceUnavailable")
             } else if case .signedIn = accountSession.state {
-                Text("Signed in for article generation")
+                // Apple only supplies a name/email on the first authorization
+                // and this app never stores them, so nothing is shown here.
+                Text("Signed in with Apple for article generation")
+                    .accessibilityIdentifier("account.signedIn")
                 Button("Sign out") {
                     do {
                         try accountSession.signOut()
@@ -36,13 +43,15 @@ struct ArticleAccountSection: View {
         .font(.callout)
         .disabled(isDeleting)
         .confirmationDialog("Delete your article-service account?", isPresented: $confirmDeletion, titleVisibility: .visible) {
-            Button("Delete account and keep local learning", role: .destructive) {
+            Button("Delete account", role: .destructive) {
                 Task {
                     isDeleting = true
                     defer { isDeleting = false }
                     do {
                         try await accountSession.deleteAccount()
                         accountError = nil
+                        // Only after the server confirmed: ask about local data separately.
+                        offerLocalErase = true
                     } catch { accountError = error.localizedDescription }
                 }
             }
@@ -50,8 +59,22 @@ struct ArticleAccountSection: View {
         } message: {
             Text(
                 "The server must confirm removal of your account, sessions, quota, and request data. "
-                    + "Choosing this action keeps vocabulary, review history, and saved articles on this device. "
+                    + "You will be asked separately whether to erase learning data on this device. "
                     + "This does not cancel an App Store subscription."
+            )
+        }
+        .confirmationDialog("Also erase learning data on this device?", isPresented: $offerLocalErase, titleVisibility: .visible) {
+            Button("Erase local learning data", role: .destructive) {
+                do {
+                    try LearningDataEraser.eraseAll(in: modelContext)
+                    hasCompletedOnboarding = false
+                } catch { accountError = "Local data could not be erased: \(error.localizedDescription)" }
+            }
+            Button("Keep local learning data", role: .cancel) {}
+        } message: {
+            Text(
+                "Your account is deleted. Vocabulary, review history, and saved articles on this device "
+                    + "are still here unless you erase them now."
             )
         }
         .task { await accountSession.refreshCredentialState() }

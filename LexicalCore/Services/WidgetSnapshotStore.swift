@@ -97,8 +97,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
 /// through `WidgetSnapshotStore`.
 @MainActor
 public enum WidgetSnapshotService {
-    public nonisolated static let dailyGoalKey = "dailyGoal"
-    public nonisolated static let fallbackDailyGoal = 5
+    public nonisolated static let dailyGoalKey = AppPreferences.dailyGoalKey
+    public nonisolated static let fallbackDailyGoal = AppPreferences.fallbackDailyGoal
 
     public static func makeSnapshot(
         modelContext: ModelContext,
@@ -161,15 +161,6 @@ public enum WidgetSnapshotService {
         let defaults = UserDefaults(
             suiteName: Persistence.appGroupIdentifier
         ) ?? .standard
-
-        // Until preferences move to the app group wholesale, mirror the
-        // app-local daily goal so the widget never falls back silently.
-        if defaults.object(forKey: dailyGoalKey) == nil,
-           let appLocalGoal = UserDefaults.standard.object(
-               forKey: dailyGoalKey
-           ) as? Int {
-            defaults.set(appLocalGoal, forKey: dailyGoalKey)
-        }
 
         guard let snapshot = try? makeSnapshot(
             modelContext: modelContext,

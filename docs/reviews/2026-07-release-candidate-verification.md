@@ -395,6 +395,52 @@ Behaviour change to note: because a deferred card cannot reappear inside its
 stays due; only Easy graduates it in one pass). This follows product decision
 2; the ledger records it so QA does not read it as a defect.
 
-Next: Task 17 (Settings, preferences, vocabulary management), then Tasks
-18–26. Task 9's external service, signing, policy, and Apple-account
+## Task 17 — Profile preferences and vocabulary management (2026-09-12)
+
+Navigation: the Profile tab now sits in a `NavigationStack`; Interests,
+Widgets, and Acquired Words are typed `SettingsDestination` links that push
+`ManageInterestsView`, a new `WidgetHelpView` (what the widget currently
+shows, add-from-Home-Screen steps, supported size — the app never pretends
+to edit the Home Screen), and a new `VocabularyLibraryView`. Two defects
+fixed on the way: the old rows had no stack ancestor so they never pushed,
+and the Interests row's empty middle was not hit-testable.
+
+Preferences: `AppPreferences` (LexicalCore) holds `AppearancePreference`
+(System/Light/Dark) and the daily goal in app-group defaults; the legacy
+`darkModeEnabled` and standard-defaults goal migrate once at launch without
+overriding a newer choice. `ContentView`, reminders, and the widget
+snapshot all read the same goal; `preferredColorScheme` follows the typed
+preference (`nil` for System). Appearance and daily goal expose selected
+state and value to accessibility.
+
+Account: the profile card says "Local profile" (no fabricated email). The
+account card shows a derived iCloud state (`CloudSyncStatus`: Synced,
+Syncing, Signed out, Unavailable, Error — Simulator reports Unavailable),
+reuses `ArticleAccountSection` (Sign in with Apple / Sign out / Delete).
+Deletion stays server-first and honest about failure; after the server
+confirms, a separate dialog asks whether to erase local learning data
+(`LearningDataEraser`: learner rows only, seed vocabulary kept). Apple's
+name/email are never inferred or displayed.
+
+Library: segments Learning / Acquired / Known / Ignored (acquired mirrors
+the widget's learnedCount until Task 18 centralises the rule), search,
+details, review now (routes to the prompt card), remove with confirmation +
+Undo, and restore for ignored words.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Focused tests (preferences, eraser, sync status, navigation model, library model) | PASS — 51 tests incl. scheduler/snapshot suites |
+| Full SwiftPM tests | PASS — 300 tests, 0 failures; `/tmp/LexicalTask17-swift.log` |
+| Full iOS scheme tests | PASS — 320 tests (202 core, 103 app, 15 UI incl. `SettingsUITests`: local profile, three real pushes), 0 failures; `/tmp/LexicalTask17-ios1.log` (Settings UI re-run after lint reformat: `/tmp/LexicalTask17-ui4.log`) |
+| Settings / Interests / Library on simulator | PASS — screenshots in the session scratchpad |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask17-release2.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Not verified here: Sign in with Apple, account deletion, and the local-erase
+follow-up need the Task 9 backend and a Developer Program build; CloudKit
+states other than Unavailable need a device with iCloud (Task 26).
+
+Next: Task 18 (acquisition semantics and honest Stats errors), then Tasks
+19–26. Task 9's external service, signing, policy, and Apple-account
 blockers remain unresolved; the project is not release-ready.

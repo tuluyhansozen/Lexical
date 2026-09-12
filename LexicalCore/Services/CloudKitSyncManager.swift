@@ -30,6 +30,44 @@ public struct CloudKitEnvironmentReport: Sendable {
 /// CKSyncEngine pipeline; all merge/replay logic lives in `CloudSyncEngine`.
 /// Runtime CloudKit behavior cannot be exercised without a provisioned
 /// signing identity, so device verification remains a Task 26 gate.
+/// What Settings shows for iCloud sync. Derived, never guessed.
+public enum CloudSyncStatus: Equatable, Sendable {
+    case synced
+    case syncing
+    case signedOut
+    case unavailable(String)
+    case error(String)
+
+    public static func resolve(
+        report: CloudKitEnvironmentReport,
+        lastSummary: CloudSyncSummary?,
+        isSyncing: Bool
+    ) -> CloudSyncStatus {
+        if report.accountStatus == .noAccount { return .signedOut }
+        guard report.canSync else { return .unavailable(report.message) }
+        if isSyncing { return .syncing }
+        guard let lastSummary else { return .synced }
+        return lastSummary.success ? .synced : .error(lastSummary.message)
+    }
+
+    public var title: String {
+        switch self {
+        case .synced: return "Synced"
+        case .syncing: return "Syncing"
+        case .signedOut: return "Signed out of iCloud"
+        case .unavailable: return "Unavailable"
+        case .error: return "Error"
+        }
+    }
+
+    public var detail: String? {
+        switch self {
+        case .unavailable(let message), .error(let message): return message
+        case .synced, .syncing, .signedOut: return nil
+        }
+    }
+}
+
 public actor CloudKitSyncManager {
     public static let shared = CloudKitSyncManager()
 

@@ -71,6 +71,7 @@ struct LexicalApp: App {
     @StateObject private var banditScheduler = BanditScheduler.shared
 
     init() {
+        AppPreferences.shared.migrateLegacyValuesIfNeeded()
         E2ETestLaunchConfigurator.configureIfNeeded()
     }
 

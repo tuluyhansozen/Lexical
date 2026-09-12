@@ -304,7 +304,7 @@ public final class BanditScheduler: NSObject, ObservableObject {
         scheduleReminderPlans(
             plans,
             suggestionPayloadByIdentifier: suggestionPayloadByIdentifier,
-            dailyGoal: WidgetSnapshotService.dailyGoal(from: .standard)
+            dailyGoal: AppPreferences.shared.dailyGoal
         )
     }
 

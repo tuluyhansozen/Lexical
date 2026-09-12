@@ -5,7 +5,8 @@ import Foundation
 
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @AppStorage("darkModeEnabled") private var darkModeEnabled = false
+    @AppStorage(AppPreferences.appearanceKey, store: AppPreferences.sharedDefaults)
+    private var appearanceRaw: String = AppearancePreference.system.rawValue
     @State private var router = AppRouter()
 #if DEBUG
     @State private var didAutoCycle = false
@@ -24,7 +25,7 @@ struct ContentView: View {
             )
             .tag(2)
             StatsView().tag(3)
-            SettingsView().tag(4)
+            NavigationStack { SettingsView() }.tag(4)
         }
         #if os(iOS)
         .tabViewStyle(.page(indexDisplayMode: .never))
@@ -32,7 +33,7 @@ struct ContentView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             CustomTabBar(selectedTab: $router.selectedTab)
         }
-        .preferredColorScheme(darkModeEnabled ? .dark : .light)
+        .preferredColorScheme((AppearancePreference(rawValue: appearanceRaw) ?? .system).colorScheme)
         #if os(iOS)
         .fullScreenCover(item: $router.presentation, content: destination)
         #else

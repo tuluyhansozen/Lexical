@@ -8,8 +8,10 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var interestProfiles: [InterestProfile]
 
-    @AppStorage("dailyGoal") private var dailyGoal: Int = 5
-    @AppStorage("darkModeEnabled") private var darkModeEnabled: Bool = false
+    @AppStorage(AppPreferences.dailyGoalKey, store: AppPreferences.sharedDefaults)
+    private var dailyGoal: Int = AppPreferences.fallbackDailyGoal
+    @AppStorage(AppPreferences.appearanceKey, store: AppPreferences.sharedDefaults)
+    private var appearanceRaw: String = AppearancePreference.system.rawValue
     @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
     @AppStorage(ReminderCadence.quietHoursStartKey) private var quietHoursStart = ReminderCadence().quietHoursStart
     @AppStorage(ReminderCadence.quietHoursEndKey) private var quietHoursEnd = ReminderCadence().quietHoursEnd
@@ -22,11 +24,27 @@ struct SettingsView: View {
 
     @State private var restorePurchasesMessage: String?
     @State private var isConfirmingOnboardingReplay = false
+    @State private var cloudSyncStatus: CloudSyncStatus?
+    @StateObject private var accountSession = SettingsView.makeAccountSession()
     @State private var isRestoringPurchases = false
     @State private var showingPremiumOffer = false
 
-    private static let minimumDailyGoal = 1
-    private static let maximumDailyGoal = 10
+    private static let minimumDailyGoal = AppPreferences.dailyGoalRange.lowerBound
+    private static let maximumDailyGoal = AppPreferences.dailyGoalRange.upperBound
+    private static let isServiceConfigured = (try? ArticleServiceConfiguration.production()) != nil
+
+    private static func makeAccountSession() -> AccountSession {
+        let store = KeychainBackendSessionStore()
+        let api = (try? ArticleServiceConfiguration.production()).map { HTTPArticleBackendAPI(configuration: $0) }
+        return AccountSession(sessionStore: store, api: api)
+    }
+
+    private var appearance: Binding<AppearancePreference> {
+        Binding(
+            get: { AppearancePreference(rawValue: appearanceRaw) ?? .system },
+            set: { appearanceRaw = $0.rawValue }
+        )
+    }
 
     private var profile: InterestProfile? {
         interestProfiles.first
@@ -35,11 +53,6 @@ struct SettingsView: View {
     private var displayName: String {
         let trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? "Learner" : trimmed
-    }
-
-    private var displayEmail: String {
-        let base = displayName.lowercased().replacingOccurrences(of: " ", with: "")
-        return "\(base.isEmpty ? "learner" : base)@icloud.com"
     }
 
     var body: some View {
@@ -78,6 +91,7 @@ struct SettingsView: View {
             ensureInterestProfileExists()
             dailyGoal = clampedDailyGoal(dailyGoal)
             authorizationStatus = await BanditScheduler.shared.notificationAuthorizationStatus()
+            await refreshCloudSyncStatus()
         }
         // Returning from the system Settings app must reflect a changed permission.
         .onChange(of: scenePhase) { _, phase in
@@ -111,9 +125,26 @@ struct SettingsView: View {
                 productIDs: SubscriptionEntitlementService.configuredProductIDs()
             )
         }
-        .navigationDestination(for: InterestProfile.self) { profile in
-            ManageInterestsView(profile: profile)
+        .navigationDestination(for: SettingsDestination.self) { destination in
+            switch destination {
+            case .interests:
+                if let profile {
+                    ManageInterestsView(profile: profile)
+                } else {
+                    ContentUnavailableView("Interests are still loading", systemImage: "heart")
+                }
+            case .widgets:
+                WidgetHelpView()
+            case .library:
+                VocabularyLibraryView()
+            }
         }
+    }
+
+    @MainActor
+    private func refreshCloudSyncStatus() async {
+        let report = await CloudKitSyncManager.shared.validateRuntimeEnvironment()
+        cloudSyncStatus = CloudSyncStatus.resolve(report: report, lastSummary: nil, isSyncing: false)
     }
 
     private var headerView: some View {
@@ -153,10 +184,11 @@ struct SettingsView: View {
                 .tracking(Font.screenTitleTracking)
                 .foregroundStyle(Color.uiTextPrimary)
 
-            Text(displayEmail)
+            Text("Local profile")
                 .font(.system(.caption, design: .default))
                 .tracking(Font.screenTitleTracking)
                 .foregroundStyle(Color.uiTextSecondary)
+                .accessibilityIdentifier("settings.profileKind")
         }
         .frame(maxWidth: .infinity)
         .padding(LayoutTokens.spacing20)
@@ -169,13 +201,7 @@ struct SettingsView: View {
                 .font(.sectionTitle)
                 .foregroundStyle(Color.uiTextPrimary)
 
-            Picker("Appearance", selection: $darkModeEnabled) {
-                Text("Light").tag(false)
-                Text("Dark").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .accessibilityLabel("Appearance")
-            .accessibilityValue(darkModeEnabled ? "Dark mode" : "Light mode")
+            AppearancePicker(selection: appearance)
         }
         .padding(LayoutTokens.spacing20)
         .appCardSurface()
@@ -205,6 +231,7 @@ struct SettingsView: View {
                     .foregroundStyle(Color.uiTextSecondary)
             }
             .tint(Color.uiAccentPrimary)
+            .accessibilityValue("\(dailyGoal) words per day")
 
             Slider(
                 value: Binding(
@@ -229,7 +256,7 @@ struct SettingsView: View {
                 .foregroundStyle(Color.uiTextPrimary)
 
             if let profile {
-                NavigationLink(value: profile) {
+                NavigationLink(value: SettingsDestination.interests) {
                     HStack(spacing: LayoutTokens.spacing8) {
                         Label("Interests", systemImage: "heart")
                             .font(.ui(.body, weight: .semibold))
@@ -246,9 +273,12 @@ struct SettingsView: View {
                             .foregroundStyle(Color.uiTextSecondary)
                     }
                     .frame(minHeight: AppButtonTokens.minimumHitTarget)
+                    // The whole row is the target, not just the text and chevron.
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens interest preferences")
+                .accessibilityIdentifier(SettingsDestination.interests.accessibilityIdentifier)
             } else {
                 Text("Loading interests")
                     .font(.captionText)
@@ -348,41 +378,22 @@ struct SettingsView: View {
     }()
 
     private var widgetsCard: some View {
-        Button {
-            // Reserved for widget management flow.
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
-                    Text("Widgets")
-                        .font(.sectionTitle)
-                        .foregroundStyle(Color.uiTextPrimary)
-
-                    Text("Manage your widgets")
-                        .font(.captionText)
-                        .foregroundStyle(Color.uiTextSecondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(Color.uiTextSecondary)
-            }
-            .frame(minHeight: AppButtonTokens.minimumHitTarget)
-            .padding(LayoutTokens.spacing20)
-            .appCardSurface()
-        }
-        .buttonStyle(.plain)
+        destinationCard(.widgets, subtitle: "How to add it and what it shows")
     }
 
     private var acquiredWordsCard: some View {
-        Button {
-            // Reserved for acquired words list flow.
-        } label: {
+        destinationCard(.library, subtitle: "Search, review, remove, or restore words")
+    }
+
+    private func destinationCard(_ destination: SettingsDestination, subtitle: String) -> some View {
+        NavigationLink(value: destination) {
             HStack {
                 VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
-                    Text("Acquired Words")
+                    Text(destination.title)
                         .font(.sectionTitle)
                         .foregroundStyle(Color.uiTextPrimary)
 
-                    Text("See all the words you learned")
+                    Text(subtitle)
                         .font(.captionText)
                         .foregroundStyle(Color.uiTextSecondary)
                 }
@@ -393,11 +404,46 @@ struct SettingsView: View {
             .frame(minHeight: AppButtonTokens.minimumHitTarget)
             .padding(LayoutTokens.spacing20)
             .appCardSurface()
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(destination.accessibilityIdentifier)
     }
 
     private var accountCard: some View {
+        VStack(alignment: .leading, spacing: LayoutTokens.spacing16) {
+            syncStatusRow
+            ArticleAccountSection(accountSession: accountSession, isConfigured: Self.isServiceConfigured)
+                .foregroundStyle(Color.uiTextSecondary)
+            accountMenu
+        }
+        .padding(LayoutTokens.spacing20)
+        .appCardSurface()
+    }
+
+    private var syncStatusRow: some View {
+        HStack(spacing: LayoutTokens.spacing8) {
+            Label("iCloud sync", systemImage: "icloud")
+                .font(.ui(.body, weight: .semibold))
+                .foregroundStyle(Color.uiTextPrimary)
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(cloudSyncStatus?.title ?? "Checking…")
+                    .font(.captionText)
+                    .foregroundStyle(Color.uiTextSecondary)
+                if let detail = cloudSyncStatus?.detail {
+                    Text(detail)
+                        .font(.captionText)
+                        .foregroundStyle(Color.uiTextTertiary)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settings.cloudSyncStatus")
+    }
+
+    private var accountMenu: some View {
         Menu {
             Button("Replay Onboarding") {
                 isConfirmingOnboardingReplay = true
@@ -410,11 +456,11 @@ struct SettingsView: View {
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
-                    Text("Account")
+                    Text("More")
                         .font(.sectionTitle)
                         .foregroundStyle(Color.uiTextPrimary)
 
-                    Text("Manage your account settings")
+                    Text("Replay onboarding or restore purchases")
                         .font(.captionText)
                         .foregroundStyle(Color.uiTextSecondary)
                 }
@@ -423,8 +469,6 @@ struct SettingsView: View {
                     .foregroundStyle(Color.uiTextSecondary)
             }
             .frame(minHeight: AppButtonTokens.minimumHitTarget)
-            .padding(LayoutTokens.spacing20)
-            .appCardSurface()
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("settings.accountMenu")
