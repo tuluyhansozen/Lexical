@@ -56,6 +56,9 @@ struct SessionContent: View {
     @State private var showingPremiumOffer = false
     @State private var hasStartedSession = false
     @State private var activeCardLemma: String?
+    @State private var isConfirmingRemoval = false
+    @State private var removalUndo: ReviewRemovalUndoToken?
+    @State private var removalToastTask: Task<Void, Never>?
 
     private let spec = RecallFigmaSpec()
 
@@ -93,7 +96,20 @@ struct SessionContent: View {
                     contentView(scale: scale)
                 }
                 .safeAreaPadding(.bottom, 92)
+
+                if removalUndo != nil {
+                    removalToast(scale: scale)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 100)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+        }
+        .alert("Remove this word?", isPresented: $isConfirmingRemoval) {
+            Button("Remove", role: .destructive) { confirmRemoval() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It leaves your deck and stops appearing in reviews. You can undo right after.")
         }
         .onAppear {
             SeedLexemeIndex.prewarm()
@@ -184,13 +200,62 @@ struct SessionContent: View {
     }
 
     private func progressCaption(scale: CGFloat) -> some View {
-        HStack {
+        let reinforcing = manager.reinforcementRemainingCount
+        return HStack(spacing: 8 * scale) {
             Text("\(Int(progressValue)) / \(Int(progressTotal))")
                 .font(.system(size: 12 * scale, weight: .semibold))
                 .foregroundStyle(spec.subtitleColor(for: colorScheme))
+            if reinforcing > 0 {
+                Text("· \(reinforcing) to reinforce")
+                    .font(.system(size: 12 * scale, weight: .regular))
+                    .foregroundStyle(spec.subtitleColor(for: colorScheme))
+                    .accessibilityIdentifier("review.reinforcementRemaining")
+            }
             Spacer()
         }
         .frame(height: 20 * scale)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            reinforcing > 0
+                ? "\(Int(progressValue)) of \(Int(progressTotal)) cards done, \(reinforcing) waiting for reinforcement"
+                : "\(Int(progressValue)) of \(Int(progressTotal)) cards done"
+        )
+    }
+
+    private func removalToast(scale: CGFloat) -> some View {
+        HStack(spacing: 12 * scale) {
+            Text("Removed \(removalUndo?.card.lemma ?? "")")
+                .font(.system(size: 14 * scale, weight: .medium))
+                .foregroundStyle(Color.uiTextPrimary)
+            Spacer(minLength: 0)
+            Button("Undo") {
+                guard let token = removalUndo else { return }
+                removalToastTask?.cancel()
+                removalUndo = nil
+                withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+                    manager.undoRemoval(token)
+                    revealAnswer = false
+                }
+            }
+            .buttonStyle(.appSecondaryOutline)
+            .accessibilityIdentifier("review.undoRemoveButton")
+        }
+        .padding(LayoutTokens.spacing16)
+        .appCardSurface()
+        .padding(.horizontal, spec.horizontalPadding * scale)
+        .accessibilityIdentifier("review.removedToast")
+    }
+
+    private func confirmRemoval() {
+        guard let token = manager.removeCurrentCardFromDeck() else { return }
+        revealAnswer = false
+        removalUndo = token
+        removalToastTask?.cancel()
+        removalToastTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: MotionTokens.standard)) { removalUndo = nil }
+        }
     }
 
     private func answerActions(card: ReviewCard, scale: CGFloat) -> some View {
@@ -226,10 +291,7 @@ struct SessionContent: View {
                 .accessibilityLabel("Word info")
 
                 Button {
-                    withAnimation(.easeInOut(duration: MotionTokens.standard)) {
-                        manager.removeCurrentCardFromDeck()
-                        revealAnswer = false
-                    }
+                    isConfirmingRemoval = true
                 } label: {
                     Text("Remove")
                         .font(.system(size: 14 * scale, weight: .medium))

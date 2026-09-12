@@ -250,39 +250,41 @@ final class SessionManagerFallbackPracticeTests: XCTestCase {
 
         try setPremium(modelContext: context)
 
-        seedLexeme("practice", modelContext: context)
-        seedState(
-            userId: userId,
-            lemma: "practice",
-            status: .learning,
-            nextReviewDate: now.addingTimeInterval(60 * 60),
-            stability: 6.0,
-            reviewCount: 2,
-            modelContext: context
-        )
+        // One card per grade: a deferred card never repeats immediately, so the
+        // four grades land on four different cards.
+        for (offset, lemma) in ["practice1", "practice2", "practice3", "practice4"].enumerated() {
+            seedLexeme(lemma, modelContext: context)
+            seedState(
+                userId: userId,
+                lemma: lemma,
+                status: .learning,
+                nextReviewDate: now.addingTimeInterval(Double(60 * 60 + offset * 60)),
+                stability: 6.0,
+                reviewCount: 2,
+                modelContext: context
+            )
+        }
         try context.save()
 
         let manager = SessionManager(modelContext: context)
         manager.startFallbackPracticeSession()
+        XCTAssertEqual(manager.queue.map(\.lemma), ["practice1", "practice2", "practice3", "practice4"])
 
-        manager.submitGrade(1)
-        let firstFinished = await waitUntil { !manager.isSubmittingGrade }
-        XCTAssertTrue(firstFinished)
-        manager.submitGrade(2)
-        let secondFinished = await waitUntil { !manager.isSubmittingGrade }
-        XCTAssertTrue(secondFinished)
-        manager.submitGrade(3)
-        let thirdFinished = await waitUntil { !manager.isSubmittingGrade }
-        XCTAssertTrue(thirdFinished)
-        manager.submitGrade(4)
-        let fourthFinished = await waitUntil { !manager.isSubmittingGrade }
-        XCTAssertTrue(fourthFinished)
+        for grade in [1, 2, 3, 4] {
+            manager.submitGrade(grade)
+            await XCTAssertEventually(manager)
+        }
 
-        let events = try fetchEvents(lemma: "practice", modelContext: context)
-        XCTAssertEqual(events.map(\.reviewState), [
-            ReviewEvent.sessionReviewState(for: 1),
-            ReviewEvent.sessionReviewState(for: 2)
-        ])
+        XCTAssertEqual(
+            try fetchEvents(lemma: "practice1", modelContext: context).map(\.reviewState),
+            [ReviewEvent.sessionReviewState(for: 1)]
+        )
+        XCTAssertEqual(
+            try fetchEvents(lemma: "practice2", modelContext: context).map(\.reviewState),
+            [ReviewEvent.sessionReviewState(for: 2)]
+        )
+        XCTAssertTrue(try fetchEvents(lemma: "practice3", modelContext: context).isEmpty, "fallback Good is not logged")
+        XCTAssertTrue(try fetchEvents(lemma: "practice4", modelContext: context).isEmpty, "fallback Easy is not logged")
     }
 
     func testFallbackDoesNotMutateUserWordStateSchedule() async throws {
@@ -408,6 +410,152 @@ final class SessionManagerFallbackPracticeTests: XCTestCase {
         manager.removeCurrentCardFromDeck()
         XCTAssertTrue(manager.queue.isEmpty)
         XCTAssertTrue(manager.isSessionComplete)
+    }
+
+    // MARK: - Deferred reinforcement (device-local, never persisted)
+
+    func testFirstGoodDefersReinforcementWithoutTouchingTheFSRSDueDate() async throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let userId = UserProfile.resolveActiveProfile(modelContext: context).userId
+        let base = Date(timeIntervalSince1970: 1_720_000_000)
+        for (offset, lemma) in ["alpha", "beta", "gamma"].enumerated() {
+            seedLexeme(lemma, modelContext: context)
+            seedState(userId: userId, lemma: lemma, status: .learning,
+                      nextReviewDate: base.addingTimeInterval(Double(-60 + offset * 10)),
+                      stability: 3.0, reviewCount: 1, modelContext: context)
+        }
+        try context.save()
+        let originalDue = try XCTUnwrap(fetchState(userId: userId, lemma: "alpha", modelContext: context)?.nextReviewDate)
+
+        var clock = base
+        let manager = SessionManager(modelContext: context, now: { clock })
+        manager.startSession(mode: .dueOnly)
+        XCTAssertEqual(manager.currentCard?.lemma, "alpha")
+
+        manager.submitGrade(3)
+        await XCTAssertEventually(manager)
+
+        XCTAssertEqual(manager.currentCard?.lemma, "beta", "alpha moved behind other cards")
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(manager.sessionNotBefore(for: "alpha")), base.addingTimeInterval(60))
+        XCTAssertEqual(manager.completedCount, 0)
+        XCTAssertEqual(manager.reinforcementRemainingCount, 1)
+        XCTAssertEqual(fetchState(userId: userId, lemma: "alpha", modelContext: context)?.nextReviewDate, originalDue,
+                       "sessionNotBefore never reaches UserWordState")
+
+        // Replaying the persisted events (the CloudKit path) must not schedule
+        // anything either: the deferral exists only in the session queue.
+        let events = try fetchEvents(lemma: "alpha", modelContext: context)
+        XCTAssertEqual(events.map(\.reviewState), [ReviewEvent.sessionReviewState(for: 3)])
+        let local = SyncSnapshot(reviewEvents: events.map(syncEvent), userWordStates: [], userProfiles: [], generatedAt: base)
+        let empty = SyncSnapshot(reviewEvents: [], userWordStates: [], userProfiles: [], generatedAt: base)
+        let merged = await SyncConflictResolver().merge(local: local, remote: empty)
+        let key = UserWordState.makeKey(userId: userId, lemma: "alpha")
+        XCTAssertNil(
+            merged.snapshot.userWordStates.first { $0.userLemmaKey == key }?.nextReviewDate,
+            "a session attempt never becomes an FSRS due date on replay"
+        )
+
+        clock = base.addingTimeInterval(61)
+        manager.submitGrade(4)
+        await XCTAssertEventually(manager)
+        manager.submitGrade(4)
+        await XCTAssertEventually(manager)
+        XCTAssertEqual(manager.currentCard?.lemma, "alpha", "eligible again once the delay passed and other cards ran")
+        XCTAssertFalse(manager.isSessionComplete)
+    }
+
+    func testSoleDeferredCardFinishesTheSessionInsteadOfRepeating() async throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let userId = UserProfile.resolveActiveProfile(modelContext: context).userId
+        let base = Date(timeIntervalSince1970: 1_720_000_000)
+        seedLexeme("solo", modelContext: context)
+        seedState(userId: userId, lemma: "solo", status: .learning, nextReviewDate: base.addingTimeInterval(-60),
+                  stability: 3.0, reviewCount: 1, modelContext: context)
+        try context.save()
+        let originalDue = fetchState(userId: userId, lemma: "solo", modelContext: context)?.nextReviewDate
+
+        let manager = SessionManager(modelContext: context, now: { base })
+        manager.startSession(mode: .dueOnly)
+        manager.submitGrade(3)
+        await XCTAssertEventually(manager)
+
+        XCTAssertTrue(manager.isSessionComplete, "the only card must not reappear immediately")
+        XCTAssertNil(manager.currentCard)
+        XCTAssertEqual(fetchState(userId: userId, lemma: "solo", modelContext: context)?.nextReviewDate, originalDue)
+        XCTAssertEqual(fetchState(userId: userId, lemma: "solo", modelContext: context)?.status, .learning)
+    }
+
+    func testDeferredCardStaysBlockedUntilItsDelayPasses() async throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let userId = UserProfile.resolveActiveProfile(modelContext: context).userId
+        let base = Date(timeIntervalSince1970: 1_720_000_000)
+        for (offset, lemma) in ["alpha", "beta"].enumerated() {
+            seedLexeme(lemma, modelContext: context)
+            seedState(userId: userId, lemma: lemma, status: .learning,
+                      nextReviewDate: base.addingTimeInterval(Double(-60 + offset * 10)),
+                      stability: 3.0, reviewCount: 1, modelContext: context)
+        }
+        try context.save()
+
+        let manager = SessionManager(modelContext: context, now: { base })
+        manager.startSession(mode: .dueOnly)
+        manager.submitGrade(1)
+        await XCTAssertEventually(manager)
+        XCTAssertEqual(manager.currentCard?.lemma, "beta")
+        manager.submitGrade(4)
+        await XCTAssertEventually(manager)
+
+        XCTAssertTrue(manager.isSessionComplete, "alpha is still inside its 60 s window, so nothing is eligible")
+        XCTAssertEqual(manager.completedCount, 1, "progress counts unique scheduled cards that graduated")
+    }
+
+    // MARK: - Safe removal
+
+    func testRemovalCanBeUndoneRestoringStateAndDueDate() throws {
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let userId = UserProfile.resolveActiveProfile(modelContext: context).userId
+        let base = Date(timeIntervalSince1970: 1_720_000_000)
+        seedLexeme("undoword", modelContext: context)
+        seedLexeme("other", modelContext: context)
+        seedState(userId: userId, lemma: "undoword", status: .learning, nextReviewDate: base.addingTimeInterval(-60),
+                  stability: 3.0, reviewCount: 1, modelContext: context)
+        seedState(userId: userId, lemma: "other", status: .learning, nextReviewDate: base.addingTimeInterval(-30),
+                  stability: 3.0, reviewCount: 1, modelContext: context)
+        try context.save()
+
+        let manager = SessionManager(modelContext: context, now: { base })
+        manager.startSession(mode: .dueOnly)
+        XCTAssertEqual(manager.currentCard?.lemma, "undoword")
+
+        let token = try XCTUnwrap(manager.removeCurrentCardFromDeck())
+        XCTAssertEqual(fetchState(userId: userId, lemma: "undoword", modelContext: context)?.status, .ignored)
+        XCTAssertTrue(UserProfile.resolveActiveProfile(modelContext: context).ignoredWords.contains("undoword"))
+        XCTAssertEqual(manager.currentCard?.lemma, "other")
+
+        manager.undoRemoval(token)
+        let restored = try XCTUnwrap(fetchState(userId: userId, lemma: "undoword", modelContext: context))
+        XCTAssertEqual(restored.status, .learning)
+        XCTAssertEqual(restored.nextReviewDate, base.addingTimeInterval(-60))
+        XCTAssertFalse(UserProfile.resolveActiveProfile(modelContext: context).ignoredWords.contains("undoword"))
+        XCTAssertEqual(manager.currentCard?.lemma, "undoword", "the card comes back where it was")
+        XCTAssertEqual(manager.queue.count, 2)
+    }
+
+    private func XCTAssertEventually(_ manager: SessionManager, line: UInt = #line) async {
+        let finished = await waitUntil { !manager.isSubmittingGrade }
+        XCTAssertTrue(finished, "grade submission did not finish", line: line)
+    }
+
+    private func syncEvent(_ event: ReviewEvent) -> SyncReviewEvent {
+        SyncReviewEvent(
+            eventId: event.eventId, userId: event.userId, lemma: event.lemma, grade: event.grade,
+            reviewDate: event.reviewDate, durationMs: event.durationMs, scheduledDays: event.scheduledDays,
+            reviewState: event.reviewState, deviceId: event.deviceId, sourceReviewLogId: event.sourceReviewLogId
+        )
     }
 
     private func makeInMemoryContainer() throws -> ModelContainer {

@@ -357,6 +357,44 @@ need a physical device with VoiceOver on (Task 26); XCUITest cannot drive
 custom rotors, so the model behind them is unit-tested instead. No snapshot
 test framework was added; screenshots are the visual evidence.
 
-Next: Task 16 (prompt evaluation, reinforcement timing, destructive review
-actions), then Tasks 17–26. Task 9's external service, signing, policy, and
-Apple-account blockers remain unresolved; the project is not release-ready.
+## Task 16 — Recall evaluation, deferred reinforcement, safe removal (2026-09-12)
+
+`RecallAnswerEvaluator` (LexicalCore) judges typed answers against the lemma
+and configured synonyms after folding case, whitespace, punctuation, and
+diacritics: `correct`, `close` (one edit on words ≥ 4 letters), `incorrect`,
+or `empty`. The prompt card's Check now shows that verdict (and announces it
+to VoiceOver) without revealing; Return submits the check; "Reveal answer"
+is a separate action; the time to grade is recorded as the review duration.
+
+`SessionManager` keeps a device-local `sessionNotBefore` per lemma (injected
+clock, ≥ 60 s) for Again/Hard and the first Good; graduation uses
+`FSRSRating.graduatesSession`. A card returns only after its delay has passed
+and the required other cards ran; when nothing is eligible the session
+finishes with FSRS due dates untouched, so a sole card never repeats
+immediately. The deferral is never written to `ReviewEvent`, `UserWordState`,
+or the FSRS due date — a regression test replays the persisted events through
+`SyncConflictResolver.merge` and confirms no due date is produced. Progress
+counts unique scheduled cards and the caption shows "n to reinforce".
+
+Remove asks for confirmation in both the session and the prompt card;
+confirming marks the word ignored and returns a `ReviewRemovalUndoToken`;
+Undo restores status, due date, and the profile's ignore list and puts the
+card back where it was (toast in the session, Undo on the prompt card).
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Focused tests (`RecallAnswerEvaluatorTests`, session manager suites) | PASS — 21 tests |
+| Full SwiftPM tests | PASS — 289 tests, 0 failures; `/tmp/LexicalTask16-swift.log` |
+| Full iOS scheme tests | PASS — 308 tests (197 core, 97 app, 14 UI incl. `ReviewAndPromptUITests`: Check verdicts without reveal, separate Reveal, confirm/cancel/undo removal), 0 failures; `/tmp/LexicalTask16-ios1.log` |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask16-release2.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Behaviour change to note: because a deferred card cannot reappear inside its
+60 s window, a session with a single due card ends after one Good (the card
+stays due; only Easy graduates it in one pass). This follows product decision
+2; the ledger records it so QA does not read it as a defect.
+
+Next: Task 17 (Settings, preferences, vocabulary management), then Tasks
+18–26. Task 9's external service, signing, policy, and Apple-account
+blockers remain unresolved; the project is not release-ready.

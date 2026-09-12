@@ -8,10 +8,21 @@ enum ReviewSessionMode: Equatable {
     case fallbackPractice
 }
 
+/// What `removeCurrentCardFromDeck` needs to put a card back exactly as it was.
+struct ReviewRemovalUndoToken {
+    let card: ReviewCard
+    let queueIndex: Int
+    let previousStatus: UserWordStatus
+    let previousNextReviewDate: Date?
+    let wasIgnoredInProfile: Bool
+}
+
 /// Manages the active review session queue and Brain Boost logic.
 @MainActor
 class SessionManager: ObservableObject {
     private static let fallbackPracticeLimit = 10
+    /// Minimum device-local delay before a card needing reinforcement may reappear.
+    static let reinforcementDelay: TimeInterval = 60
 
     @Published var queue: [ReviewCard] = []
     @Published var currentIndex: Int = 0
@@ -24,6 +35,10 @@ class SessionManager: ObservableObject {
     @Published private(set) var isSubmittingGrade: Bool = false
 
     private let modelContext: ModelContext
+    private let now: () -> Date
+    /// Session-only reinforcement gate keyed by lemma. Never written to
+    /// ReviewEvent, UserWordState, CloudKit, or the FSRS due date.
+    private var sessionNotBeforeByLemma: [String: Date] = [:]
     private let fsrsEngine: FSRSV4Engine
     private let reviewCoordinator: ReviewWriteCoordinator
     private let featureGateService: FeatureGateService
@@ -34,12 +49,23 @@ class SessionManager: ObservableObject {
     // Track streaks for Brain Boost (consecutive successes in this session).
     @Published var sessionStreaks: [String: Int] = [:]
 
+    /// Unique initially scheduled cards that have left the queue (graduated or removed).
     var completedCount: Int {
         max(0, initialQueueCount - queue.count)
     }
 
-    init(modelContext: ModelContext) {
+    /// Cards still in the queue that have been attempted and await reinforcement.
+    var reinforcementRemainingCount: Int {
+        queue.filter { sessionNotBeforeByLemma[$0.lemma] != nil }.count
+    }
+
+    func sessionNotBefore(for lemma: String) -> Date? {
+        sessionNotBeforeByLemma[lemma]
+    }
+
+    init(modelContext: ModelContext, now: @escaping () -> Date = { Date() }) {
         self.modelContext = modelContext
+        self.now = now
         self.fsrsEngine = FSRSV4Engine()
         self.featureGateService = FeatureGateService()
         self.fsrsPersonalizationService = FSRSPersonalizationService()
@@ -93,6 +119,7 @@ class SessionManager: ObservableObject {
             queue = selectedCards
             initialQueueCount = selectedCards.count
             sessionStreaks = [:]
+            sessionNotBeforeByLemma = [:]
 
             self.currentIndex = 0
             self.isSessionComplete = queue.isEmpty
@@ -109,6 +136,7 @@ class SessionManager: ObservableObject {
             self.canStartFallbackPractice = false
             self.isPremiumUser = false
             self.sessionStreaks = [:]
+            self.sessionNotBeforeByLemma = [:]
             self.isSubmittingGrade = false
         }
     }
@@ -120,26 +148,26 @@ class SessionManager: ObservableObject {
         startSession(mode: .fallbackPractice)
     }
 
-    /// Current active card.
+    /// Current active card. Nil once the session has finished, even if
+    /// deferred cards remain in the queue with their delays unexpired.
     var currentCard: ReviewCard? {
-        guard currentIndex < queue.count else { return nil }
+        guard !isSessionComplete, currentIndex < queue.count else { return nil }
         return queue[currentIndex]
     }
 
-    func removeCurrentCardFromDeck() {
-        guard let current = currentCard else { return }
+    /// Marks the current card ignored and returns what `undoRemoval` needs.
+    @discardableResult
+    func removeCurrentCardFromDeck() -> ReviewRemovalUndoToken? {
+        guard let current = currentCard else { return nil }
 
         let normalizedLemma = current.lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !normalizedLemma.isEmpty else { return }
+        guard !normalizedLemma.isEmpty else { return nil }
 
         let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
+        let wasIgnored = activeProfile.ignoredWords.contains(normalizedLemma)
         activeProfile.markIgnored(normalizedLemma)
 
-        let key = UserWordState.makeKey(userId: activeProfile.userId, lemma: normalizedLemma)
-        let descriptor = FetchDescriptor<UserWordState>(
-            predicate: #Predicate { $0.userLemmaKey == key }
-        )
-        let state = (try? modelContext.fetch(descriptor).first) ?? {
+        let state = userState(for: normalizedLemma, userId: activeProfile.userId) ?? {
             let created = UserWordState(
                 userId: activeProfile.userId,
                 lemma: normalizedLemma,
@@ -148,6 +176,13 @@ class SessionManager: ObservableObject {
             modelContext.insert(created)
             return created
         }()
+        let token = ReviewRemovalUndoToken(
+            card: current,
+            queueIndex: currentIndex,
+            previousStatus: state.status,
+            previousNextReviewDate: state.nextReviewDate,
+            wasIgnoredInProfile: wasIgnored
+        )
 
         state.status = .ignored
         state.touch()
@@ -162,8 +197,39 @@ class SessionManager: ObservableObject {
             queue.remove(at: currentIndex)
         }
         sessionStreaks.removeValue(forKey: normalizedLemma)
-        currentIndex = 0
-        isSessionComplete = queue.isEmpty
+        sessionNotBeforeByLemma.removeValue(forKey: normalizedLemma)
+        advanceToNextEligibleCard()
+        return token
+    }
+
+    /// Restores the previous status and due date and puts the card back.
+    func undoRemoval(_ token: ReviewRemovalUndoToken) {
+        let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
+        if !token.wasIgnoredInProfile {
+            activeProfile.ignoredWords.removeAll { $0 == token.card.lemma }
+            activeProfile.stateUpdatedAt = Date()
+        }
+        if let state = userState(for: token.card.lemma, userId: activeProfile.userId) {
+            state.status = token.previousStatus
+            state.nextReviewDate = token.previousNextReviewDate
+            state.touch()
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            print("SessionManager: failed to undo removal of '\(token.card.lemma)': \(error)")
+        }
+
+        let index = min(token.queueIndex, queue.count)
+        queue.insert(token.card, at: index)
+        currentIndex = index
+        isSessionComplete = false
+    }
+
+    private func userState(for lemma: String, userId: String) -> UserWordState? {
+        let key = UserWordState.makeKey(userId: userId, lemma: lemma)
+        let descriptor = FetchDescriptor<UserWordState>(predicate: #Predicate { $0.userLemmaKey == key })
+        return try? modelContext.fetch(descriptor).first
     }
 
     func submitGrade(_ grade: Int) {
@@ -183,7 +249,8 @@ class SessionManager: ObservableObject {
                 return
             }
 
-            if grade < 3 {
+            let rating = FSRSRating(rawValue: grade) ?? .good
+            if !rating.graduatesSession {
                 let projectedIntervalDays = await projectedIntervalDays(for: card, grade: grade)
                 do {
                     try await reviewCoordinator.recordSessionAttempt(
@@ -197,12 +264,12 @@ class SessionManager: ObservableObject {
                     print("SessionManager: failed to log Brain Boost attempt: \(error)")
                 }
 
-                // FAIL/HARD (1 or 2)
+                // Again/Hard: recalled for FSRS math, but not a session success.
                 print("🧠 Brain Boost: Re-queueing '\(card.lemma)' (Grade \(grade))")
                 sessionStreaks[cardKey] = 0
                 reinsertCurrentCard(offset: 3)
-            } else if grade == 3 {
-                // GOOD (3)
+            } else if rating == .good {
+                // Good: the two-success policy needs a second success later.
                 let currentStreak = (sessionStreaks[cardKey] ?? 0) + 1
                 sessionStreaks[cardKey] = currentStreak
 
@@ -314,7 +381,8 @@ class SessionManager: ObservableObject {
         card: ReviewCard,
         cardKey: String
     ) async {
-        if grade < 3 {
+        let rating = FSRSRating(rawValue: grade) ?? .good
+        if !rating.graduatesSession {
             let projectedIntervalDays = await projectedIntervalDays(for: card, grade: grade)
             do {
                 try await reviewCoordinator.recordSessionAttempt(
@@ -333,7 +401,7 @@ class SessionManager: ObservableObject {
             return
         }
 
-        if grade == 3 {
+        if rating == .good {
             let currentStreak = (sessionStreaks[cardKey] ?? 0) + 1
             sessionStreaks[cardKey] = currentStreak
 
@@ -349,27 +417,38 @@ class SessionManager: ObservableObject {
         advanceQueue()
     }
 
-    /// Move the current card to a later position in the session (Brain Boost).
+    /// Move the current card behind `offset` other cards and gate it behind
+    /// the device-local reinforcement delay (Brain Boost).
     private func reinsertCurrentCard(offset: Int) {
         guard currentIndex < queue.count else { return }
-        let card = queue[currentIndex]
-
-        queue.remove(at: currentIndex)
-        let newIndex = min(currentIndex + offset, queue.count)
-        queue.insert(card, at: newIndex)
+        let card = queue.remove(at: currentIndex)
+        sessionNotBeforeByLemma[card.lemma] = now().addingTimeInterval(Self.reinforcementDelay)
+        queue.insert(card, at: min(currentIndex + offset, queue.count))
+        advanceToNextEligibleCard()
     }
 
     /// Advance to the next card in the queue.
     private func advanceQueue() {
         if currentIndex < queue.count {
-            queue.remove(at: currentIndex)
+            let graduated = queue.remove(at: currentIndex)
+            sessionNotBeforeByLemma.removeValue(forKey: graduated.lemma)
         }
+        advanceToNextEligibleCard()
+    }
 
-        if queue.isEmpty {
+    /// Selects the first card whose reinforcement delay has passed. When every
+    /// remaining card is still inside its delay, the session finishes and the
+    /// FSRS-derived due dates stay untouched; the sole card never repeats
+    /// immediately.
+    private func advanceToNextEligibleCard() {
+        let current = now()
+        if let index = queue.indices.first(where: { (sessionNotBeforeByLemma[queue[$0].lemma] ?? .distantPast) <= current }) {
+            currentIndex = index
+            isSessionComplete = false
+        } else {
+            currentIndex = 0
             isSessionComplete = true
         }
-
-        currentIndex = 0
     }
 
     private func projectedIntervalDays(for card: ReviewCard, grade: Int) async -> Double {

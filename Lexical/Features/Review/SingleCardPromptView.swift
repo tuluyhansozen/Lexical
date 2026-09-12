@@ -18,6 +18,12 @@ struct SingleCardPromptView: View {
     @State private var infoData: WordDetailData?
     @State private var infoCard: ReviewCard?
     @State private var promptInput: String = ""
+    @State private var answerResult: RecallAnswerResult?
+    @State private var acceptedAnswers: [String] = []
+    @State private var loadedAt = Date()
+    @State private var isConfirmingRemoval = false
+    @State private var removalUndo: ReviewRemovalUndoToken?
+    @FocusState private var isAnswerFieldFocused: Bool
 
     private let spec = RecallFigmaSpec()
 
@@ -30,6 +36,8 @@ struct SingleCardPromptView: View {
 
                 if let completionText {
                     completionView(message: completionText, scale: scale)
+                } else if let removalUndo {
+                    removedView(token: removalUndo, scale: scale)
                 } else if isLoading {
                     ProgressView("Loading card...")
                 } else if let card {
@@ -107,6 +115,38 @@ struct SingleCardPromptView: View {
                 .presentationDetents(WordInfoSheetPresentation.detents(for: detail))
                 .presentationContentInteraction(.scrolls)
         }
+        .alert("Remove this word?", isPresented: $isConfirmingRemoval) {
+            Button("Remove", role: .destructive) {
+                if let card { removeFromDeck(card) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It leaves your deck and stops appearing in reviews. You can undo right after.")
+        }
+    }
+
+    private func removedView(token: ReviewRemovalUndoToken, scale: CGFloat) -> some View {
+        VStack(spacing: 16 * scale) {
+            RecallCardSurface(spec: spec, colorScheme: colorScheme, scale: scale) {
+                VStack(alignment: .leading, spacing: 12 * scale) {
+                    Text("Removed")
+                        .font(.system(size: 30 * scale, weight: .semibold, design: .rounded))
+                        .foregroundStyle(spec.titleColor(for: colorScheme))
+                    Text("\(token.card.lemma) will not appear in reviews.")
+                        .font(.system(size: 16 * scale, weight: .regular))
+                        .foregroundStyle(spec.subtitleColor(for: colorScheme))
+                }
+            }
+            .accessibilityIdentifier("prompt.removedCard")
+
+            Button("Undo") { undoRemoval(token) }
+                .buttonStyle(.appSecondaryOutline)
+                .accessibilityIdentifier("prompt.undoButton")
+
+            RecallPrimaryActionButton(title: "Done") { dismiss() }
+                .accessibilityIdentifier("prompt.doneButton")
+        }
+        .padding(.horizontal, spec.horizontalPadding * scale)
     }
 
     private func completionView(message: String, scale: CGFloat) -> some View {
@@ -164,7 +204,7 @@ struct SingleCardPromptView: View {
                 .accessibilityLabel("Word info")
 
                 Button {
-                    removeFromDeck(card)
+                    isConfirmingRemoval = true
                 } label: {
                     Text("Remove")
                         .font(.system(size: 13 * scale, weight: .medium))
@@ -227,6 +267,9 @@ struct SingleCardPromptView: View {
                 .textInputAutocapitalization(.never)
 #endif
                 .autocorrectionDisabled(true)
+                .focused($isAnswerFieldFocused)
+                .submitLabel(.done)
+                .onSubmit { checkAnswer() }
                 .padding(.horizontal, 12)
                 .frame(height: 44)
                 .background(Color.uiSurfaceElevated)
@@ -237,13 +280,42 @@ struct SingleCardPromptView: View {
                 )
                 .accessibilityIdentifier("prompt.input")
 
-            Button("Check") {
-                withAnimation(.easeInOut(duration: spec.revealDuration)) {
-                    revealAnswer = true
-                }
+            if let answerResult {
+                Text(Self.feedback(for: answerResult))
+                    .font(.system(size: 14 * scale, weight: .medium))
+                    .foregroundStyle(answerResult == .correct ? Color.uiAccentPrimary : spec.subtitleColor(for: colorScheme))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("prompt.answerFeedback")
             }
-            .buttonStyle(.appPrimaryFilled)
-            .accessibilityIdentifier("prompt.checkButton")
+
+            HStack(spacing: 10 * scale) {
+                Button("Check") { checkAnswer() }
+                    .buttonStyle(.appPrimaryFilled)
+                    .accessibilityIdentifier("prompt.checkButton")
+
+                // Revealing is a separate choice from checking.
+                Button("Reveal answer") {
+                    withAnimation(.easeInOut(duration: spec.revealDuration)) { revealAnswer = true }
+                }
+                .buttonStyle(.appSecondaryOutline)
+                .accessibilityIdentifier("prompt.revealButton")
+            }
+        }
+    }
+
+    private func checkAnswer() {
+        isAnswerFieldFocused = false
+        let result = RecallAnswerEvaluator.evaluate(promptInput, accepting: acceptedAnswers)
+        answerResult = result
+        AccessibilityNotification.Announcement(Self.feedback(for: result)).post()
+    }
+
+    static func feedback(for result: RecallAnswerResult) -> String {
+        switch result {
+        case .empty: return "Type an answer first."
+        case .incorrect: return "Not quite. Try again or reveal the answer."
+        case .close: return "Close — check the spelling."
+        case .correct: return "Correct!"
         }
     }
 
@@ -294,7 +366,7 @@ struct SingleCardPromptView: View {
             print("SingleCardPromptView: failed to save card bootstrap: \(error)")
         }
 
-        card = ReviewCard(
+        let loaded = ReviewCard(
             lemma: normalizedLemma,
             contextSentence: lexeme?.sampleSentence ?? "Use '\(normalizedLemma)' in a sentence.",
             definition: presetDefinition ?? lexeme?.basicMeaning,
@@ -304,17 +376,21 @@ struct SingleCardPromptView: View {
             createdAt: state.createdAt,
             status: state.status
         )
+        card = loaded
+        acceptedAnswers = [normalizedLemma] + WordDetailDataBuilder.build(for: loaded, modelContext: modelContext).synonyms
+        loadedAt = Date()
     }
 
     private func submit(_ grade: Int) {
         guard let card else { return }
+        let durationMs = Int(Date().timeIntervalSince(loadedAt) * 1000)
 
         Task { @MainActor in
             do {
                 _ = try await ReviewWriteCoordinator.submitExplicitReview(
                     grade: grade,
                     lemma: card.lemma,
-                    durationMs: 0
+                    durationMs: durationMs
                 )
 
                 if let refreshed = fetchCardSnapshot(for: card.lemma) {
@@ -330,6 +406,7 @@ struct SingleCardPromptView: View {
     @MainActor
     private func removeFromDeck(_ card: ReviewCard) {
         let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
+        let wasIgnored = activeProfile.ignoredWords.contains(card.lemma)
         activeProfile.markIgnored(card.lemma)
 
         let key = UserWordState.makeKey(userId: activeProfile.userId, lemma: card.lemma)
@@ -341,16 +418,45 @@ struct SingleCardPromptView: View {
             modelContext.insert(created)
             return created
         }()
+        let token = ReviewRemovalUndoToken(
+            card: card,
+            queueIndex: 0,
+            previousStatus: state.status,
+            previousNextReviewDate: state.nextReviewDate,
+            wasIgnoredInProfile: wasIgnored
+        )
 
         state.status = .ignored
         state.touch()
 
         do {
             try modelContext.save()
-            dismiss()
+            removalUndo = token
         } catch {
             print("SingleCardPromptView: failed to ignore card: \(error)")
         }
+    }
+
+    @MainActor
+    private func undoRemoval(_ token: ReviewRemovalUndoToken) {
+        let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
+        if !token.wasIgnoredInProfile {
+            activeProfile.ignoredWords.removeAll { $0 == token.card.lemma }
+            activeProfile.stateUpdatedAt = Date()
+        }
+        let key = UserWordState.makeKey(userId: activeProfile.userId, lemma: token.card.lemma)
+        let descriptor = FetchDescriptor<UserWordState>(predicate: #Predicate { $0.userLemmaKey == key })
+        if let state = try? modelContext.fetch(descriptor).first {
+            state.status = token.previousStatus
+            state.nextReviewDate = token.previousNextReviewDate
+            state.touch()
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            print("SingleCardPromptView: failed to undo removal: \(error)")
+        }
+        removalUndo = nil
     }
 
     @MainActor
