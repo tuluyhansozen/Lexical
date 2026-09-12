@@ -46,46 +46,9 @@ final class BanditSchedulerTests: XCTestCase {
         super.tearDown()
     }
 
-    func testReminderSlotsForInactivityDayZeroAreThree() {
-        let scheduler = BanditScheduler()
-        let slots = scheduler.reminderSlots(forInactiveDay: 0)
-        XCTAssertEqual(slots, [.nineAM, .twoPM, .eightPM])
-    }
+    // MARK: - Cadence: at most one reminder per day
 
-    func testReminderSlotsForInactivityDayThreeAreTwo() {
-        let scheduler = BanditScheduler()
-        let slots = scheduler.reminderSlots(forInactiveDay: 3)
-        XCTAssertEqual(slots, [.twoPM, .eightPM])
-    }
-
-    func testReminderSlotsForInactivityDaySevenIsOne() {
-        let scheduler = BanditScheduler()
-        let slots = scheduler.reminderSlots(forInactiveDay: 7)
-        XCTAssertEqual(slots, [.eightPM])
-    }
-
-    func testReminderSlotsForInactivityDayTwelveUsesWeeklyPattern() {
-        let scheduler = BanditScheduler()
-        let calendar = Calendar(identifier: .gregorian)
-
-        let tuesday = calendar.date(from: DateComponents(year: 2026, month: 2, day: 24))!
-        let wednesday = calendar.date(from: DateComponents(year: 2026, month: 2, day: 25))!
-        let thursday = calendar.date(from: DateComponents(year: 2026, month: 2, day: 26))!
-        let sunday = calendar.date(from: DateComponents(year: 2026, month: 3, day: 1))!
-
-        XCTAssertTrue(scheduler.shouldScheduleWeeklyNudge(forDate: tuesday))
-        XCTAssertFalse(scheduler.shouldScheduleWeeklyNudge(forDate: wednesday))
-        XCTAssertTrue(scheduler.shouldScheduleWeeklyNudge(forDate: thursday))
-        XCTAssertTrue(scheduler.shouldScheduleWeeklyNudge(forDate: sunday))
-    }
-
-    func testSlotIntentMappingNineAndTwoAreSuggestionsEightIsReview() {
-        XCTAssertEqual(BanditScheduler.ReminderSlot.nineAM.deliveryKind, .suggestion)
-        XCTAssertEqual(BanditScheduler.ReminderSlot.twoPM.deliveryKind, .suggestion)
-        XCTAssertEqual(BanditScheduler.ReminderSlot.eightPM.deliveryKind, .reviewReminder)
-    }
-
-    func testBuildRollingRemindersGeneratesExpectedCountForActiveUser() {
+    func testActiveUserGetsExactlyOneReviewReminderPerDayWhenCardsAreDue() {
         let scheduler = BanditScheduler()
         let calendar = Calendar(identifier: .gregorian)
         let now = calendar.date(from: DateComponents(year: 2026, month: 2, day: 20, hour: 0, minute: 1))!
@@ -93,30 +56,90 @@ final class BanditSchedulerTests: XCTestCase {
         let plan = scheduler.buildReminderPlan(
             now: now,
             lastInteractiveDate: now,
-            horizonDays: 2,
+            dueReviewDates: [now.addingTimeInterval(-60)],
+            horizonDays: 14,
             calendar: calendar
         )
 
-        XCTAssertEqual(plan.count, 6)
+        // Days 0–10 daily, then the weekly nudge on day 11; days 12–13 are quiet.
+        XCTAssertEqual(plan.count, 12)
+        XCTAssertEqual(Set(plan.map { $0.dateComponents.day }).count, plan.count, "one reminder per calendar day")
+        XCTAssertTrue(plan.allSatisfy { $0.deliveryKind == .reviewReminder })
+        XCTAssertTrue(plan.allSatisfy { $0.dueCount == 1 })
     }
 
-    func testBuildRollingRemindersTapersAcrossFutureDays() {
+    func testNoDueWorkloadYieldsSuggestionUntilCardsBecomeDue() {
         let scheduler = BanditScheduler()
         let calendar = Calendar(identifier: .gregorian)
         let now = calendar.date(from: DateComponents(year: 2026, month: 2, day: 20, hour: 0, minute: 1))!
-        let lastInteractive = calendar.date(byAdding: .day, value: -1, to: now)!
+        let dueInThreeDays = calendar.date(byAdding: .day, value: 3, to: now)!
 
         let plan = scheduler.buildReminderPlan(
             now: now,
-            lastInteractiveDate: lastInteractive,
+            lastInteractiveDate: now,
+            dueReviewDates: [dueInThreeDays],
             horizonDays: 5,
             calendar: calendar
         )
 
-        XCTAssertEqual(plan.count, 10)
+        XCTAssertEqual(plan.map(\.deliveryKind), [.suggestion, .suggestion, .suggestion, .reviewReminder, .reviewReminder])
+        XCTAssertEqual(plan.map(\.dueCount), [0, 0, 0, 1, 1])
     }
 
-    func testReminderIdentifiersAreDeterministicByDateAndSlot() {
+    func testExtendedInactivityDropsToOneWeeklyNudge() {
+        let scheduler = BanditScheduler()
+        let calendar = Calendar(identifier: .gregorian)
+        let now = calendar.date(from: DateComponents(year: 2026, month: 2, day: 20, hour: 0, minute: 1))!
+        let lastInteractive = calendar.date(byAdding: .day, value: -11, to: now)!
+
+        let plan = scheduler.buildReminderPlan(
+            now: now,
+            lastInteractiveDate: lastInteractive,
+            dueReviewDates: [lastInteractive],
+            horizonDays: 21,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(plan.map(\.identifier), [
+            "LEXICAL_REMINDER_20260220_2000",
+            "LEXICAL_REMINDER_20260227_2000",
+            "LEXICAL_REMINDER_20260306_2000"
+        ])
+    }
+
+    func testQuietHoursMoveTheReminderToWhenQuietHoursEnd() {
+        let scheduler = BanditScheduler()
+        let calendar = Calendar(identifier: .gregorian)
+        let now = calendar.date(from: DateComponents(year: 2026, month: 2, day: 20, hour: 0, minute: 1))!
+        let cadence = ReminderCadence(reminderHour: 23, quietHoursStart: 22, quietHoursEnd: 8)
+
+        let plan = scheduler.buildReminderPlan(
+            now: now,
+            lastInteractiveDate: now,
+            cadence: cadence,
+            horizonDays: 1,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(plan.map(\.identifier), ["LEXICAL_REMINDER_20260220_0800"])
+        XCTAssertEqual(ReminderCadence(reminderHour: 13, quietHoursStart: 12, quietHoursEnd: 14).deliveryHour, 14)
+        XCTAssertEqual(ReminderCadence(reminderHour: 20, quietHoursStart: 22, quietHoursEnd: 8).deliveryHour, 20)
+    }
+
+    func testReminderCadenceReadsChosenQuietHoursFromDefaults() {
+        let suite = "cadence-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(ReminderCadence(defaults: defaults), ReminderCadence())
+
+        defaults.set(21, forKey: ReminderCadence.quietHoursStartKey)
+        defaults.set(9, forKey: ReminderCadence.quietHoursEndKey)
+        XCTAssertEqual(ReminderCadence(defaults: defaults).deliveryHour, 20)
+        defaults.set(19, forKey: ReminderCadence.quietHoursStartKey)
+        XCTAssertEqual(ReminderCadence(defaults: defaults).deliveryHour, 9)
+    }
+
+    func testReminderIdentifiersAreDeterministicByDateAndHour() {
         let scheduler = BanditScheduler()
         let calendar = Calendar(identifier: .gregorian)
         let now = calendar.date(from: DateComponents(year: 2026, month: 2, day: 20, hour: 0, minute: 1))!
@@ -128,14 +151,10 @@ final class BanditSchedulerTests: XCTestCase {
             calendar: calendar
         )
 
-        XCTAssertEqual(plan.map(\.identifier), [
-            "LEXICAL_REMINDER_20260220_0900",
-            "LEXICAL_REMINDER_20260220_1400",
-            "LEXICAL_REMINDER_20260220_2000"
-        ])
+        XCTAssertEqual(plan.map(\.identifier), ["LEXICAL_REMINDER_20260220_2000"])
     }
 
-    func testReviewedDaySkipsReviewReminderButKeepsSuggestionSlots() {
+    func testReviewedTodayReceivesNoReminderToday() {
         let scheduler = BanditScheduler()
         let calendar = Calendar(identifier: .gregorian)
         let now = calendar.date(from: DateComponents(year: 2026, month: 2, day: 20, hour: 0, minute: 1))!
@@ -145,12 +164,12 @@ final class BanditSchedulerTests: XCTestCase {
             now: now,
             lastInteractiveDate: now,
             reviewedInteractiveDays: reviewedDay,
-            horizonDays: 1,
+            dueReviewDates: [now],
+            horizonDays: 2,
             calendar: calendar
         )
 
-        XCTAssertEqual(plan.map(\.slot), [.nineAM, .twoPM])
-        XCTAssertTrue(plan.allSatisfy { $0.deliveryKind == .suggestion })
+        XCTAssertEqual(plan.map(\.identifier), ["LEXICAL_REMINDER_20260221_2000"])
     }
 
     func testLastInteractiveReviewDateIgnoresImplicitExposure() throws {
@@ -210,7 +229,7 @@ final class BanditSchedulerTests: XCTestCase {
             calendar: calendar
         )
 
-        XCTAssertEqual(plan.count, 20)
+        XCTAssertEqual(plan.count, 12)
     }
 
     func testInactivityDaysComputedFromLatestInteractiveEvent() {
@@ -244,8 +263,8 @@ final class BanditSchedulerTests: XCTestCase {
         )
 
         let scheduled = scheduler.debugReminderIdentifiersForTesting()
-        XCTAssertEqual(scheduled.count, 20)
-        XCTAssertTrue(scheduled.allSatisfy { $0.hasPrefix("LEXICAL_REMINDER_") })
+        XCTAssertEqual(scheduled.count, 12)
+        XCTAssertTrue(scheduled.allSatisfy { $0.hasPrefix(BanditScheduler.reminderIdentifierPrefix) })
     }
 
     func testSyncIsIdempotentForRollingIdentifiers() {
@@ -270,7 +289,7 @@ final class BanditSchedulerTests: XCTestCase {
 
         let identifiers = scheduler.debugReminderIdentifiersForTesting()
         XCTAssertEqual(identifiers.count, Set(identifiers).count)
-        XCTAssertEqual(identifiers.count, 20)
+        XCTAssertEqual(identifiers.count, 12)
     }
 
     func testSyncRemovesLegacyReminderIdentifiers() {
@@ -298,8 +317,9 @@ final class BanditSchedulerTests: XCTestCase {
         XCTAssertFalse(identifiers.contains("LEXICAL_REMINDER_2000"))
     }
 
-    func testToggleOffCancelsAllFixedReminderRequests() {
-        let scheduler = BanditScheduler()
+    func testToggleOffCancelsRemindersArticleReadyAndStagedRoutes() throws {
+        let routes = makeRouteStore()
+        let scheduler = BanditScheduler(pendingRoutes: routes)
         let calendar = Calendar(identifier: .gregorian)
         let now = calendar.date(from: DateComponents(year: 2026, month: 2, day: 20, hour: 0, minute: 1))!
 
@@ -310,6 +330,13 @@ final class BanditSchedulerTests: XCTestCase {
             lastInteractiveDateOverride: now,
             calendar: calendar
         )
+        scheduler.scheduleArticleReadyNotificationIfNeeded(
+            articleId: "article-1", title: "Fresh", notificationsEnabled: true, appIsActive: false
+        )
+        try routes.stage(.reviewSession)
+        XCTAssertFalse(scheduler.debugReminderIdentifiersForTesting().isEmpty)
+        XCTAssertFalse(scheduler.debugArticleReadyIdentifiersForTesting().isEmpty)
+
         scheduler.syncOutOfAppReminderNotifications(
             notificationsEnabled: false,
             authorizationStatusOverride: .authorized,
@@ -319,6 +346,118 @@ final class BanditSchedulerTests: XCTestCase {
         )
 
         XCTAssertTrue(scheduler.debugReminderIdentifiersForTesting().isEmpty)
+        XCTAssertTrue(scheduler.debugArticleReadyIdentifiersForTesting().isEmpty)
+        XCTAssertEqual(routes.pendingCount(), 0)
+    }
+
+    func testArticleReadyIdentifiersShareTheKnownPrefix() {
+        let scheduler = BanditScheduler()
+        scheduler.scheduleArticleReadyNotificationIfNeeded(
+            articleId: "article-1", title: "Fresh", notificationsEnabled: true, appIsActive: false
+        )
+        XCTAssertTrue(scheduler.debugArticleReadyIdentifiersForTesting().allSatisfy {
+            $0.hasPrefix(BanditScheduler.articleReadyIdentifierPrefix)
+        })
+    }
+
+    // MARK: - Actions
+
+    func testNotificationCategoriesExposeStableActions() {
+        let categories = Dictionary(
+            uniqueKeysWithValues: BanditScheduler.notificationCategories().map { ($0.identifier, $0.actions.map(\.identifier)) }
+        )
+        XCTAssertEqual(categories[BanditScheduler.reminderCategoryIdentifier], [NotificationAction.reviewNow])
+        XCTAssertEqual(
+            categories[BanditScheduler.suggestionCategoryIdentifier],
+            [NotificationAction.revealWord, NotificationAction.addToDeck, NotificationAction.ignoreWord]
+        )
+        XCTAssertEqual(categories[BanditScheduler.articleReadyCategoryIdentifier], [NotificationAction.readArticle])
+    }
+
+    func testDefaultAndActionTapsProduceTypedOutcomes() {
+        let id = UUID()
+        let suggestion: [AnyHashable: Any] = [
+            "route": BanditScheduler.routePromptCard, "lemma": " Orbit ", "definition": "Path around a body"
+        ]
+        let promptPayload = NotificationTriagePayload(lemma: " Orbit ", definition: "Path around a body", rank: nil)
+
+        XCTAssertEqual(
+            BanditScheduler.notificationOutcome(
+                actionIdentifier: NotificationAction.reviewNow, userInfo: ["route": BanditScheduler.routeReviewSession]
+            ),
+            .route(.reviewSession)
+        )
+        XCTAssertEqual(
+            BanditScheduler.notificationOutcome(actionIdentifier: NotificationAction.revealWord, userInfo: suggestion),
+            .route(.promptCard(lemma: "orbit", definition: "Path around a body"))
+        )
+        XCTAssertEqual(
+            BanditScheduler.notificationOutcome(actionIdentifier: NotificationAction.addToDeck, userInfo: suggestion),
+            .addToDeck(promptPayload)
+        )
+        XCTAssertEqual(
+            BanditScheduler.notificationOutcome(actionIdentifier: NotificationAction.ignoreWord, userInfo: suggestion),
+            .ignoreWord(promptPayload)
+        )
+        XCTAssertEqual(
+            BanditScheduler.notificationOutcome(
+                actionIdentifier: NotificationAction.readArticle,
+                userInfo: ["route": BanditScheduler.routeReadingTab, "article_id": id.uuidString]
+            ),
+            .route(.article(id: id))
+        )
+        XCTAssertNil(
+            BanditScheduler.notificationOutcome(
+                actionIdentifier: UNNotificationDismissActionIdentifier, userInfo: ["route": BanditScheduler.routeReviewSession]
+            )
+        )
+        XCTAssertNil(
+            BanditScheduler.notificationOutcome(
+                actionIdentifier: NotificationAction.addToDeck, userInfo: ["route": BanditScheduler.routePromptCard]
+            ),
+            "an action without a lemma cannot mutate the deck"
+        )
+    }
+
+    func testAddToDeckActionWritesLearningStateWithoutStagingARoute() throws {
+        let routes = makeRouteStore()
+        let scheduler = BanditScheduler(pendingRoutes: routes)
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let userId = uniqueUserID(prefix: "bandit.action")
+        context.insert(UserProfile(userId: userId, lexicalRank: 1_000))
+        try context.save()
+        setActiveUser(userId)
+
+        let response = try makeNotificationResponse(
+            actionIdentifier: NotificationAction.addToDeck,
+            userInfo: ["route": BanditScheduler.routePromptCard, "lemma": "Orbit", "definition": "Path around a body"]
+        )
+        scheduler.handleNotificationResponse(response, modelContext: context)
+
+        let states = try context.fetch(FetchDescriptor<UserWordState>())
+        XCTAssertEqual(states.map(\.lemma), ["orbit"])
+        XCTAssertEqual(states.first?.status, .learning)
+        XCTAssertEqual(routes.pendingCount(), 0)
+    }
+
+    func testToggleStateNeverShowsOnWhenSystemDenied() {
+        XCTAssertEqual(
+            NotificationToggleState(preferenceEnabled: true, authorizationStatus: .denied),
+            NotificationToggleState(isOn: false, isDeniedBySystem: true)
+        )
+        XCTAssertEqual(
+            NotificationToggleState(preferenceEnabled: true, authorizationStatus: .authorized),
+            NotificationToggleState(isOn: true, isDeniedBySystem: false)
+        )
+        XCTAssertEqual(
+            NotificationToggleState(preferenceEnabled: false, authorizationStatus: .denied),
+            NotificationToggleState(isOn: false, isDeniedBySystem: true)
+        )
+        XCTAssertEqual(
+            NotificationToggleState(preferenceEnabled: false, authorizationStatus: .authorized),
+            NotificationToggleState(isOn: false, isDeniedBySystem: false)
+        )
     }
 
     func testDeniedAuthorizationSkipsReminderScheduling() {

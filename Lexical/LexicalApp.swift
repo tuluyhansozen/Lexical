@@ -52,8 +52,13 @@ class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDele
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        BanditScheduler.shared.handleNotificationResponse(response)
-        completionHandler()
+        // Deck actions write through SwiftData on the main actor; routes are
+        // staged for AppRouter. The delegate was set synchronously at launch
+        // so a cold-start action tap reaches this method.
+        Task { @MainActor in
+            BanditScheduler.shared.handleNotificationResponse(response)
+            completionHandler()
+        }
     }
 }
 #endif

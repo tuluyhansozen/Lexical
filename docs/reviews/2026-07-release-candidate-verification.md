@@ -202,6 +202,47 @@ Not verified here: real notification taps, widget button taps, and Shortcuts
 invocations in extension processes need the physical-device matrix (Task 26);
 the simulator runs prove the file-queue contract and the app-side consumer.
 
-Next: Task 12 (notification actions, cancellation, denial recovery, cadence),
-then Tasks 13–26. Task 9's external service, signing, policy, and
-Apple-account blockers remain unresolved; the project is not release-ready.
+## Task 12 — Notification actions, cancellation, denial recovery, cadence (2026-09-12)
+
+Categories now carry stable actions (`LEXICAL_REVIEW_NOW`,
+`LEXICAL_REVEAL_WORD`, `LEXICAL_ADD_TO_DECK`, `LEXICAL_IGNORE_WORD`,
+`LEXICAL_READ_ARTICLE`). `BanditScheduler.notificationOutcome` is a pure
+mapping from (action, payload) to a typed outcome: foreground taps stage an
+`AppRoute`; add/ignore write through `NotificationTriageService` on the main
+actor without opening the app. The delegate is still assigned synchronously
+in `didFinishLaunching`; an app-hosted test asserts that and that a
+forwarded action reaches the scheduler.
+
+Turning notifications off cancels pending and delivered reminders,
+suggestions, and article-ready requests (shared prefixes
+`LEXICAL_REMINDER_` / `LEXICAL_ARTICLE_READY_`) and discards staged routes.
+
+Cadence: at most one reminder per day at 20:00, moved to the end of the
+user's quiet hours (Settings; default 22–08) when it would fall inside them.
+The reminder is a review reminder when cards are due that day (body uses the
+due count and daily goal), otherwise a new-word suggestion; nothing is sent
+on a day already reviewed; after 11 inactive days only a weekly nudge
+remains. This replaces the previous three-per-day schedule.
+
+Settings: the switch never renders on while the system has denied delivery;
+a denied state shows "Notifications are off in Settings" with an Open
+Settings button, the toggle has an explicit label/value, and the status is
+re-read when the scene becomes active.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Focused tests (scheduler, triage, router) | PASS — 38 tests |
+| Full SwiftPM tests | PASS — 263 tests, 0 failures; `/tmp/LexicalTask12-swift.log` |
+| Full iOS scheme tests | PASS — 273 tests (192 core, 76 app, 5 UI incl. `NotificationRoutingUITests`), 0 failures; `/tmp/LexicalTask12-ios2.log` |
+| Settings denied / authorized states on simulator | PASS — screenshots in the session scratchpad |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask12-release.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Not verified here: real notification delivery, action buttons, and
+Open Settings round-trips need a physical device (Task 26); the simulator
+proves the mapping, cancellation bookkeeping, and the Settings states.
+
+Next: Task 13 (onboarding bypass and replay safety), then Tasks 14–26.
+Task 9's external service, signing, policy, and Apple-account blockers
+remain unresolved; the project is not release-ready.

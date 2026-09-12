@@ -46,6 +46,10 @@ enum E2ETestLaunchConfigurator {
             applyReadingState(tier: .premium, generatedCountInWindow: 0)
         }
 
+        if arguments.contains("--lexical-e2e-notifications-denied") {
+            BanditScheduler.authorizationStatusOverrideForUITests = .denied
+        }
+
         if arguments.contains("--lexical-e2e-pending-prompt") {
             try? PendingRouteStore.appGroup()?.stage(.promptCard(lemma: "spec", definition: "to inspect carefully"))
         }

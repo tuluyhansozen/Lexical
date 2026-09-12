@@ -73,6 +73,7 @@
 		2E59D1B504B211BF362E6376 /* SessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C24E355315DD1548C3BDDF /* SessionManager.swift */; };
 		2E7C65B110916939CC35E0E9 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ADF9C57E30DE852B735F455 /* SettingsView.swift */; };
 		30AA2DF406DFF0666B6F7A2B /* LexicalUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7AAA0CB77BD3EDB982B507D /* LexicalUITests.swift */; };
+		C0D352000000000000000007 /* NotificationRoutingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000007 /* NotificationRoutingUITests.swift */; };
 		3533BBE47EAA42819C30EEF8 /* ReviewWriteCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A60F50789F9DBB4C26519E6 /* ReviewWriteCoordinator.swift */; };
 		38DD75580D06EE906EC6235B /* RemoteArticleService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E212C3E11D567FF6B2CDD64 /* RemoteArticleService.swift */; };
 		3945429B3B785F1EB65E063D /* LexicalTargetingService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C685AAE7E5D2BFEA69C1FD2 /* LexicalTargetingService.swift */; };
@@ -402,6 +403,7 @@
 		A621DD8A0A9A6A3CBD8BA88C /* ActivityGridMonth.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ActivityGridMonth.swift; sourceTree = "<group>"; };
 		A648C1DB0FCE8AAADDEE7997 /* ReviewLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewLog.swift; sourceTree = "<group>"; };
 		A7AAA0CB77BD3EDB982B507D /* LexicalUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LexicalUITests.swift; sourceTree = "<group>"; };
+		C0D351000000000000000007 /* NotificationRoutingUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationRoutingUITests.swift; path = LexicalUITests/NotificationRoutingUITests.swift; sourceTree = SOURCE_ROOT; };
 		AAE45CF40C9CBB2241751761 /* ArticleGeneratorPromptTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ArticleGeneratorPromptTests.swift; sourceTree = "<group>"; };
 		AB141F2EB665220882797EEA /* LexicalTargetingServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LexicalTargetingServiceTests.swift; sourceTree = "<group>"; };
 		AB4217F51BF5A6DD7427357C /* SubscriptionEntitlementService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionEntitlementService.swift; sourceTree = "<group>"; };
@@ -825,6 +827,7 @@
 			isa = PBXGroup;
 			children = (
 				A7AAA0CB77BD3EDB982B507D /* LexicalUITests.swift */,
+				C0D351000000000000000007 /* NotificationRoutingUITests.swift */,
 				0D33F005F005F005F005F005 /* BootstrapAndRecoveryUITests.swift */,
 			);
 			name = LexicalUITests;
@@ -1197,6 +1200,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				30AA2DF406DFF0666B6F7A2B /* LexicalUITests.swift in Sources */,
+				C0D352000000000000000007 /* NotificationRoutingUITests.swift in Sources */,
 				0D33B005B005B005B005B005 /* BootstrapAndRecoveryUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

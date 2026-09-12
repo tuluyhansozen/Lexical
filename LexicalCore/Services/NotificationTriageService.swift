@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-public struct NotificationTriagePayload {
+public struct NotificationTriagePayload: Equatable {
     public let lemma: String?
     public let definition: String?
     public let rank: Int?

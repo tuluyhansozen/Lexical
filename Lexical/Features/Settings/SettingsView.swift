@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 import LexicalCore
 
 /// Settings screen with native iOS controls and semantic token usage.
@@ -10,6 +11,11 @@ struct SettingsView: View {
     @AppStorage("dailyGoal") private var dailyGoal: Int = 5
     @AppStorage("darkModeEnabled") private var darkModeEnabled: Bool = false
     @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
+    @AppStorage(ReminderCadence.quietHoursStartKey) private var quietHoursStart = ReminderCadence().quietHoursStart
+    @AppStorage(ReminderCadence.quietHoursEndKey) private var quietHoursEnd = ReminderCadence().quietHoursEnd
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @State private var authorizationStatus: UNAuthorizationStatus = .notDetermined
     @AppStorage("userName") private var userName: String = "Learner"
     @AppStorage(OnboardingStorageKeys.completed) private var hasCompletedOnboarding = false
     @AppStorage(OnboardingStorageKeys.currentStep) private var onboardingStep = 0
@@ -70,12 +76,20 @@ struct SettingsView: View {
         .task {
             ensureInterestProfileExists()
             dailyGoal = clampedDailyGoal(dailyGoal)
+            authorizationStatus = await BanditScheduler.shared.notificationAuthorizationStatus()
+        }
+        // Returning from the system Settings app must reflect a changed permission.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { @MainActor in authorizationStatus = await BanditScheduler.shared.notificationAuthorizationStatus() }
         }
         .onChange(of: notificationsEnabled) { _, isEnabled in
             Task { @MainActor in
                 await handleNotificationToggleChange(isEnabled)
             }
         }
+        .onChange(of: quietHoursStart) { _, _ in resyncReminders() }
+        .onChange(of: quietHoursEnd) { _, _ in resyncReminders() }
         .alert(
             "Restore Purchases",
             isPresented: Binding(
@@ -244,8 +258,13 @@ struct SettingsView: View {
         .appCardSurface()
     }
 
+    private var notificationToggleState: NotificationToggleState {
+        NotificationToggleState(preferenceEnabled: notificationsEnabled, authorizationStatus: authorizationStatus)
+    }
+
     private var notificationsCard: some View {
-        VStack(alignment: .leading, spacing: LayoutTokens.spacing16) {
+        let toggleState = notificationToggleState
+        return VStack(alignment: .leading, spacing: LayoutTokens.spacing16) {
             Text("Notifications")
                 .font(.sectionTitle)
                 .foregroundStyle(Color.uiTextPrimary)
@@ -257,14 +276,75 @@ struct SettingsView: View {
 
                 Spacer(minLength: 0)
 
-                Toggle("", isOn: $notificationsEnabled)
-                    .labelsHidden()
-                    .tint(Color.uiAccentPrimary)
+                // The preference is kept, but the switch never looks on while
+                // the system has denied delivery.
+                Toggle("Study Reminders", isOn: Binding(
+                    get: { toggleState.isOn },
+                    set: { notificationsEnabled = $0 }
+                ))
+                .labelsHidden()
+                .tint(Color.uiAccentPrimary)
+                .accessibilityLabel("Study reminders")
+                .accessibilityValue(toggleState.isOn ? "On" : "Off")
+                .accessibilityIdentifier("settings.notificationsToggle")
+            }
+
+            if toggleState.isDeniedBySystem {
+                Text("Notifications are off in Settings")
+                    .font(.captionText)
+                    .foregroundStyle(Color.uiTextSecondary)
+                    .accessibilityIdentifier("settings.notificationsDenied")
+                Button("Open Settings") {
+                    if let url = Self.systemSettingsURL { openURL(url) }
+                }
+                .buttonStyle(.appSecondaryOutline)
+                .accessibilityIdentifier("settings.openSystemSettings")
+            } else if toggleState.isOn {
+                quietHoursRow
             }
         }
         .padding(LayoutTokens.spacing20)
         .appCardSurface()
     }
+
+    private var quietHoursRow: some View {
+        HStack(spacing: LayoutTokens.spacing8) {
+            Text("Quiet hours")
+                .font(.captionText)
+                .foregroundStyle(Color.uiTextSecondary)
+            Spacer(minLength: 0)
+            hourPicker("Quiet hours start", selection: $quietHoursStart)
+            Text("to")
+                .font(.captionText)
+                .foregroundStyle(Color.uiTextSecondary)
+            hourPicker("Quiet hours end", selection: $quietHoursEnd)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    private func hourPicker(_ label: String, selection: Binding<Int>) -> some View {
+        Picker(label, selection: selection) {
+            ForEach(0..<24, id: \.self) { hour in
+                Text(Self.hourFormatter.string(from: Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now))
+                    .tag(hour)
+            }
+        }
+        .labelsHidden()
+        .tint(Color.uiAccentPrimary)
+        .accessibilityLabel(label)
+    }
+
+#if canImport(UIKit)
+    private static let systemSettingsURL = URL(string: UIApplication.openSettingsURLString)
+#else
+    private static let systemSettingsURL: URL? = nil
+#endif
+
+    private static let hourFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("j")
+        return formatter
+    }()
 
     private var widgetsCard: some View {
         Button {
@@ -396,28 +476,24 @@ struct SettingsView: View {
 
     @MainActor
     private func handleNotificationToggleChange(_ isEnabled: Bool) async {
+        let scheduler = BanditScheduler.shared
         if !isEnabled {
-            BanditScheduler.shared.cancelOutOfAppReminderNotifications()
+            scheduler.cancelAppOwnedNotifications()
             return
         }
 
-        let scheduler = BanditScheduler.shared
-        let status = await scheduler.notificationAuthorizationStatus()
-        switch status {
-        case .authorized, .provisional:
-            scheduler.syncOutOfAppReminderNotifications(notificationsEnabled: true)
-        case .notDetermined:
-            let granted = await scheduler.requestNotificationAuthorization()
-            if granted {
-                scheduler.syncOutOfAppReminderNotifications(notificationsEnabled: true)
-            } else {
-                notificationsEnabled = false
-                scheduler.cancelOutOfAppReminderNotifications()
-            }
-        default:
-            notificationsEnabled = false
-            scheduler.cancelOutOfAppReminderNotifications()
+        if await scheduler.notificationAuthorizationStatus() == .notDetermined {
+            _ = await scheduler.requestNotificationAuthorization()
         }
+        // A denied status keeps the preference but renders the switch off and
+        // shows the recovery notice; nothing is scheduled until it is granted.
+        authorizationStatus = await scheduler.notificationAuthorizationStatus()
+        scheduler.syncOutOfAppReminderNotifications(notificationsEnabled: true)
+    }
+
+    private func resyncReminders() {
+        guard notificationToggleState.isOn else { return }
+        BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: true)
     }
 }
 

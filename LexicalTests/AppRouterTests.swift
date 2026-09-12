@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 import XCTest
 import LexicalCore
 @testable import Lexical
@@ -72,6 +73,42 @@ final class AppRouterTests: XCTestCase {
         XCTAssertEqual(router.reviewStartSignal, 0)
         XCTAssertEqual(store.pendingCount(), 0)
     }
+
+#if canImport(UIKit)
+    /// Cold-start action taps are delivered to whatever delegate exists when
+    /// the process finishes launching; a lazily assigned delegate drops them.
+    func testLaunchAssignsNotificationDelegateSynchronouslyAndForwardsTaps() throws {
+        let delegate = AppDelegate()
+        _ = delegate.application(UIApplication.shared, didFinishLaunchingWithOptions: nil)
+        XCTAssertTrue(UNUserNotificationCenter.current().delegate === delegate)
+
+        // The host app's router consumes the staged file immediately, so the
+        // observable proof of forwarding is the staging notification itself.
+        let staged = expectation(forNotification: PendingRouteStore.stagedNotification, object: nil)
+        let completed = expectation(description: "completion handler called")
+        delegate.userNotificationCenter(
+            UNUserNotificationCenter.current(),
+            didReceive: try makeNotificationResponse(
+                actionIdentifier: NotificationAction.reviewNow,
+                userInfo: ["route": BanditScheduler.routeReviewSession]
+            )
+        ) { completed.fulfill() }
+        wait(for: [staged, completed], timeout: 2)
+    }
+
+    private func makeNotificationResponse(actionIdentifier: String, userInfo: [AnyHashable: Any]) throws -> UNNotificationResponse {
+        let notificationType = try XCTUnwrap(NSClassFromString("UNNotification") as? NSObject.Type)
+        let responseType = try XCTUnwrap(NSClassFromString("UNNotificationResponse") as? NSObject.Type)
+        let content = UNMutableNotificationContent()
+        content.userInfo = userInfo
+        let notification = notificationType.init()
+        notification.setValue(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil), forKey: "request")
+        let response = responseType.init()
+        response.setValue(actionIdentifier, forKey: "actionIdentifier")
+        response.setValue(notification, forKey: "notification")
+        return try XCTUnwrap(response as? UNNotificationResponse)
+    }
+#endif
 
     private func makeStore() -> PendingRouteStore {
         PendingRouteStore(directoryURL: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
