@@ -16,7 +16,7 @@ struct StorageRecoveryView: View {
             Spacer()
 
             Image(systemName: "externaldrive.badge.exclamationmark")
-                .font(.system(size: 56))
+                .scaledSystemFont(size: 56)
                 .foregroundStyle(Color.uiAccentPrimary)
                 .accessibilityHidden(true)
 

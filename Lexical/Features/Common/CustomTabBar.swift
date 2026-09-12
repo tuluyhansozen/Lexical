@@ -33,6 +33,10 @@ struct CustomTabBar: View {
                 }
                 .buttonStyle(.plain)
                 .frame(minWidth: spec.minimumHitTarget, minHeight: spec.contentHeight)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .accessibilityShowsLargeContentViewer {
+                    Label(tab.label, systemImage: tab.symbolName)
+                }
                 .accessibilityLabel(tab.label)
                 .accessibilityValue(selectedTab == tab.id ? "Selected" : "Not selected")
                 .accessibilityIdentifier(tab.testID)
@@ -53,15 +57,15 @@ struct CustomTabBar: View {
     private func tabIcon(_ tab: TabIconItem) -> some View {
         VStack(spacing: 2) {
             Image(systemName: selectedTab == tab.id ? tab.selectedSymbolName : tab.symbolName)
-                .font(.system(size: spec.iconSize, weight: .medium))
+                .scaledSystemFont(size: spec.iconSize, weight: .medium)
                 .frame(width: spec.minimumHitTarget, height: 24, alignment: .center)
 
             Text(tab.label)
-                .font(.system(size: 10, weight: selectedTab == tab.id ? .semibold : .regular))
+                .scaledSystemFont(size: 10, weight: selectedTab == tab.id ? .semibold : .regular)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .frame(width: spec.minimumHitTarget, height: spec.minimumHitTarget, alignment: .center)
+        .frame(minWidth: spec.minimumHitTarget, minHeight: spec.minimumHitTarget, alignment: .center)
     }
 }
 

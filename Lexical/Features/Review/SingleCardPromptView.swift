@@ -10,6 +10,7 @@ struct SingleCardPromptView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var card: ReviewCard?
     @State private var revealAnswer = false
@@ -41,58 +42,63 @@ struct SingleCardPromptView: View {
                 } else if isLoading {
                     ProgressView("Loading card...")
                 } else if let card {
-                    VStack(spacing: 0) {
-                        RecallHeaderView(
-                            spec: spec,
-                            colorScheme: colorScheme,
-                            scale: scale,
-                            title: "Prompt Card",
-                            subtitle: "Single-card recall check"
-                        )
-                        .accessibilityIdentifier("prompt.title")
-                        .padding(.top, spec.headerTopPadding * scale)
-                        .padding(.bottom, spec.headerBottomPadding * scale)
-                        .padding(.horizontal, spec.horizontalPadding * scale)
-
-                        RecallProgressTrackView(
-                            spec: spec,
-                            colorScheme: colorScheme,
-                            value: revealAnswer ? 1 : 0,
-                            total: 1
-                        )
-                        .padding(.horizontal, spec.horizontalPadding * scale)
-                        .padding(.bottom, spec.contentTopSpacing * scale)
-
-                        Spacer(minLength: 8 * scale)
-
-                        FlashcardView(
-                            spec: spec,
-                            colorScheme: colorScheme,
-                            scale: scale,
-                            item: card,
-                            onFlip: {
-                                revealAnswer = true
-                            },
-                            isFlipped: Binding(
-                                get: { revealAnswer },
-                                set: { if $0 { revealAnswer = true } }
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            RecallHeaderView(
+                                spec: spec,
+                                colorScheme: colorScheme,
+                                scale: scale,
+                                title: "Prompt Card",
+                                subtitle: "Single-card recall check"
                             )
-                        )
-                        .padding(.horizontal, spec.horizontalPadding * scale)
+                            .accessibilityIdentifier("prompt.title")
+                            .padding(.top, spec.headerTopPadding * scale)
+                            .padding(.bottom, spec.headerBottomPadding * scale)
+                            .padding(.horizontal, spec.horizontalPadding * scale)
 
-                        if !revealAnswer {
-                            promptInputRow(scale: scale)
-                                .padding(.horizontal, spec.horizontalPadding * scale)
-                                .padding(.top, 12 * scale)
+                            RecallProgressTrackView(
+                                spec: spec,
+                                colorScheme: colorScheme,
+                                value: revealAnswer ? 1 : 0,
+                                total: 1
+                            )
+                            .padding(.horizontal, spec.horizontalPadding * scale)
+                            .padding(.bottom, spec.contentTopSpacing * scale)
+
+                            Spacer(minLength: 8 * scale)
+
+                            FlashcardView(
+                                spec: spec,
+                                colorScheme: colorScheme,
+                                scale: scale,
+                                item: card,
+                                onFlip: {
+                                    revealAnswer = true
+                                },
+                                isFlipped: Binding(
+                                    get: { revealAnswer },
+                                    set: { if $0 { revealAnswer = true } }
+                                )
+                            )
+                            .padding(.horizontal, spec.horizontalPadding * scale)
+
+                            if !revealAnswer {
+                                promptInputRow(scale: scale)
+                                    .padding(.horizontal, spec.horizontalPadding * scale)
+                                    .padding(.top, 12 * scale)
+                            }
+
+                            Spacer(minLength: 16 * scale)
+
+                            answerActions(card: card, scale: scale)
+                                .opacity(revealAnswer ? 1 : 0)
+                                .disabled(!revealAnswer)
+                                .accessibilityHidden(!revealAnswer)
+                            Spacer(minLength: 8 * scale)
                         }
-
-                        Spacer(minLength: 16 * scale)
-
-                        answerActions(card: card, scale: scale)
-                            .opacity(revealAnswer ? 1 : 0)
-                            .disabled(!revealAnswer)
-                        Spacer(minLength: 8 * scale)
+                        .frame(minHeight: geometry.size.height)
                     }
+                    .scrollBounceBehavior(.basedOnSize)
                 } else {
                     VStack(spacing: 12) {
                         Text("Unable to load card.")
@@ -130,10 +136,10 @@ struct SingleCardPromptView: View {
             RecallCardSurface(spec: spec, colorScheme: colorScheme, scale: scale) {
                 VStack(alignment: .leading, spacing: 12 * scale) {
                     Text("Removed")
-                        .font(.system(size: 30 * scale, weight: .semibold, design: .rounded))
+                        .scaledSystemFont(size: 30 * scale, weight: .semibold, design: .rounded)
                         .foregroundStyle(spec.titleColor(for: colorScheme))
                     Text("\(token.card.lemma) will not appear in reviews.")
-                        .font(.system(size: 16 * scale, weight: .regular))
+                        .scaledSystemFont(size: 16 * scale, weight: .regular)
                         .foregroundStyle(spec.subtitleColor(for: colorScheme))
                 }
             }
@@ -154,10 +160,10 @@ struct SingleCardPromptView: View {
             RecallCardSurface(spec: spec, colorScheme: colorScheme, scale: scale) {
                 VStack(alignment: .leading, spacing: 12 * scale) {
                     Text("Saved")
-                        .font(.system(size: 30 * scale, weight: .semibold, design: .rounded))
+                        .scaledSystemFont(size: 30 * scale, weight: .semibold, design: .rounded)
                         .foregroundStyle(spec.titleColor(for: colorScheme))
                     Text(message)
-                        .font(.system(size: 16 * scale, weight: .regular))
+                        .scaledSystemFont(size: 16 * scale, weight: .regular)
                         .foregroundStyle(spec.subtitleColor(for: colorScheme))
                 }
             }
@@ -175,7 +181,7 @@ struct SingleCardPromptView: View {
     private func answerActions(card: ReviewCard, scale: CGFloat) -> some View {
         VStack(spacing: 24 * scale) {
             // Contextual Actions
-            HStack(spacing: 12 * scale) {
+            AdaptiveHStack(spacing: 12 * scale) {
                 Button {
                     infoCard = card
                     infoData = WordDetailDataBuilder.build(
@@ -194,7 +200,7 @@ struct SingleCardPromptView: View {
                     }
                 } label: {
                     Text("Info")
-                        .font(.system(size: 13 * scale, weight: .medium))
+                        .scaledSystemFont(size: 13 * scale, weight: .medium)
                         .foregroundStyle(spec.titleColor(for: colorScheme))
                         .frame(maxWidth: .infinity, minHeight: spec.figmaActionButtonHeight * scale)
                         .background(spec.figmaInfoButtonBackground)
@@ -207,7 +213,7 @@ struct SingleCardPromptView: View {
                     isConfirmingRemoval = true
                 } label: {
                     Text("Remove")
-                        .font(.system(size: 13 * scale, weight: .medium))
+                        .scaledSystemFont(size: 13 * scale, weight: .medium)
                         .foregroundStyle(spec.figmaRemoveButtonText)
                         .frame(maxWidth: .infinity, minHeight: spec.figmaActionButtonHeight * scale)
                         .background(spec.figmaRemoveButtonBackground)
@@ -218,7 +224,7 @@ struct SingleCardPromptView: View {
             .buttonStyle(.plain)
 
             // Grading Toolbar
-            HStack(spacing: 16 * scale) {
+            AdaptiveHStack(spacing: 16 * scale) {
                 RecallGradeActionButton(
                     spec: spec,
                     colorScheme: colorScheme,
@@ -271,7 +277,7 @@ struct SingleCardPromptView: View {
                 .submitLabel(.done)
                 .onSubmit { checkAnswer() }
                 .padding(.horizontal, 12)
-                .frame(height: 44)
+                .frame(minHeight: 44)
                 .background(Color.uiSurfaceElevated)
                 .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.controlRadius, style: .continuous))
                 .overlay(
@@ -282,20 +288,20 @@ struct SingleCardPromptView: View {
 
             if let answerResult {
                 Text(Self.feedback(for: answerResult))
-                    .font(.system(size: 14 * scale, weight: .medium))
+                    .scaledSystemFont(size: 14 * scale, weight: .medium)
                     .foregroundStyle(answerResult == .correct ? Color.uiAccentPrimary : spec.subtitleColor(for: colorScheme))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("prompt.answerFeedback")
             }
 
-            HStack(spacing: 10 * scale) {
+            AdaptiveHStack(spacing: 10 * scale) {
                 Button("Check") { checkAnswer() }
                     .buttonStyle(.appPrimaryFilled)
                     .accessibilityIdentifier("prompt.checkButton")
 
                 // Revealing is a separate choice from checking.
                 Button("Reveal answer") {
-                    withAnimation(.easeInOut(duration: spec.revealDuration)) { revealAnswer = true }
+                    withAnimation(MotionTokens.animation(spec.revealDuration, reduceMotion: reduceMotion)) { revealAnswer = true }
                 }
                 .buttonStyle(.appSecondaryOutline)
                 .accessibilityIdentifier("prompt.revealButton")

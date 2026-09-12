@@ -69,7 +69,7 @@ struct ExploreView: View {
         .onAppear {
             buildMatrix()
             if !hasSeenGraphHint {
-                withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+                withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
                     showGraphHint = true
                 }
             }
@@ -109,7 +109,7 @@ struct ExploreView: View {
 
         return VStack(alignment: .leading, spacing: 6 * scale) {
             Text(visualSpec.titleText)
-                .font(.system(size: visualSpec.titleFontSize * scale, weight: .bold, design: .default))
+                .scaledSystemFont(size: visualSpec.titleFontSize * scale, weight: .bold, design: .default)
                 .kerning(visualSpec.titleKerning * scale)
                 .tracking(0.4)
                 .foregroundStyle(titleColor)
@@ -119,7 +119,7 @@ struct ExploreView: View {
                 .accessibilityIdentifier("explore.headerTitle")
 
             Text(visualSpec.subtitleText)
-                .font(.system(size: visualSpec.subtitleFontSize * scale, weight: .medium, design: .default))
+                .scaledSystemFont(size: visualSpec.subtitleFontSize * scale, weight: .medium, design: .default)
                 .kerning(visualSpec.subtitleKerning * scale)
                 .foregroundStyle(subtitleColor)
                 .minimumScaleFactor(0.85)
@@ -154,7 +154,7 @@ struct ExploreView: View {
                 .contentShape(Rectangle())
                 .gesture(graphGestures(canvas: canvasSize))
                 .onTapGesture(count: 2) { resetGraphTransform() }
-                .animation(reduceMotion ? nil : .easeInOut(duration: MotionTokens.standard), value: graphTransform)
+                .animation(MotionTokens.animation(reduceMotion: reduceMotion), value: graphTransform)
                 // No identifier on the stage: SwiftUI would push it onto every node.
                 .accessibilityAction(named: "Reset graph position") { resetGraphTransform() }
         }
@@ -225,13 +225,13 @@ struct ExploreView: View {
                 )
         }
         .buttonStyle(.plain)
-        .scaleEffect(selectedNodeID == node.id ? 1.08 : 1.0)
+        .scaleEffect(selectedNodeID == node.id && !reduceMotion ? 1.08 : 1.0)
         .position(position(for: node, in: size))
         .accessibilityIdentifier(node.accessibilityID)
         .accessibilityLabel(ExploreNodeLabelPolicy.accessibilityLabel(for: node.label))
         .accessibilityHint(node.role == .root ? rootMeaning : "Double tap for details")
         .accessibilityValue(node.role == .leaf ? statusSummary(for: node) : "Root")
-        .animation(.easeInOut(duration: MotionTokens.standard), value: selectedNodeID)
+        .animation(MotionTokens.animation(reduceMotion: reduceMotion), value: selectedNodeID)
     }
 
     @ViewBuilder
@@ -239,11 +239,11 @@ struct ExploreView: View {
         if node.role == .root {
             VStack(spacing: 2 * scale) {
                 Text(node.label.lowercased())
-                    .font(.system(size: visualSpec.rootPrimaryFontSize * scale, weight: .bold, design: .serif))
+                    .scaledSystemFont(size: visualSpec.rootPrimaryFontSize * scale, weight: .bold, design: .serif)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Text("root")
-                    .font(.system(size: visualSpec.rootSecondaryFontSize * scale, weight: .regular, design: .default))
+                    .scaledSystemFont(size: visualSpec.rootSecondaryFontSize * scale, weight: .regular, design: .default)
                     .foregroundStyle(visualSpec.rootSubtitleColor)
                     .lineLimit(1)
             }
@@ -254,7 +254,7 @@ struct ExploreView: View {
                     dynamicTypeSize: dynamicTypeSize
                 )
             )
-            .font(.system(size: visualSpec.leafFontSize * scale, weight: .regular, design: .default))
+            .scaledSystemFont(size: visualSpec.leafFontSize * scale, weight: .regular, design: .default)
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.65)
@@ -309,7 +309,7 @@ struct ExploreView: View {
                 Spacer(minLength: 0)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .scaledSystemFont(size: 12, weight: .semibold)
                     .foregroundStyle(Color.uiTextSecondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -567,13 +567,13 @@ private extension ExploreView {
                 .foregroundStyle(Color.uiTextPrimary)
 
             Text("Tap a node for details. Drag to move the map, pinch to zoom, and double-tap to reset.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledSystemFont(size: 13, weight: .regular)
                 .foregroundStyle(Color.uiTextSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             Button("Got it") {
                 hasSeenGraphHint = true
-                withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+                withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
                     showGraphHint = false
                 }
             }

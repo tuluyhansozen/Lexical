@@ -36,7 +36,7 @@ struct StatsView: View {
                 // MARK: - Title
                 VStack(spacing: 0) {
                     Text("Learning Statistics")
-                        .font(.system(size: 24, weight: .semibold, design: .serif))
+                        .scaledSystemFont(size: 24, weight: .semibold, design: .serif)
                         .tracking(-0.24)
                         .foregroundStyle(Color.uiTextPrimary)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -135,10 +135,10 @@ struct StatsView: View {
     private func errorCard(message: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Statistics unavailable", systemImage: "exclamationmark.triangle")
-                .font(.system(size: 17, weight: .semibold))
+                .scaledSystemFont(size: 17, weight: .semibold)
                 .foregroundStyle(Color.uiTextPrimary)
             Text("Your review history could not be read. Nothing was changed. \(message)")
-                .font(.system(size: 13))
+                .scaledSystemFont(size: 13)
                 .foregroundStyle(Color.uiTextSecondary)
             Button("Retry") { Task { await loadStats() } }
                 .buttonStyle(.appPrimaryFilled)
@@ -181,10 +181,10 @@ struct StatsView: View {
                     HStack(spacing: 4) {
                         if !isUnlocked {
                             Image(systemName: "lock.fill")
-                                .font(.system(size: 10, weight: .bold))
+                                .scaledSystemFont(size: 10, weight: .bold)
                         }
                         Text(period.label)
-                            .font(.system(size: 14, weight: isSelected ? .semibold : .medium, design: .default))
+                            .scaledSystemFont(size: 14, weight: isSelected ? .semibold : .medium, design: .default)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(
@@ -202,7 +202,7 @@ struct StatsView: View {
             }
         }
         .padding(4)
-        .frame(minHeight: 36)
+        .frame(minHeight: AppButtonTokens.minimumHitTarget)
         .background(Color.uiSurface)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
@@ -213,16 +213,16 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top) {
                 Text("Retention Curve")
-                    .font(.system(size: 18, weight: .semibold, design: .default))
+                    .scaledSystemFont(size: 18, weight: .semibold, design: .default)
                     .tracking(-0.75)
                     .foregroundStyle(Color.uiTextPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 10, weight: .bold))
+                        .scaledSystemFont(size: 10, weight: .bold)
                     Text(retentionLabel)
-                        .font(.system(size: 12, weight: .medium))
+                        .scaledSystemFont(size: 12, weight: .medium)
                 }
                 .foregroundStyle(Color.retentionBadgeText)
                 .padding(.horizontal, 8)
@@ -235,7 +235,7 @@ struct StatsView: View {
 
             if curvePoints.isEmpty {
                 Text("Start a practice session to unlock your retention curve.")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledSystemFont(size: 13, weight: .regular)
                     .foregroundStyle(Color.uiTextSecondary)
                     .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
             } else {
@@ -276,7 +276,7 @@ struct StatsView: View {
                         AxisValueLabel {
                             if let day = value.as(Double.self) {
                                 Text(curveXLabel(for: day))
-                                    .font(.system(size: 11, weight: .medium))
+                                    .scaledSystemFont(size: 11, weight: .medium)
                                     .foregroundStyle(Color.uiTextSecondary)
                             }
                         }
@@ -299,12 +299,12 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Activity Heatmap")
-                    .font(.system(size: 18, weight: .semibold, design: .default))
+                    .scaledSystemFont(size: 18, weight: .semibold, design: .default)
                     .tracking(-0.75)
                     .foregroundStyle(Color.uiTextPrimary)
                     .accessibilityAddTraits(.isHeader)
                 Text("Daily review activity")
-                    .font(.system(size: 13))
+                    .scaledSystemFont(size: 13)
                     .foregroundStyle(Color.uiTextSecondary)
             }
 
@@ -325,7 +325,7 @@ struct StatsView: View {
             // Legend
             HStack(spacing: 6) {
                 Text("Less")
-                    .font(.system(size: 12, weight: .medium))
+                    .scaledSystemFont(size: 12, weight: .medium)
                     .foregroundStyle(Color.uiTextSecondary)
 
                 HStack(spacing: 6) {
@@ -333,7 +333,7 @@ struct StatsView: View {
                 }
 
                 Text("More")
-                    .font(.system(size: 12, weight: .medium))
+                    .scaledSystemFont(size: 12, weight: .medium)
                     .foregroundStyle(Color.uiTextSecondary)
             }
             .accessibilityElement(children: .ignore)
@@ -457,15 +457,15 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: "chart.bar.xaxis")
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledSystemFont(size: 14, weight: .semibold)
                     .foregroundStyle(Color.uiAccentPrimary)
                 Text("No data yet")
-                    .font(.system(size: 17, weight: .semibold))
+                    .scaledSystemFont(size: 17, weight: .semibold)
                     .foregroundStyle(Color.uiTextPrimary)
             }
 
             Text("Complete your first recall session to start tracking retention and activity.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledSystemFont(size: 13, weight: .regular)
                 .foregroundStyle(Color.uiTextSecondary)
 
             Button(emptyState.ctaTitle) {
@@ -530,17 +530,17 @@ private struct AcquiredStatCard: View {
     var body: some View {
         VStack(spacing: 8) {
             Text("ACQUIRED")
-                .font(.system(size: 10, weight: .medium, design: .default))
+                .scaledSystemFont(size: 10, weight: .medium, design: .default)
                 .foregroundStyle(Color.uiTextSecondary)
                 .tracking(0.52)
 
             Text(value)
-                .font(.system(size: 28, weight: .bold, design: .serif))
+                .scaledSystemFont(size: 28, weight: .bold, design: .serif)
                 .tracking(-0.24)
                 .foregroundStyle(Color.uiTextPrimary)
 
             Text("+\(deltaCountStr) \(deltaLabel)")
-                .font(.system(size: 11, weight: .medium))
+                .scaledSystemFont(size: 11, weight: .medium)
                 .tracking(0.24)
                 .foregroundStyle(Color.uiAccentPrimary)
         }
@@ -561,17 +561,17 @@ private struct RetentionStatCard: View {
     var body: some View {
         VStack(spacing: 8) {
             Text("RETENTION")
-                .font(.system(size: 10, weight: .medium, design: .default))
+                .scaledSystemFont(size: 10, weight: .medium, design: .default)
                 .foregroundStyle(Color.uiTextSecondary)
                 .tracking(0.52)
 
             Text(value)
-                .font(.system(size: 28, weight: .bold, design: .serif))
+                .scaledSystemFont(size: 28, weight: .bold, design: .serif)
                 .tracking(-0.24)
                 .foregroundStyle(Color.uiTextPrimary)
 
             Text(label)
-                .font(.system(size: 11, weight: .medium))
+                .scaledSystemFont(size: 11, weight: .medium)
                 .tracking(0.24)
                 .foregroundStyle(Color.uiTextSecondary)
         }
@@ -591,21 +591,21 @@ private struct StreakStatCard: View {
     var body: some View {
         VStack(spacing: 8) {
             Text("STREAK")
-                .font(.system(size: 10, weight: .medium, design: .default))
+                .scaledSystemFont(size: 10, weight: .medium, design: .default)
                 .foregroundStyle(Color.uiTextSecondary)
                 .tracking(0.52)
 
             HStack(spacing: 4) {
                 Text("🔥")
-                    .font(.system(size: 20))
+                    .scaledSystemFont(size: 20)
                 Text(value)
-                    .font(.system(size: 28, weight: .bold, design: .serif))
+                    .scaledSystemFont(size: 28, weight: .bold, design: .serif)
                     .tracking(-0.24)
                     .foregroundStyle(Color.uiTextPrimary)
             }
 
             Text("Keep it up!")
-                .font(.system(size: 11, weight: .medium))
+                .scaledSystemFont(size: 11, weight: .medium)
                 .tracking(0.24)
                 .foregroundStyle(Color.uiTextSecondary)
         }

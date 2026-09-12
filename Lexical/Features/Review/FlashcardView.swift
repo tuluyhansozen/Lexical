@@ -10,11 +10,12 @@ struct FlashcardView: View {
     let onFlip: () -> Void
 
     @Binding var isFlipped: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewBuilder
     private func cardTitle(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: spec.sectionLabelFontSize * scale, weight: .semibold, design: .rounded))
+            .scaledSystemFont(size: spec.sectionLabelFontSize * scale, weight: .semibold, design: .rounded)
             .foregroundStyle(Color(white: colorScheme == .dark ? 0.7 : 0.4))
             .tracking(0.8)
             .accessibilityAddTraits(.isHeader)
@@ -27,11 +28,10 @@ struct FlashcardView: View {
             Spacer(minLength: 8 * scale)
             VStack(alignment: .center, spacing: 16 * scale) {
                 Text(displayWord(item.lemma))
-                    .font(.system(size: spec.answerWordFontSize * scale, weight: .semibold, design: .serif))
+                    .scaledSystemFont(size: spec.answerWordFontSize * scale, weight: .semibold, design: .serif)
                     .tracking(0.07)
                     .foregroundStyle(spec.titleColor(for: colorScheme))
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
 
                 Rectangle()
                     .fill(Color.cardDivider)
@@ -39,7 +39,7 @@ struct FlashcardView: View {
 
                 let answerSentence = generateAnswerSentence(sentence: item.contextSentence, targetResult: item.lemma)
                 Text(answerSentence)
-                    .font(.system(size: spec.supportingFontSize * scale, weight: .regular))
+                    .scaledSystemFont(size: spec.supportingFontSize * scale, weight: .regular)
                     .tracking(-0.23)
                     .foregroundStyle(spec.titleColor(for: colorScheme))
                     .lineSpacing(4 * scale)
@@ -58,7 +58,7 @@ struct FlashcardView: View {
             Spacer(minLength: 8 * scale)
             VStack(alignment: .center, spacing: 12 * scale) {
                 Text(maskedSentence(item.contextSentence, lemma: item.lemma))
-                    .font(.system(size: spec.sentenceFontSize * scale, weight: .regular, design: .default))
+                    .scaledSystemFont(size: spec.sentenceFontSize * scale, weight: .regular, design: .default)
                     .tracking(-0.23)
                     .foregroundStyle(spec.titleColor(for: colorScheme))
                     .lineSpacing(4 * scale)
@@ -139,7 +139,7 @@ struct FlashcardView: View {
     }
 
     private func flipCard() {
-        withAnimation(.easeInOut(duration: MotionTokens.emphasis)) {
+        withAnimation(MotionTokens.animation(MotionTokens.emphasis, reduceMotion: reduceMotion)) {
             isFlipped.toggle()
             if isFlipped { onFlip() }
         }

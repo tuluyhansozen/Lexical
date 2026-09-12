@@ -12,18 +12,16 @@ struct RecallHeaderView: View {
     var body: some View {
         VStack(alignment: .center, spacing: 4 * scale) {
             Text(title)
-                .font(.system(size: spec.headerTitleFontSize * scale, weight: .semibold))
+                .scaledSystemFont(size: spec.headerTitleFontSize * scale, weight: .semibold)
                 .tracking(0.47)
                 .foregroundStyle(spec.titleColor(for: colorScheme))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
 
             Text(subtitle)
-                .font(.system(size: spec.headerSubtitleFontSize * scale, weight: .regular))
+                .scaledSystemFont(size: spec.headerSubtitleFontSize * scale, weight: .regular)
                 .foregroundStyle(spec.subtitleColor(for: colorScheme))
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
+                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, alignment: .center)
     }
@@ -122,7 +120,7 @@ struct RecallGradeActionButton: View {
     var body: some View {
         Button(action: action) {
             Text(title.uppercased())
-                .font(.system(size: 11 * scale, weight: .semibold))
+                .scaledSystemFont(size: 11 * scale, weight: .semibold)
                 .tracking(1.0 * scale)
                 .foregroundStyle(spec.gradeTextColor(for: grade, colorScheme: colorScheme))
                 .frame(

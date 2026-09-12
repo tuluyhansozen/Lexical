@@ -19,7 +19,7 @@ struct ActivityGridWeek: View {
 
                     VStack(spacing: 6) {
                         Text(dayLabel(from: point.date))
-                            .font(.system(size: labelSize, weight: .medium, design: .rounded))
+                            .scaledSystemFont(size: labelSize, weight: .medium, design: .rounded)
                             .foregroundStyle(Color.uiTextSecondary)
                             .accessibilityHidden(true)
 
@@ -46,7 +46,7 @@ struct ActivityGridWeek: View {
 
                             if point.count > 0 {
                                 Text("\(point.count)")
-                                    .font(.system(size: countSize, weight: .medium, design: .rounded))
+                                    .scaledSystemFont(size: countSize, weight: .medium, design: .rounded)
                                     .foregroundStyle(textColor(for: level))
                             }
                         }

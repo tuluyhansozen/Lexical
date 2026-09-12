@@ -27,9 +27,9 @@ struct ArticleCardView: View {
 
                 HStack(spacing: 4) {
                     Image(systemName: "clock")
-                        .font(.system(size: 9, weight: .regular))
+                        .scaledSystemFont(size: 9, weight: .regular)
                     Text(estimatedReadTimeLabel)
-                        .font(.system(size: 12, weight: .regular))
+                        .scaledSystemFont(size: 12, weight: .regular)
                         .tracking(0.62)
                 }
                 .foregroundStyle(Color.uiTextSecondary)
@@ -50,7 +50,7 @@ struct ArticleCardView: View {
 
             // Excerpt with highlighted words
             Text(highlightedExcerpt)
-                .font(.system(size: 14, weight: .regular))
+                .scaledSystemFont(size: 14, weight: .regular)
                 .tracking(-0.15)
                 .lineSpacing(22.75 - 14) // line-height 22.75
                 .foregroundStyle(Color.uiTextSecondary)
@@ -62,7 +62,7 @@ struct ArticleCardView: View {
             // Continue Reading link + bookmark
             HStack(alignment: .center) {
                 Text("Continue Reading \u{2192}")
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledSystemFont(size: 14, weight: .medium)
                     .foregroundStyle(Color.uiAccentPrimary.opacity(0.71))
                     .accessibilityLabel("Continue reading \(article.title)")
                     .accessibilityHint("Opens the full article reader.")
@@ -73,7 +73,7 @@ struct ArticleCardView: View {
                     toggleSaved()
                 } label: {
                     Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledSystemFont(size: 14, weight: .semibold)
                         .foregroundStyle(isSaved ? Color.uiAccentPrimary : Color.uiTextTertiary)
                         .frame(width: AppButtonTokens.minimumHitTarget, height: AppButtonTokens.minimumHitTarget, alignment: .trailing)
                         .contentShape(Rectangle())

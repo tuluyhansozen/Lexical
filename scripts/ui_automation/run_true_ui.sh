@@ -395,6 +395,46 @@ test_prompt_route_open_and_close() {
   terminate_app
 }
 
+# Largest accessibility text plus increased contrast: primary actions must
+# still exist and keep a 44pt minimum height. simctl has no Reduce Motion
+# switch, so that path is covered by MotionTokenTests instead.
+frame_height_for_id() {
+  local id="$1"
+  ui_dump | jq -r --arg id "$id" 'first(.[] | select((.AXUniqueId // "") == $id) | .frame.height) // 0'
+}
+
+assert_min_height_for_id() {
+  local id="$1"
+  local minimum="${2:-44}"
+  local height
+  wait_for_id "$id" 12
+  height="$(frame_height_for_id "$id")"
+  (( ${height%.*} >= minimum )) || fail "Expected '$id' height >= $minimum but got $height"
+  log "[PASS] $id height $height >= $minimum"
+}
+
+test_accessibility_largest_text_and_contrast() {
+  log "Running test_accessibility_largest_text_and_contrast"
+  xcrun simctl ui "$SIM_ID" content_size accessibility-extra-extra-extra-large
+  xcrun simctl ui "$SIM_ID" increase_contrast enabled
+  launch_app --lexical-e2e-reset-state --lexical-e2e-complete-onboarding --lexical-e2e-pending-prompt
+
+  assert_min_height_for_id prompt.checkButton
+  assert_min_height_for_id prompt.revealButton
+  screenshot "13_prompt_accessibility_xxxl"
+
+  tap_id prompt.closeButton
+  wait_for_id review.headerTitle
+  for tab in tab.learn tab.explore tab.review tab.stats tab.profile; do
+    assert_min_height_for_id "$tab"
+  done
+  screenshot "14_tabs_accessibility_xxxl"
+
+  terminate_app
+  xcrun simctl ui "$SIM_ID" increase_contrast disabled
+  xcrun simctl ui "$SIM_ID" content_size large
+}
+
 main() {
   log "Artifacts directory: $ARTIFACT_DIR"
   require_cmd xcodebuild
@@ -416,6 +456,7 @@ main() {
   test_explore_screen_and_sheet
   test_reader_open_and_close
   test_prompt_route_open_and_close
+  test_accessibility_largest_text_and_contrast
 
   log "All true UI automation tests passed"
 }

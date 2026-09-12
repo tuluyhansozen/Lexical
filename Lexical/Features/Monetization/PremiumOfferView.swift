@@ -74,12 +74,12 @@ struct PremiumOfferView: View {
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Unlock adaptive learning at full scale.")
-                .font(.system(size: 28, weight: .bold))
+                .scaledSystemFont(size: 28, weight: .bold)
                 .foregroundStyle(Color(hex: "101010"))
                 .fixedSize(horizontal: false, vertical: true)
 
             Text("Premium gives unlimited articles/widgets plus personalized FSRS tuning.")
-                .font(.system(size: 15, weight: .regular))
+                .scaledSystemFont(size: 15, weight: .regular)
                 .foregroundStyle(Color(hex: "445164"))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -93,7 +93,7 @@ struct PremiumOfferView: View {
 
             if currentTier == .premium {
                 Text("You already have active Premium access.")
-                    .font(.system(size: 13, weight: .semibold))
+                    .scaledSystemFont(size: 13, weight: .semibold)
                     .foregroundStyle(Color(hex: "2A6A43"))
                     .padding(.top, 4)
             }
@@ -127,10 +127,10 @@ struct PremiumOfferView: View {
     private var unsupportedStoreSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("In-app purchase UI is unavailable in this environment.")
-                .font(.system(size: 14, weight: .semibold))
+                .scaledSystemFont(size: 14, weight: .semibold)
                 .foregroundStyle(Color(hex: "222222"))
             Text("Use a StoreKit-enabled iOS build to purchase Premium plans.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledSystemFont(size: 13, weight: .regular)
                 .foregroundStyle(Color(hex: "5C6778"))
         }
         .padding(16)
@@ -152,7 +152,7 @@ struct PremiumOfferView: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 Text(isRestoring ? "Restoring..." : "Restore Purchases")
-                    .font(.system(size: 15, weight: .semibold))
+                    .scaledSystemFont(size: 15, weight: .semibold)
             }
             .foregroundStyle(Color.white)
             .frame(maxWidth: .infinity)
@@ -169,7 +169,7 @@ struct PremiumOfferView: View {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(Color(hex: "4A7D5F"))
             Text(text)
-                .font(.system(size: 15, weight: .medium))
+                .scaledSystemFont(size: 15, weight: .medium)
                 .foregroundStyle(Color(hex: "111111"))
         }
     }

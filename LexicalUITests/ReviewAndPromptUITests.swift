@@ -13,7 +13,7 @@ final class ReviewAndPromptUITests: XCTestCase {
         check.tap()
         XCTAssertTrue(feedback.waitForExistence(timeout: 5))
         XCTAssertTrue(feedback.label.contains("Type an answer"), "empty input is a validation message, not a reveal")
-        XCTAssertFalse(app.buttons["prompt.gradeGood"].isEnabled, "Check never reveals")
+        XCTAssertFalse(app.buttons["prompt.gradeGood"].exists, "Check never reveals")
 
         let input = app.textFields["prompt.input"]
         input.tap()
@@ -25,7 +25,7 @@ final class ReviewAndPromptUITests: XCTestCase {
         input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 6) + "spec\n")
         XCTAssertTrue(feedback.waitForExistence(timeout: 5))
         XCTAssertTrue(feedback.label.hasPrefix("Correct"), feedback.label)
-        XCTAssertFalse(app.buttons["prompt.gradeGood"].isEnabled, "a correct answer still needs an explicit reveal")
+        XCTAssertFalse(app.buttons["prompt.gradeGood"].exists, "a correct answer still needs an explicit reveal")
 
         app.buttons["prompt.revealButton"].tap()
         XCTAssertTrue(app.buttons["prompt.gradeGood"].waitForExistence(timeout: 5))

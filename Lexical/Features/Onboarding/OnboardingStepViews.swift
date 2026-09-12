@@ -7,6 +7,7 @@ import StoreKit
 
 struct OnboardingWelcomeStepView: View {
     @Binding var userName: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isNameFieldFocused: Bool
 
     private var hasName: Bool {
@@ -22,7 +23,7 @@ struct OnboardingWelcomeStepView: View {
                         .frame(width: 72, height: 72)
                         .overlay {
                             Image(systemName: "book.closed")
-                                .font(.system(size: 34, weight: .regular))
+                                .scaledSystemFont(size: 34, weight: .regular)
                                 .foregroundStyle(.white)
                         }
                         .padding(.bottom, 40)
@@ -35,14 +36,14 @@ struct OnboardingWelcomeStepView: View {
                         .accessibilityIdentifier("onboarding.welcomeHeadline")
 
                     Text("Join the daily loop that combines Reading, Review, and Contextual Analysis.")
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledSystemFont(size: 15, weight: .regular)
                         .foregroundStyle(Color(hex: "525252"))
                         .multilineTextAlignment(.center)
                         .lineSpacing(5)
                         .padding(.top, 12)
                 }
 
-                HStack(spacing: 8) {
+                AdaptiveHStack(spacing: 8) {
                     OnboardingFeaturePill(icon: "book", label: "Read")
                     OnboardingFeaturePill(icon: "brain", label: "Review")
                     OnboardingFeaturePill(icon: "chart.bar", label: "Analyze")
@@ -51,12 +52,12 @@ struct OnboardingWelcomeStepView: View {
 
                 VStack(alignment: .leading, spacing: 0) {
                     Text("What should we call you?")
-                        .font(.system(size: hasName || isNameFieldFocused ? 10 : 15, weight: .medium))
+                        .scaledSystemFont(size: hasName || isNameFieldFocused ? 10 : 15, weight: .medium)
                         .foregroundStyle(hasName || isNameFieldFocused ? Color(hex: OnboardingFlowModel.accentHex) : Color(hex: "8E8E93"))
                         .offset(y: hasName || isNameFieldFocused ? 14 : 31)
                         .padding(.leading, 16)
-                        .animation(.easeInOut(duration: 0.16), value: hasName)
-                        .animation(.easeInOut(duration: 0.16), value: isNameFieldFocused)
+                        .animation(MotionTokens.animation(0.16, reduceMotion: reduceMotion), value: hasName)
+                        .animation(MotionTokens.animation(0.16, reduceMotion: reduceMotion), value: isNameFieldFocused)
 
                     TextField("", text: $userName)
                         .accessibilityLabel("Your name")
@@ -65,7 +66,7 @@ struct OnboardingWelcomeStepView: View {
                         .padding(.horizontal, 16)
                         .padding(.top, 22)
                         .padding(.bottom, 10)
-                        .font(.system(size: 16, weight: .regular))
+                        .scaledSystemFont(size: 16, weight: .regular)
                         .foregroundStyle(Color(hex: "0A0A0A"))
                         .background(Color.white.opacity(0.64))
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -82,7 +83,7 @@ struct OnboardingWelcomeStepView: View {
                 .padding(.top, 36)
 
                 Text("Plan: Standard (1 article/week). Upgrade later for unlimited access.")
-                    .font(.system(size: 12, weight: .regular))
+                    .scaledSystemFont(size: 12, weight: .regular)
                     .foregroundStyle(Color(hex: "8E8E93"))
                     .multilineTextAlignment(.center)
                     .padding(.top, 16)
@@ -102,11 +103,11 @@ struct OnboardingFSRSStepView: View {
 
     private func handleGoodTap() {
         guard !hasPlayedCurveDemo else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+        withAnimation(MotionTokens.animation(0.25, reduceMotion: reduceMotion)) {
             hasPlayedCurveDemo = true
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.3)) {
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) {
+            withAnimation(MotionTokens.animation(0.25, reduceMotion: reduceMotion)) {
                 showFeedback = true
             }
         }
@@ -123,7 +124,7 @@ struct OnboardingFSRSStepView: View {
                         .accessibilityIdentifier("onboarding.fsrsHeadline")
 
                     Text("We schedule reviews exactly when your memory starts to decay.")
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledSystemFont(size: 15, weight: .regular)
                         .foregroundStyle(Color(hex: "525252"))
                         .lineSpacing(5)
                         .padding(.top, 8)
@@ -141,7 +142,7 @@ struct OnboardingFSRSStepView: View {
 
                         VStack(spacing: 12) {
                             Text(hasPlayedCurveDemo ? "Answer" : "Complete the Sentence")
-                                .font(.system(size: 11, weight: .medium))
+                                .scaledSystemFont(size: 11, weight: .medium)
                                 .foregroundStyle(Color(hex: "525252"))
                                 .textCase(.uppercase)
 
@@ -153,13 +154,13 @@ struct OnboardingFSRSStepView: View {
                                 Divider().overlay(Color(hex: "BCBCBC"))
 
                                 Text("Engineers are improving lighting systems and closed-loop irrigation to lower energy and water costs.")
-                                    .font(.system(size: 15, weight: .regular))
+                                    .scaledSystemFont(size: 15, weight: .regular)
                                     .foregroundStyle(Color(hex: "0A0A0A"))
                                     .lineSpacing(4)
                                     .multilineTextAlignment(.center)
                             } else {
                                 Text("Engineers are improving lighting systems and closed-loop [_____ ] to lower energy and water costs.")
-                                    .font(.system(size: 18, weight: .regular))
+                                    .scaledSystemFont(size: 18, weight: .regular)
                                     .foregroundStyle(Color(hex: "0A0A0A"))
                                     .lineSpacing(5)
                                     .multilineTextAlignment(.center)
@@ -171,11 +172,11 @@ struct OnboardingFSRSStepView: View {
 
                     if !hasPlayedCurveDemo {
                         Text("Tap 'Good' to see how the algorithm reacts.")
-                            .font(.system(size: 13, weight: .regular))
+                            .scaledSystemFont(size: 13, weight: .regular)
                             .foregroundStyle(Color(hex: "8E8E93"))
                             .padding(.top, 12)
 
-                        HStack(spacing: 10) {
+                        AdaptiveHStack(spacing: 10) {
                             OnboardingGradeButton(title: "Again", colorHex: "FF2929", enabled: false)
                             OnboardingGradeButton(title: "Hard", colorHex: "EF8700", enabled: false)
                             OnboardingGradeButton(
@@ -197,16 +198,16 @@ struct OnboardingFSRSStepView: View {
                                 .frame(width: 40, height: 40)
                                 .overlay {
                                     Text("4d")
-                                        .font(.system(size: 16, weight: .semibold))
+                                        .scaledSystemFont(size: 16, weight: .semibold)
                                         .foregroundStyle(.white)
                                 }
 
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Interval set to 4 days")
-                                    .font(.system(size: 14, weight: .medium))
+                                    .scaledSystemFont(size: 14, weight: .medium)
                                     .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
                                 Text("You'll review this word again on the optimal day.")
-                                    .font(.system(size: 12, weight: .regular))
+                                    .scaledSystemFont(size: 12, weight: .regular)
                                     .foregroundStyle(Color(hex: "525252"))
                             }
                             Spacer(minLength: 0)
@@ -227,6 +228,7 @@ struct OnboardingFSRSStepView: View {
 }
 
 struct OnboardingRankCalibrationStepView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let calibrationQuestionCount: Int
     let calibrationQuestions: [OnboardingCalibrationQuestion]
     let calibrationAnswers: [String: OnboardingCalibrationAnswer]
@@ -276,7 +278,7 @@ struct OnboardingRankCalibrationStepView: View {
                         .accessibilityIdentifier("onboarding.calibrationHeadline")
 
                     Text("\(calibrationQuestionCount) quick checks to personalize your content.")
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledSystemFont(size: 15, weight: .regular)
                         .foregroundStyle(Color(hex: "525252"))
                         .lineSpacing(5)
                         .padding(.top, 8)
@@ -287,8 +289,8 @@ struct OnboardingRankCalibrationStepView: View {
                         RoundedRectangle(cornerRadius: 99, style: .continuous)
                             .fill(indicatorColor(for: index))
                             .frame(width: index < calibrationAnswers.count ? 20 : (index == calibrationQuestionIndex ? 20 : 12), height: 4)
-                            .animation(.easeInOut(duration: 0.20), value: calibrationAnswers.count)
-                            .animation(.easeInOut(duration: 0.20), value: calibrationQuestionIndex)
+                            .animation(MotionTokens.animation(0.20, reduceMotion: reduceMotion), value: calibrationAnswers.count)
+                            .animation(MotionTokens.animation(0.20, reduceMotion: reduceMotion), value: calibrationQuestionIndex)
                     }
                 }
                 .padding(.top, 16)
@@ -297,7 +299,7 @@ struct OnboardingRankCalibrationStepView: View {
                     HStack(spacing: 10) {
                         ProgressView()
                         Text("Preparing rank check...")
-                            .font(.system(size: 14, weight: .medium))
+                            .scaledSystemFont(size: 14, weight: .medium)
                             .foregroundStyle(Color(hex: "525252"))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -334,17 +336,17 @@ struct OnboardingRankCalibrationStepView: View {
                                         .frame(width: 56, height: 56)
                                         .overlay {
                                             Image(systemName: "checkmark")
-                                                .font(.system(size: 24, weight: .bold))
+                                                .scaledSystemFont(size: 24, weight: .bold)
                                                 .foregroundStyle(.white)
                                         }
                                         .padding(.bottom, 4)
 
                                     Text("Calibration complete!")
-                                        .font(.system(size: 18, weight: .medium))
+                                        .scaledSystemFont(size: 18, weight: .medium)
                                         .foregroundStyle(Color(hex: "0A0A0A"))
 
                                     Text(calibrationSummary)
-                                        .font(.system(size: 13, weight: .regular))
+                                        .scaledSystemFont(size: 13, weight: .regular)
                                         .foregroundStyle(Color(hex: "525252"))
                                 }
                                 .frame(maxWidth: .infinity)
@@ -358,7 +360,7 @@ struct OnboardingRankCalibrationStepView: View {
                             } else if let question = currentQuestion {
                                 VStack(spacing: 8) {
                                     Text("Word \(calibrationQuestionIndex + 1) of \(calibrationQuestions.count)")
-                                        .font(.system(size: 12, weight: .medium))
+                                        .scaledSystemFont(size: 12, weight: .medium)
                                         .foregroundStyle(Color(hex: "8E8E93"))
                                         .textCase(.uppercase)
 
@@ -383,7 +385,7 @@ struct OnboardingRankCalibrationStepView: View {
                     .padding(.top, 20)
 
                     if !isComplete, let question = currentQuestion {
-                        HStack(spacing: 10) {
+                        AdaptiveHStack(spacing: 10) {
                             OnboardingCalibrationRateButton(
                                 title: "I know this",
                                 answer: .know,
@@ -411,7 +413,7 @@ struct OnboardingRankCalibrationStepView: View {
 
                 if let result = calibrationResultPreview, isComplete {
                     Text("Estimated rank: \(result.estimatedRank) · Confidence: \(formattedCalibrationConfidence(result.confidence))")
-                        .font(.system(size: 13, weight: .medium))
+                        .scaledSystemFont(size: 13, weight: .medium)
                         .foregroundStyle(Color(hex: "525252"))
                         .padding(.top, 12)
                 }
@@ -473,7 +475,7 @@ struct OnboardingInterestsStepView: View {
                         .accessibilityIdentifier("onboarding.interestsHeadline")
 
                     Text("Select at least 2 topics from our catalog to tailor your weekly articles.")
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledSystemFont(size: 15, weight: .regular)
                         .foregroundStyle(Color(hex: "525252"))
                         .lineSpacing(5)
                         .padding(.top, 8)
@@ -527,7 +529,7 @@ struct OnboardingArticleStyleStepView: View {
                         .foregroundStyle(Color(hex: "0A0A0A"))
 
                     Text("We'll rotate angles, but this sets your default flavor.")
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledSystemFont(size: 15, weight: .regular)
                         .foregroundStyle(Color(hex: "525252"))
                         .lineSpacing(5)
                         .padding(.top, 8)
@@ -578,7 +580,7 @@ struct OnboardingReadingPrimerStepView: View {
         guard !tappedWord else { return }
         tappedWord = true
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0 : 0.3)) {
-            withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.84)) {
+            withAnimation(MotionTokens.spring(reduceMotion: reduceMotion)) {
                 showWordSheet = true
             }
         }
@@ -595,7 +597,7 @@ struct OnboardingReadingPrimerStepView: View {
                     // Matches Reader: any word opens a detail sheet with its
                     // definition and an Add to deck action.
                     Text("Tap any word in an article to see its definition and add it to your deck.")
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledSystemFont(size: 15, weight: .regular)
                         .foregroundStyle(Color(hex: "525252"))
                         .lineSpacing(5)
                         .padding(.top, 8)
@@ -606,7 +608,7 @@ struct OnboardingReadingPrimerStepView: View {
 
                 if !tappedWord {
                     Text("↑ Tap the highlighted word above")
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledSystemFont(size: 13, weight: .regular)
                         .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
                         .padding(.top, 16)
                 }
@@ -627,17 +629,17 @@ struct OnboardingReadingPrimerStepView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Music")
-                    .font(.system(size: 12, weight: .medium))
+                    .scaledSystemFont(size: 12, weight: .medium)
                     .foregroundStyle(Color(hex: "4A5565"))
                     .textCase(.uppercase)
                 Spacer()
                 Text("5 min read")
-                    .font(.system(size: 12, weight: .regular))
+                    .scaledSystemFont(size: 12, weight: .regular)
                     .foregroundStyle(Color(hex: "4A5565"))
             }
 
             Text("The Physics of Sound")
-                .font(.system(size: 18, weight: .medium))
+                .scaledSystemFont(size: 18, weight: .medium)
                 .foregroundStyle(Color(hex: "0A0A0A"))
                 .padding(.top, 8)
 
@@ -663,7 +665,7 @@ struct OnboardingReadingPrimerStepView: View {
                     Text(" a room instantly.")
                 }
             }
-            .font(.system(size: 15, weight: .regular))
+            .scaledSystemFont(size: 15, weight: .regular)
             .foregroundStyle(Color(hex: "364153"))
             .lineSpacing(6)
             .padding(.top, 12)
@@ -682,7 +684,7 @@ struct OnboardingReadingPrimerStepView: View {
                 .padding(.top, 9)
 
             Text("Word Info")
-                .font(.system(size: 10, weight: .medium))
+                .scaledSystemFont(size: 10, weight: .medium)
                 .foregroundStyle(Color(hex: "0A0A0A"))
                 .textCase(.uppercase)
                 .padding(.top, 10)
@@ -692,10 +694,10 @@ struct OnboardingReadingPrimerStepView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Sonorous")
-                                .font(.system(size: 20, weight: .regular))
+                                .scaledSystemFont(size: 20, weight: .regular)
                                 .foregroundStyle(Color(hex: "131615"))
                             Text("adjective")
-                                .font(.system(size: 10, weight: .regular))
+                                .scaledSystemFont(size: 10, weight: .regular)
                                 .italic()
                                 .foregroundStyle(Color(hex: "4E7366"))
                         }
@@ -713,11 +715,11 @@ struct OnboardingReadingPrimerStepView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Definition")
-                            .font(.system(size: 12, weight: .medium))
+                            .scaledSystemFont(size: 12, weight: .medium)
                             .foregroundStyle(Color(hex: "0A0A0A").opacity(0.8))
                             .textCase(.uppercase)
                         Text("Having a deep, full, rich sound; imposingly grand.")
-                            .font(.system(size: 12, weight: .regular))
+                            .scaledSystemFont(size: 12, weight: .regular)
                             .foregroundStyle(Color(hex: "131615"))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -726,11 +728,11 @@ struct OnboardingReadingPrimerStepView: View {
 
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Example")
-                            .font(.system(size: 12, weight: .medium))
+                            .scaledSystemFont(size: 12, weight: .medium)
                             .foregroundStyle(Color(hex: "0A0A0A").opacity(0.8))
                             .textCase(.uppercase)
                         Text("The actor's sonorous voice carried to the back of the theater.")
-                            .font(.system(size: 12, weight: .regular))
+                            .scaledSystemFont(size: 12, weight: .regular)
                             .foregroundStyle(Color(hex: "131615"))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -739,7 +741,7 @@ struct OnboardingReadingPrimerStepView: View {
 
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Synonyms")
-                            .font(.system(size: 12, weight: .medium))
+                            .scaledSystemFont(size: 12, weight: .medium)
                             .foregroundStyle(Color(hex: "0A0A0A").opacity(0.8))
                             .textCase(.uppercase)
 
@@ -757,11 +759,11 @@ struct OnboardingReadingPrimerStepView: View {
                         Image(systemName: "plus")
                             .foregroundStyle(.white)
                         Text("Add to Deck")
-                            .font(.system(size: 14, weight: .medium))
+                            .scaledSystemFont(size: 14, weight: .medium)
                             .foregroundStyle(.white)
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 44)
+                    .frame(minHeight: 44)
                     .background(Color(hex: OnboardingFlowModel.accentHex))
                     .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
                 }

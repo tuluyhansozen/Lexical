@@ -548,6 +548,75 @@ than bypassed: the tab-bar test that asserted the dimming, and the token
 scan that forbids `Color(hex:)` in feature specs (new semantic tokens
 `onGradeFill`, `destructiveText`, `uiControlBorder` were added instead).
 
-Next: Task 21 (Dynamic Type, VoiceOver, touch targets, Reduce Motion), then
-Tasks 22–26. Task 9's external service, signing, policy, and Apple-account
-blockers remain unresolved; the project is not release-ready.
+## Task 21 — Dynamic Type, touch targets, Reduce Motion (2026-09-12)
+
+`scripts/audit_ui_metrics.py` scans `Lexical/Features`, `LexicalCore/DesignSystem`,
+and `LexicalWidget` for fixed `.font(.system(size:))` calls and for
+`.frame(width|height|minWidth|minHeight:)` values below 44 inside declarations
+that contain `Button`/`NavigationLink`/`Toggle`/`Slider`/`Stepper`/`onTapGesture`.
+Findings must be fixed or listed in `scripts/ui_metrics_allowlist.json`
+(keyed by kind, file, symbol, text; unlisted, stale, and unjustified entries
+fail the script). First run: 167 findings (159 fixed fonts, 8 small targets).
+
+Fixes: every fixed font (174 call sites) now goes through
+`View.scaledSystemFont(size:weight:design:relativeTo:)`, a `@ScaledMetric`
+modifier in `LexicalCore/Extensions/View+Accessibility.swift`; `Font.uppercaseLabel`
+uses `.caption2`. `TypographyTokenTests` scans the same folders and fails on
+any fixed size. Small targets: Stats period picker (36 → 44), onboarding grade
+button (42 → 44), interest chip (38 → 44), onboarding header/Skip (32 → 44 via
+`minimumTouchTarget()`); the four remaining findings are icon glyphs inside
+≥ 44pt controls and are allowlisted with justifications. Essential text no
+longer shrinks: the flashcard lemma, recall header, and word-detail lemma wrap
+instead of `lineLimit(1)` + `minimumScaleFactor`; the custom tab bar caps its
+labels at `xxLarge` and offers the Large Content Viewer (the UIKit tab-bar
+behaviour). Control rows that hyphenated or truncated at XXXL (prompt
+Check/Reveal, both grade toolbars and contextual-action rows, onboarding
+feature pills, FSRS grades, calibration rates) use `AdaptiveHStack`, which
+becomes a `VStack` at accessibility sizes; fixed control heights on
+text-bearing buttons and the answer field became `minHeight`. Review and
+Prompt columns sit in a `ScrollView` with `minHeight = screen height`, so
+grade controls stay reachable at accessibility sizes without changing the
+default layout (verified by screenshot at the default size).
+
+Reduce Motion is centralised: `MotionTokens.animation(_:reduceMotion:)`,
+`spring(response:dampingFraction:reduceMotion:)`, and `transition(_:reduceMotion:)`
+return `nil`/`.opacity` under the setting. All spring/scale/parallax sites use
+them: `LiquidGlassButton` press scale, Explore node selection scale and hint,
+onboarding progress bar, press scale, floating label, calibration indicators,
+reading-primer sheet spring, the review `liquidGlassSwap` transition, card
+flip, reveal, and the undo toasts. `MotionTokenTests` asserts the gating.
+
+Automation: `LexicalUITests/AccessibilityUITests.swift` launches at
+`UICTContentSizeCategoryAccessibilityXXXL` and asserts the prompt Check/Reveal
+and all four grade buttons, the five tab buttons, the notifications toggle,
+and the onboarding primary/Good/Skip/interest-chip controls exist, are
+hittable (scrolling to them when the column is taller than the screen), and
+measure ≥ 44 × 44; the system switch is asserted hittable only, since its
+31pt control sits inside a taller row. `scripts/ui_automation/run_true_ui.sh` gains
+`test_accessibility_largest_text_and_contrast` (simctl `content_size
+accessibility-extra-extra-extra-large` + `increase_contrast enabled`) that
+checks the same heights via `idb` frames and restores the simulator settings.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| `python3 scripts/audit_ui_metrics.py` | PASS — 4 findings, 4 allowlisted, 0 unlisted/stale/unjustified |
+| Full SwiftPM tests | PASS — 318 tests, 0 failures |
+| Screenshots: prompt at default size and at AccessibilityXXXL, onboarding welcome at XXXL | PASS — default layout unchanged; large text wraps/stacks without truncation (session scratchpad) |
+| Full iOS scheme tests | PASS — 353 tests (213 core, 117 app, 23 UI), 0 failures; `/tmp/LexicalTask21-ios3.log` |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask21-release.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+One existing test changed with the behaviour: unrevealed grade controls are
+now `accessibilityHidden`, so `ReviewAndPromptUITests` asserts they do not
+exist before Reveal instead of asserting they exist disabled.
+
+Not verified here: the simulator exposes no Reduce Motion or Differentiate
+Without Color switch, so those paths are covered by unit tests of the
+gating functions and by code review of the call sites, not by a live
+toggle; VoiceOver focus order was checked through identifiers, labels,
+traits, and the Reader rotor from Task 15, not with a screen reader session.
+
+Next: Task 22 (String Catalog), then Tasks 23–26. Task 9's external service,
+signing, policy, and Apple-account blockers remain unresolved; the project
+is not release-ready.

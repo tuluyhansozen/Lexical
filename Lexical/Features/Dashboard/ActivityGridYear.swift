@@ -22,11 +22,11 @@ struct ActivityGridYear: View {
 
                     VStack(spacing: 2) {
                         Text(monthLabel(from: point.date))
-                            .font(.system(size: 13, weight: .semibold, design: .rounded))
+                            .scaledSystemFont(size: 13, weight: .semibold, design: .rounded)
                             .foregroundStyle(textColor(for: level, isTitle: true))
 
                         Text("\(point.count)")
-                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .scaledSystemFont(size: 10, weight: .medium, design: .rounded)
                             .foregroundStyle(textColor(for: level, isTitle: false))
                             .opacity(level >= 4 ? 1.0 : 0.7)
                     }

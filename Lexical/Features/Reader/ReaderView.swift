@@ -394,10 +394,10 @@ struct StatBadge: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .medium))
+                .scaledSystemFont(size: 11, weight: .medium)
                 .foregroundStyle(color)
             Text(value)
-                .font(.system(size: 11, weight: .medium))
+                .scaledSystemFont(size: 11, weight: .medium)
                 .fontWeight(.medium)
                 .foregroundStyle(Color.uiTextPrimary.opacity(0.8))
         }
@@ -513,7 +513,7 @@ struct ReaderOptionsSheet: View {
                 }
 
                 Text("Sample reading text")
-                    .font(.system(size: 17 * textScale))
+                    .scaledSystemFont(size: 17 * textScale)
                     .foregroundStyle(Color.readerBodyText)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, LayoutTokens.spacing8)

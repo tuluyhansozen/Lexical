@@ -101,14 +101,14 @@ struct HomeFeedView: View {
     private var headerView: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Reading")
-                .font(.system(size: 32, weight: .bold, design: .serif))
+                .scaledSystemFont(size: 32, weight: .bold, design: .serif)
                 .tracking(0.4)
                 .foregroundStyle(Color.uiTextPrimary)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("reading.headerTitle")
 
             Text("Personalized articles and your saved reading")
-                .font(.system(size: 14, weight: .medium))
+                .scaledSystemFont(size: 14, weight: .medium)
                 .tracking(0.4)
                 .foregroundStyle(Color.uiTextSecondary)
                 .padding(.top, 4)
@@ -125,7 +125,7 @@ struct HomeFeedView: View {
                 VStack(spacing: 4) {
                     ProgressView().tint(.white)
                     Text("Gen")
-                        .font(.system(size: 10, weight: .regular))
+                        .scaledSystemFont(size: 10, weight: .regular)
                         .foregroundStyle(.white)
                 }
             }
@@ -140,9 +140,9 @@ struct HomeFeedView: View {
             } label: {
                 VStack(spacing: 4) {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 18, weight: .bold))
+                        .scaledSystemFont(size: 18, weight: .bold)
                     Text("New")
-                        .font(.system(size: 9, weight: .semibold))
+                        .scaledSystemFont(size: 9, weight: .semibold)
                 }
                 .foregroundStyle(.white)
             }
@@ -251,11 +251,11 @@ struct HomeFeedView: View {
     private func quotaFooter(_ label: String) -> some View {
         HStack(spacing: LayoutTokens.spacing8) {
             Image(systemName: "clock.badge.checkmark")
-                .font(.system(size: 12, weight: .medium))
+                .scaledSystemFont(size: 12, weight: .medium)
                 .foregroundStyle(Color.uiTextSecondary)
 
             Text(label)
-                .font(.system(size: 12, weight: .regular))
+                .scaledSystemFont(size: 12, weight: .regular)
                 .foregroundStyle(Color.uiTextSecondary)
                 .multilineTextAlignment(.leading)
         }
@@ -452,11 +452,11 @@ struct HomeFeedView: View {
                     // Header
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Reading")
-                            .font(.system(size: 32, weight: .semibold))
+                            .scaledSystemFont(size: 32, weight: .semibold)
                             .tracking(-0.41)
                             .foregroundStyle(Color.uiTextPrimary)
                         Text("Daily curated articles for you")
-                            .font(.system(size: 16, weight: .light))
+                            .scaledSystemFont(size: 16, weight: .light)
                             .foregroundStyle(Color.uiTextSecondary)
                             .padding(.top, 4)
                     }
@@ -479,9 +479,9 @@ struct HomeFeedView: View {
             LiquidGlassButton(style: .root) {} label: {
                 VStack(spacing: 4) {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 24, weight: .bold))
+                        .scaledSystemFont(size: 24, weight: .bold)
                     Text("New")
-                        .font(.system(size: 10, weight: .medium))
+                        .scaledSystemFont(size: 10, weight: .medium)
                 }
                 .foregroundStyle(.white)
             }

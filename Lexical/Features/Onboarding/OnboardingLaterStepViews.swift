@@ -33,7 +33,7 @@ struct OnboardingNotificationsStepView: View {
                         "Timing is everything in spaced repetition. " +
                             "We only nudge you when reviews are critical or rank-fit articles arrive."
                     )
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledSystemFont(size: 15, weight: .regular)
                         .foregroundStyle(Color(hex: "525252"))
                         .lineSpacing(5)
                         .padding(.top, 8)
@@ -44,7 +44,7 @@ struct OnboardingNotificationsStepView: View {
                     .frame(width: 88, height: 88)
                     .overlay {
                         Image(systemName: "bell.fill")
-                            .font(.system(size: 36, weight: .regular))
+                            .scaledSystemFont(size: 36, weight: .regular)
                             .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
                     }
                     .padding(.top, 40)
@@ -53,7 +53,7 @@ struct OnboardingNotificationsStepView: View {
                 VStack(spacing: 0) {
                     HStack {
                         Text("Smart Schedule Preview")
-                            .font(.system(size: 14, weight: .medium))
+                            .scaledSystemFont(size: 14, weight: .medium)
                             .foregroundStyle(Color(hex: "0A0A0A"))
                         Spacer()
                     }
@@ -99,11 +99,11 @@ struct OnboardingNotificationsStepView: View {
                             ProgressView().tint(.white)
                         }
                         Text("Enable Smart Nudges")
-                            .font(.system(size: 15, weight: .semibold))
+                            .scaledSystemFont(size: 15, weight: .semibold)
                             .foregroundStyle(.white)
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 48)
+                    .frame(minHeight: 48)
                     .background(Color(hex: OnboardingFlowModel.accentHex))
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
@@ -112,7 +112,7 @@ struct OnboardingNotificationsStepView: View {
                 .padding(.top, 24)
 
                 Text("Status: \(notificationStatusDescription). You can also skip this step.")
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledSystemFont(size: 13, weight: .regular)
                     .foregroundStyle(Color(hex: "525252"))
                     .padding(.top, 10)
 
@@ -146,7 +146,7 @@ struct OnboardingPremiumOfferStepView: View {
                         .accessibilityIdentifier("onboarding.premiumHeadline")
 
                     Text("Outcome-first upgrade: unlimited article generation, unlimited widgets, and personalized FSRS tuning.")
-                        .font(.system(size: 15, weight: .regular))
+                        .scaledSystemFont(size: 15, weight: .regular)
                         .foregroundStyle(Color(hex: "525252"))
                         .lineSpacing(5)
                         .padding(.top, 8)
@@ -172,7 +172,7 @@ struct OnboardingPremiumOfferStepView: View {
                 .shadow(color: Color.black.opacity(0.10), radius: 3, x: 0, y: 1)
                 .overlay(alignment: .topTrailing) {
                     Text("Best value: Yearly")
-                        .font(.system(size: 11, weight: .semibold))
+                        .scaledSystemFont(size: 11, weight: .semibold)
                         .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
@@ -184,7 +184,7 @@ struct OnboardingPremiumOfferStepView: View {
 
                 if currentTier == .premium {
                     Text("Premium is already active for this Apple ID.")
-                        .font(.system(size: 13, weight: .semibold))
+                        .scaledSystemFont(size: 13, weight: .semibold)
                         .foregroundStyle(Color(hex: "2A6A43"))
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -204,11 +204,11 @@ struct OnboardingPremiumOfferStepView: View {
                             ProgressView().tint(Color(hex: OnboardingFlowModel.accentHex))
                         }
                         Text(isRestoringPurchases ? "Restoring..." : "Restore Purchases")
-                            .font(.system(size: 14, weight: .semibold))
+                            .scaledSystemFont(size: 14, weight: .semibold)
                             .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
                     }
                     .frame(maxWidth: .infinity)
-                    .frame(height: 44)
+                    .frame(minHeight: 44)
                     .background(Color(hex: OnboardingFlowModel.accentHex).opacity(0.10))
                     .overlay(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -229,7 +229,7 @@ struct OnboardingPremiumOfferStepView: View {
                             Link("Privacy", destination: privacyURL)
                         }
                     }
-                    .font(.system(size: 12, weight: .medium))
+                    .scaledSystemFont(size: 12, weight: .medium)
                     .foregroundStyle(Color(hex: "6D7788"))
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.top, 12)
@@ -261,10 +261,10 @@ struct OnboardingPremiumOfferStepView: View {
     private var unsupportedStoreSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("In-app purchase UI is unavailable in this environment.")
-                .font(.system(size: 14, weight: .semibold))
+                .scaledSystemFont(size: 14, weight: .semibold)
                 .foregroundStyle(Color(hex: "222222"))
             Text("Use a StoreKit-enabled iOS build to purchase Premium plans.")
-                .font(.system(size: 13, weight: .regular))
+                .scaledSystemFont(size: 13, weight: .regular)
                 .foregroundStyle(Color(hex: "5C6778"))
         }
         .padding(16)
@@ -297,7 +297,7 @@ struct OnboardingCompletionStepView: View {
                     .frame(width: 80, height: 80)
                     .overlay {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 40, weight: .bold))
+                            .scaledSystemFont(size: 40, weight: .bold)
                             .foregroundStyle(.white)
                     }
                     .padding(.top, 24)
@@ -310,7 +310,7 @@ struct OnboardingCompletionStepView: View {
                     .accessibilityIdentifier("onboarding.completionHeadline")
 
                 Text("Your learning loop is ready.")
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledSystemFont(size: 15, weight: .regular)
                     .foregroundStyle(Color(hex: "525252"))
                     .padding(.top, 8)
 

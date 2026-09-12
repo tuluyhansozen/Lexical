@@ -49,6 +49,7 @@ struct SessionContent: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var revealAnswer = false
     @State private var infoData: WordDetailData?
@@ -68,33 +69,37 @@ struct SessionContent: View {
             ZStack {
                 spec.backgroundColor(for: colorScheme).ignoresSafeArea()
 
-                VStack(spacing: 0) {
-                    RecallHeaderView(
-                        spec: spec,
-                        colorScheme: colorScheme,
-                        scale: scale,
-                        title: spec.screenTitle,
-                        subtitle: spec.screenSubtitle
-                    )
-                    .accessibilityIdentifier("review.headerTitle")
-                    .padding(.top, spec.headerTopPadding * scale)
-                    .padding(.bottom, spec.headerBottomPadding * scale)
-                    .padding(.horizontal, spec.horizontalPadding * scale)
-
-                    RecallProgressTrackView(
-                        spec: spec,
-                        colorScheme: colorScheme,
-                        value: progressValue,
-                        total: progressTotal
-                    )
-                    .padding(.horizontal, spec.horizontalPadding * scale)
-                    .padding(.bottom, spec.contentTopSpacing * scale)
-
-                    progressCaption(scale: scale)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        RecallHeaderView(
+                            spec: spec,
+                            colorScheme: colorScheme,
+                            scale: scale,
+                            title: spec.screenTitle,
+                            subtitle: spec.screenSubtitle
+                        )
+                        .accessibilityIdentifier("review.headerTitle")
+                        .padding(.top, spec.headerTopPadding * scale)
+                        .padding(.bottom, spec.headerBottomPadding * scale)
                         .padding(.horizontal, spec.horizontalPadding * scale)
 
-                    contentView(scale: scale)
+                        RecallProgressTrackView(
+                            spec: spec,
+                            colorScheme: colorScheme,
+                            value: progressValue,
+                            total: progressTotal
+                        )
+                        .padding(.horizontal, spec.horizontalPadding * scale)
+                        .padding(.bottom, spec.contentTopSpacing * scale)
+
+                        progressCaption(scale: scale)
+                            .padding(.horizontal, spec.horizontalPadding * scale)
+
+                        contentView(scale: scale)
+                    }
+                    .frame(minHeight: geometry.size.height)
                 }
+                .scrollBounceBehavior(.basedOnSize)
                 .safeAreaPadding(.bottom, 92)
 
                 if removalUndo != nil {
@@ -122,7 +127,7 @@ struct SessionContent: View {
         }
         .onChange(of: manager.currentCard?.lemma) { _, newLemma in
             guard newLemma != activeCardLemma else { return }
-            withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+            withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
                 activeCardLemma = newLemma
                 revealAnswer = false
             }
@@ -182,13 +187,14 @@ struct SessionContent: View {
                 )
                 .padding(.horizontal, spec.horizontalPadding * scale)
                 .id(card.lemma)
-                .transition(.liquidGlassSwap)
+                .transition(MotionTokens.transition(.liquidGlassSwap, reduceMotion: reduceMotion))
 
                 Spacer(minLength: 16 * scale)
 
                 answerActions(card: card, scale: scale)
                     .opacity(revealAnswer ? 1 : 0)
                     .disabled(!revealAnswer)
+                    .accessibilityHidden(!revealAnswer)
                 Spacer(minLength: 8 * scale)
             }
 
@@ -203,17 +209,17 @@ struct SessionContent: View {
         let reinforcing = manager.reinforcementRemainingCount
         return HStack(spacing: 8 * scale) {
             Text("\(Int(progressValue)) / \(Int(progressTotal))")
-                .font(.system(size: 12 * scale, weight: .semibold))
+                .scaledSystemFont(size: 12 * scale, weight: .semibold)
                 .foregroundStyle(spec.subtitleColor(for: colorScheme))
             if reinforcing > 0 {
                 Text("· \(reinforcing) to reinforce")
-                    .font(.system(size: 12 * scale, weight: .regular))
+                    .scaledSystemFont(size: 12 * scale, weight: .regular)
                     .foregroundStyle(spec.subtitleColor(for: colorScheme))
                     .accessibilityIdentifier("review.reinforcementRemaining")
             }
             Spacer()
         }
-        .frame(height: 20 * scale)
+        .frame(minHeight: 20 * scale)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             reinforcing > 0
@@ -225,14 +231,14 @@ struct SessionContent: View {
     private func removalToast(scale: CGFloat) -> some View {
         HStack(spacing: 12 * scale) {
             Text("Removed \(removalUndo?.card.lemma ?? "")")
-                .font(.system(size: 14 * scale, weight: .medium))
+                .scaledSystemFont(size: 14 * scale, weight: .medium)
                 .foregroundStyle(Color.uiTextPrimary)
             Spacer(minLength: 0)
             Button("Undo") {
                 guard let token = removalUndo else { return }
                 removalToastTask?.cancel()
                 removalUndo = nil
-                withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+                withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
                     manager.undoRemoval(token)
                     revealAnswer = false
                 }
@@ -254,14 +260,14 @@ struct SessionContent: View {
         removalToastTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 6_000_000_000)
             guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: MotionTokens.standard)) { removalUndo = nil }
+            withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) { removalUndo = nil }
         }
     }
 
     private func answerActions(card: ReviewCard, scale: CGFloat) -> some View {
         VStack(spacing: 24 * scale) {
             // Contextual Actions
-            HStack(spacing: 12 * scale) {
+            AdaptiveHStack(spacing: 12 * scale) {
                 Button {
                     infoCard = card
                     infoData = WordDetailDataBuilder.build(
@@ -280,7 +286,7 @@ struct SessionContent: View {
                     }
                 } label: {
                     Text("Info")
-                        .font(.system(size: 14 * scale, weight: .medium))
+                        .scaledSystemFont(size: 14 * scale, weight: .medium)
                         .tracking(0.25)
                         .foregroundStyle(spec.titleColor(for: colorScheme))
                         .frame(maxWidth: .infinity, minHeight: spec.figmaActionButtonHeight * scale)
@@ -294,7 +300,7 @@ struct SessionContent: View {
                     isConfirmingRemoval = true
                 } label: {
                     Text("Remove")
-                        .font(.system(size: 14 * scale, weight: .medium))
+                        .scaledSystemFont(size: 14 * scale, weight: .medium)
                         .tracking(0.25)
                         .foregroundStyle(spec.figmaRemoveButtonText)
                         .frame(maxWidth: .infinity, minHeight: spec.figmaActionButtonHeight * scale)
@@ -307,7 +313,7 @@ struct SessionContent: View {
             .buttonStyle(.plain)
 
             // Grading Toolbar
-            HStack(spacing: 16 * scale) {
+            AdaptiveHStack(spacing: 16 * scale) {
                 RecallGradeActionButton(
                     spec: spec,
                     colorScheme: colorScheme,
@@ -356,20 +362,20 @@ struct SessionContent: View {
                 VStack(alignment: .leading, spacing: 10 * scale) {
                     HStack(spacing: 8 * scale) {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 20 * scale, weight: .semibold))
+                            .scaledSystemFont(size: 20 * scale, weight: .semibold)
                             .foregroundStyle(Color.uiAccentPrimary)
                         Text("Completed")
-                            .font(.system(size: 13 * scale, weight: .semibold))
+                            .scaledSystemFont(size: 13 * scale, weight: .semibold)
                             .foregroundStyle(spec.subtitleColor(for: colorScheme))
                     }
 
                     Text(completionTitle(for: state))
-                        .font(.system(size: 28 * scale, weight: .semibold, design: .rounded))
+                        .scaledSystemFont(size: 28 * scale, weight: .semibold, design: .rounded)
                         .foregroundStyle(spec.titleColor(for: colorScheme))
                         .minimumScaleFactor(0.78)
 
                     Text(completionMessage(for: state))
-                        .font(.system(size: 16 * scale, weight: .regular))
+                        .scaledSystemFont(size: 16 * scale, weight: .regular)
                         .foregroundStyle(spec.subtitleColor(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -390,7 +396,7 @@ struct SessionContent: View {
                     RecallPrimaryActionButton(
                         title: "Quick Practice"
                     ) {
-                        withAnimation(.easeInOut(duration: spec.advanceDuration)) {
+                        withAnimation(MotionTokens.animation(spec.advanceDuration, reduceMotion: reduceMotion)) {
                             manager.startFallbackPracticeSession()
                             revealAnswer = false
                         }
@@ -465,14 +471,14 @@ struct SessionContent: View {
     }
 
     private func submit(_ grade: Int) {
-        withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+        withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
             manager.submitGrade(grade)
             revealAnswer = false
         }
     }
 
     private func startDueSession() {
-        withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+        withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
             revealAnswer = false
             manager.startSession(mode: .dueOnly)
             activeCardLemma = manager.currentCard?.lemma

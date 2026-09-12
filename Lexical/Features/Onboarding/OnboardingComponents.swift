@@ -12,7 +12,7 @@ struct OnboardingHeaderBar: View {
             if showBack {
                 Button(action: onBack) {
                     Label("Back", systemImage: "chevron.left")
-                        .font(.system(size: 14, weight: .medium))
+                        .scaledSystemFont(size: 14, weight: .medium)
                         .foregroundStyle(Color(hex: "525252"))
                 }
                 .buttonStyle(.plain)
@@ -25,7 +25,7 @@ struct OnboardingHeaderBar: View {
             Spacer()
 
             Text("Lexical Onboarding")
-                .font(.system(size: 14, weight: .semibold))
+                .scaledSystemFont(size: 14, weight: .semibold)
                 .foregroundStyle(Color(hex: "4A5565"))
                 .accessibilityIdentifier("onboarding.title")
 
@@ -35,8 +35,9 @@ struct OnboardingHeaderBar: View {
                 Button("Skip") {
                     onSkip()
                 }
-                .font(.system(size: 14, weight: .regular))
+                .scaledSystemFont(size: 14, weight: .regular)
                 .foregroundStyle(Color(hex: "8E8E93"))
+                .minimumTouchTarget()
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("onboarding.skipButton")
             } else {
@@ -44,13 +45,14 @@ struct OnboardingHeaderBar: View {
                     .frame(width: 56, height: 24)
             }
         }
-        .frame(height: 32)
+        .frame(minHeight: AppButtonTokens.minimumHitTarget)
     }
 }
 
 struct OnboardingProgressBar: View {
     let currentStep: Int
     let totalSteps: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var progress: CGFloat {
         guard totalSteps > 0 else { return 0 }
@@ -68,7 +70,7 @@ struct OnboardingProgressBar: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 4)
                 .scaleEffect(x: max(0, min(1, progress)), y: 1, anchor: .leading)
-                .animation(.easeInOut(duration: 0.40), value: progress)
+                .animation(MotionTokens.animation(0.40, reduceMotion: reduceMotion), value: progress)
         }
         .accessibilityElement()
         .accessibilityLabel("Onboarding progress")
@@ -86,9 +88,9 @@ struct OnboardingPrimaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .scaledSystemFont(size: 15, weight: .semibold)
                 .frame(maxWidth: .infinity)
-                .frame(height: 48)
+                .frame(minHeight: 48)
                 .foregroundStyle(.white)
                 .background(isEnabled ? Color(hex: OnboardingFlowModel.accentHex) : Color(hex: OnboardingFlowModel.accentHex).opacity(0.4))
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -118,12 +120,13 @@ struct OnboardingStepContainer<Content: View>: View {
 
 private struct PressScaleModifier: ViewModifier {
     let enabled: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var pressed = false
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(pressed && enabled ? 0.97 : 1.0)
-            .animation(.easeInOut(duration: 0.12), value: pressed)
+            .scaleEffect(pressed && enabled && !reduceMotion ? 0.97 : 1.0)
+            .animation(MotionTokens.animation(0.12, reduceMotion: reduceMotion), value: pressed)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
                     .updating($pressed) { _, state, _ in
@@ -175,14 +178,14 @@ struct OnboardingFeaturePill: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
+                .scaledSystemFont(size: 13, weight: .semibold)
                 .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
             Text(label)
-                .font(.system(size: 12, weight: .medium))
+                .scaledSystemFont(size: 12, weight: .medium)
                 .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
         }
         .padding(.horizontal, 12)
-        .frame(height: 30)
+        .frame(minHeight: 30)
         .background(Color(hex: OnboardingFlowModel.accentHex).opacity(0.08))
         .clipShape(Capsule())
     }
@@ -200,12 +203,12 @@ struct OnboardingGradeButton: View {
             action?()
         } label: {
             Text(title)
-                .font(.system(size: 11, weight: .semibold))
+                .scaledSystemFont(size: 11, weight: .semibold)
                 .foregroundStyle(.white)
                 .textCase(.uppercase)
                 .tracking(0.8)
                 .frame(maxWidth: .infinity)
-                .frame(height: 42)
+                .frame(minHeight: AppButtonTokens.minimumHitTarget)
                 .background(Color(hex: colorHex).opacity(enabled ? 0.64 : 0.30))
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
@@ -226,10 +229,10 @@ struct OnboardingCalibrationRateButton: View {
     var body: some View {
         Button(action: onTap) {
             Text(title)
-                .font(.system(size: 13, weight: .medium))
+                .scaledSystemFont(size: 13, weight: .medium)
                 .foregroundStyle(Color(hex: colorHex))
                 .frame(maxWidth: .infinity)
-                .frame(height: 44)
+                .frame(minHeight: 44)
                 .background(Color(hex: colorHex).opacity(0.10))
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
@@ -248,12 +251,12 @@ struct OnboardingInterestChip: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(title)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledSystemFont(size: 14, weight: .medium)
                     .foregroundStyle(selected ? .white : Color(hex: "0A0A0A"))
 
                 if isPopular && !selected {
                     Text("Popular")
-                        .font(.system(size: 10, weight: .medium))
+                        .scaledSystemFont(size: 10, weight: .medium)
                         .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
@@ -262,7 +265,7 @@ struct OnboardingInterestChip: View {
                 }
             }
             .padding(.horizontal, 14)
-            .frame(height: 38)
+            .frame(minHeight: AppButtonTokens.minimumHitTarget)
             .frame(maxWidth: .infinity)
             .background(selected ? Color(hex: OnboardingFlowModel.accentHex) : Color.white.opacity(0.64))
             .overlay(
@@ -291,7 +294,7 @@ struct OnboardingSelectableCard: View {
             HStack(alignment: .top, spacing: 12) {
                 if let iconName {
                     Image(systemName: iconName)
-                        .font(.system(size: 16, weight: .medium))
+                        .scaledSystemFont(size: 16, weight: .medium)
                         .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
                         .frame(width: 18)
                         .padding(.top, 2)
@@ -299,10 +302,10 @@ struct OnboardingSelectableCard: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.system(size: 16, weight: .medium))
+                        .scaledSystemFont(size: 16, weight: .medium)
                         .foregroundStyle(Color(hex: "0A0A0A"))
                     Text(description)
-                        .font(.system(size: 13, weight: .regular))
+                        .scaledSystemFont(size: 13, weight: .regular)
                         .foregroundStyle(Color(hex: "525252"))
                 }
 
@@ -315,7 +318,7 @@ struct OnboardingSelectableCard: View {
                     .overlay {
                         if selected {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 12, weight: .bold))
+                                .scaledSystemFont(size: 12, weight: .bold)
                                 .foregroundStyle(.white)
                         }
                     }
@@ -343,7 +346,7 @@ struct OnboardingWordTag: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 12, weight: .medium))
+            .scaledSystemFont(size: 12, weight: .medium)
             .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
@@ -367,23 +370,23 @@ struct OnboardingScheduleRow: View {
                 .frame(width: 40, height: 40)
                 .overlay {
                     Image(systemName: iconName)
-                        .font(.system(size: 19, weight: .medium))
+                        .scaledSystemFont(size: 19, weight: .medium)
                         .foregroundStyle(iconTint)
                 }
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledSystemFont(size: 14, weight: .medium)
                     .foregroundStyle(Color(hex: "0A0A0A"))
                 Text(subtitle)
-                    .font(.system(size: 12, weight: .regular))
+                    .scaledSystemFont(size: 12, weight: .regular)
                     .foregroundStyle(Color(hex: "8E8E93"))
             }
 
             Spacer(minLength: 0)
 
             Text(time)
-                .font(.system(size: 13, weight: .regular))
+                .scaledSystemFont(size: 13, weight: .regular)
                 .foregroundStyle(Color(hex: "525252"))
         }
         .padding(.horizontal, 16)
@@ -398,16 +401,16 @@ struct OnboardingFeatureValueRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 14, weight: .semibold))
+                .scaledSystemFont(size: 14, weight: .semibold)
                 .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
                 .padding(.top, 2)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledSystemFont(size: 14, weight: .semibold)
                     .foregroundStyle(Color(hex: "0A0A0A"))
                 Text(detail)
-                    .font(.system(size: 13, weight: .regular))
+                    .scaledSystemFont(size: 13, weight: .regular)
                     .foregroundStyle(Color(hex: "525252"))
             }
 
@@ -428,17 +431,17 @@ struct OnboardingCompletionRow: View {
                 .frame(width: 36, height: 36)
                 .overlay {
                     Image(systemName: icon)
-                        .font(.system(size: 16, weight: .medium))
+                        .scaledSystemFont(size: 16, weight: .medium)
                         .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
                 }
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.system(size: 11, weight: .medium))
+                    .scaledSystemFont(size: 11, weight: .medium)
                     .foregroundStyle(Color(hex: "8E8E93"))
                     .textCase(.uppercase)
                 Text(detail)
-                    .font(.system(size: 15, weight: .regular))
+                    .scaledSystemFont(size: 15, weight: .regular)
                     .foregroundStyle(Color(hex: "0A0A0A"))
                     .lineLimit(2)
             }

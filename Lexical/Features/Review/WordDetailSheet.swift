@@ -509,8 +509,6 @@ struct WordDetailSheet: View {
                     .font(.display(.title2, weight: .semibold))
                     .tracking(-0.46)
                     .foregroundStyle(WordInfoSheetSpec.bodyColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
 
                 HStack(spacing: 6) {
                     Text(normalizedPartOfSpeech)
@@ -536,7 +534,7 @@ struct WordDetailSheet: View {
                 pronunciation.pronounce(word: data.lemma)
             } label: {
                 Image(systemName: "speaker.wave.2.fill")
-                    .font(.system(size: 14, weight: .semibold))
+                    .scaledSystemFont(size: 14, weight: .semibold)
                     .foregroundStyle(Color.uiTextSecondary)
                     .frame(width: 32, height: 32)
                     .background(Color.uiSurface)
@@ -578,7 +576,7 @@ struct WordDetailSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "quote.opening")
-                    .font(.system(size: 14, weight: .bold))
+                    .scaledSystemFont(size: 14, weight: .bold)
                     .foregroundStyle(WordInfoSheetSpec.headingColor.opacity(0.82))
                 sectionHeading("Examples")
                 Spacer(minLength: 0)
@@ -626,7 +624,7 @@ struct WordDetailSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: "star.fill")
-                    .font(.system(size: 14, weight: .bold))
+                    .scaledSystemFont(size: 14, weight: .bold)
                     .foregroundStyle(WordInfoSheetSpec.headingColor.opacity(0.82))
                 sectionHeading("Synonyms")
             }
