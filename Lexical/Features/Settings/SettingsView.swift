@@ -21,6 +21,7 @@ struct SettingsView: View {
     @AppStorage(OnboardingStorageKeys.currentStep) private var onboardingStep = 0
 
     @State private var restorePurchasesMessage: String?
+    @State private var isConfirmingOnboardingReplay = false
     @State private var isRestoringPurchases = false
     @State private var showingPremiumOffer = false
 
@@ -399,8 +400,7 @@ struct SettingsView: View {
     private var accountCard: some View {
         Menu {
             Button("Replay Onboarding") {
-                onboardingStep = 0
-                hasCompletedOnboarding = false
+                isConfirmingOnboardingReplay = true
             }
 
             Button(isRestoringPurchases ? "Restoring..." : "Restore Purchases") {
@@ -427,6 +427,18 @@ struct SettingsView: View {
             .appCardSurface()
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("settings.accountMenu")
+        // Replaying resets progress state; a stray menu tap must not do that.
+        // An alert (not a confirmationDialog) so Cancel is always a visible button.
+        .alert("Replay onboarding?", isPresented: $isConfirmingOnboardingReplay) {
+            Button("Replay", role: .destructive) {
+                onboardingStep = 0
+                hasCompletedOnboarding = false
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your name, interests, and reading style will be asked again. Your vocabulary and progress are kept.")
+        }
     }
 
     private var premiumButton: some View {

@@ -270,6 +270,27 @@ test_onboarding_primary_progress() {
   terminate_app
 }
 
+test_onboarding_swipe_cannot_bypass_gates() {
+  log "Running test_onboarding_swipe_cannot_bypass_gates"
+  launch_app --lexical-e2e-reset-state --lexical-e2e-show-onboarding
+
+  wait_for_id onboarding.welcomeHeadline
+  idb ui swipe --udid "$SIM_ID" 360 500 40 500 >/dev/null
+  sleep 1
+  wait_for_id onboarding.welcomeHeadline 3
+  assert_id_absent onboarding.fsrsHeadline
+
+  tap_id onboarding.primaryButton
+  wait_for_id onboarding.fsrsGoodButton
+  idb ui swipe --udid "$SIM_ID" 360 500 40 500 >/dev/null
+  sleep 1
+  wait_for_id onboarding.fsrsGoodButton 3
+  assert_id_absent onboarding.calibrationHeadline
+
+  screenshot "02b_onboarding_swipe_blocked"
+  terminate_app
+}
+
 test_onboarding_premium_step_free_path() {
   log "Running test_onboarding_premium_step_free_path"
   launch_app --lexical-e2e-reset-state --lexical-e2e-onboarding-premium-step
@@ -380,6 +401,7 @@ main() {
 
   test_onboarding_visible
   test_onboarding_primary_progress
+  test_onboarding_swipe_cannot_bypass_gates
   test_onboarding_premium_step_free_path
   test_free_limit_state
   test_premium_state

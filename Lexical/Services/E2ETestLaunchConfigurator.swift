@@ -20,23 +20,7 @@ enum E2ETestLaunchConfigurator {
             resetPersistentState()
         }
 
-        if arguments.contains("--lexical-e2e-show-onboarding") {
-            setOnboardingCompleted(false)
-        }
-
-        if arguments.contains("--lexical-e2e-onboarding-premium-step") {
-            setOnboardingCompleted(false)
-            UserDefaults.standard.set(
-                OnboardingStep.premiumOffer.rawValue,
-                forKey: OnboardingStorageKeys.currentStep
-            )
-            UserDefaults.standard.set(3_000, forKey: OnboardingStorageKeys.calibrationRank)
-            UserDefaults.standard.set(0.72, forKey: OnboardingStorageKeys.calibrationConfidence)
-        }
-
-        if arguments.contains("--lexical-e2e-complete-onboarding") {
-            setOnboardingCompleted(true)
-        }
+        applyOnboardingFlags(arguments)
 
         if arguments.contains(regularUsageScenarioFlag) {
             applyRegularUsageScenario()
@@ -52,6 +36,28 @@ enum E2ETestLaunchConfigurator {
 
         if arguments.contains("--lexical-e2e-pending-prompt") {
             try? PendingRouteStore.appGroup()?.stage(.promptCard(lemma: "spec", definition: "to inspect carefully"))
+        }
+    }
+
+    private static func applyOnboardingFlags(_ arguments: Set<String>) {
+        if arguments.contains("--lexical-e2e-show-onboarding") {
+            setOnboardingCompleted(false)
+        }
+
+        // Jump straight to a later step with calibration already done.
+        let stepFlags: [(flag: String, step: OnboardingStep)] = [
+            ("--lexical-e2e-onboarding-premium-step", .premiumOffer),
+            ("--lexical-e2e-onboarding-interests-step", .interests)
+        ]
+        for (flag, step) in stepFlags where arguments.contains(flag) {
+            setOnboardingCompleted(false)
+            UserDefaults.standard.set(step.rawValue, forKey: OnboardingStorageKeys.currentStep)
+            UserDefaults.standard.set(3_000, forKey: OnboardingStorageKeys.calibrationRank)
+            UserDefaults.standard.set(0.72, forKey: OnboardingStorageKeys.calibrationConfidence)
+        }
+
+        if arguments.contains("--lexical-e2e-complete-onboarding") {
+            setOnboardingCompleted(true)
         }
     }
 

@@ -64,6 +64,36 @@ final class OnboardingProgressGateTests: XCTestCase {
         XCTAssertEqual(normalized, 6)
     }
 
+    func testIncompleteStepsCannotAdvance() {
+        var state = OnboardingStepState(
+            hasName: false, hasPlayedCurveDemo: false,
+            calibrationAnswered: 11, calibrationTotal: 12, interestCount: 1
+        )
+        XCTAssertFalse(OnboardingProgressGate.canAdvance(from: .welcome, state: state))
+        XCTAssertFalse(OnboardingProgressGate.canAdvance(from: .fsrsPrimer, state: state))
+        XCTAssertFalse(OnboardingProgressGate.canAdvance(from: .rankCalibration, state: state), "11 of 12 answers is incomplete")
+        XCTAssertFalse(OnboardingProgressGate.canAdvance(from: .interests, state: state))
+        XCTAssertTrue(OnboardingProgressGate.canAdvance(from: .articleStyle, state: state))
+        XCTAssertTrue(OnboardingProgressGate.canAdvance(from: .completion, state: state))
+
+        state = OnboardingStepState(
+            hasName: true, hasPlayedCurveDemo: true,
+            calibrationAnswered: 12, calibrationTotal: 12, interestCount: 2
+        )
+        for step in OnboardingStep.allCases {
+            XCTAssertTrue(OnboardingProgressGate.canAdvance(from: step, state: state), "\(step)")
+        }
+        XCTAssertFalse(
+            OnboardingProgressGate.canAdvance(
+                from: .rankCalibration,
+                state: OnboardingStepState(
+                    hasName: true, hasPlayedCurveDemo: true, calibrationAnswered: 0, calibrationTotal: 0, interestCount: 2
+                )
+            ),
+            "no questions loaded is not a completed calibration"
+        )
+    }
+
     func testCanSkipRequiresCalibrationCompletion() {
         XCTAssertFalse(
             OnboardingProgressGate.canSkip(

@@ -243,6 +243,37 @@ Not verified here: real notification delivery, action buttons, and
 Open Settings round-trips need a physical device (Task 26); the simulator
 proves the mapping, cancellation bookkeeping, and the Settings states.
 
-Next: Task 13 (onboarding bypass and replay safety), then Tasks 14–26.
-Task 9's external service, signing, policy, and Apple-account blockers
-remain unresolved; the project is not release-ready.
+## Task 13 — Onboarding gates and safe replay (2026-09-12)
+
+The page-style `TabView` is gone; onboarding renders the current step in a
+non-interactive container (slide transition, crossfade under Reduce Motion),
+so Primary, Skip, and Back are the only ways to move. `OnboardingProgressGate.canAdvance`
+now owns the per-step completion rule (name, FSRS demo, 12/12 calibration,
+≥2 interests) and is unit-tested. Replay Onboarding asks for confirmation in
+an alert (a confirmation dialog on iOS 26 hid Cancel behind tap-outside) and
+resets state only on Replay. Accessibility: the name field has a real label,
+interest chips and style cards expose `.isSelected` and readable labels, the
+FSRS demo and reading-primer sheet respect Reduce Motion, and the primer copy
+now describes what Reader does today (highlighted words open a definition
+with Add to deck); Task 15 revises it when every word becomes selectable.
+`OnboardingStepViews.swift` was split (later steps → `OnboardingLaterStepViews.swift`,
+building blocks → `OnboardingComponents.swift`) so the file-length lint gate
+passes without growing the baseline. The true-UI script gained a swipe-bypass
+regression; a new `--lexical-e2e-onboarding-interests-step` flag lets UI
+tests reach the optional steps without twelve calibration taps.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Focused tests (gate, flow model, calibration store) | PASS — 14 tests |
+| Full SwiftPM tests | PASS — 264 tests, 0 failures; `/tmp/LexicalTask13-swift2.log` |
+| Full iOS scheme tests | PASS — 277 tests (192 core, 77 app, 8 UI incl. `OnboardingUITests`: swipe gates, skip-only, replay confirmation), 0 failures; `/tmp/LexicalTask13-ios2.log` |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask13-release2.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Not run here: `scripts/ui_automation/run_true_ui.sh` (idb-driven) — the same
+swipe regression is covered by the XCUITest suite above.
+
+Next: Task 14 (Explore rendering, data integrity, gestures, accessibility
+layout), then Tasks 15–26. Task 9's external service, signing, policy, and
+Apple-account blockers remain unresolved; the project is not release-ready.
