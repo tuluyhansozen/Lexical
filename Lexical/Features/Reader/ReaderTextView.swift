@@ -4,180 +4,185 @@ import UIKit
 #endif
 import LexicalCore
 
-/// Represents a highlight to apply at a specific text range
-struct TokenHighlight: Sendable {
-    let range: Range<String.Index>
-}
-
 #if canImport(UIKit)
-/// TextKit 2 based reader view with vocabulary highlighting
+/// Native `UITextView` reader. It stays one accessible text element so
+/// continuous reading, Braille, selection, and the character/word/line rotors
+/// keep working; a custom "Vocabulary words" rotor and an "Open selected word
+/// details" action give VoiceOver word access without coordinate tapping.
 struct ReaderTextView: UIViewRepresentable {
     let text: String
-    let tokenHighlights: [TokenHighlight]
+    let tokens: [ReaderToken]
     var textScale: Double = 1.0
-    let onWordTap: (String, String, Range<String.Index>) -> Void
+    let onWordTap: (ReaderToken) -> Void
 
     func makeUIView(context: Context) -> UITextView {
-        let textView = UITextView()
+        let textView = ReaderUITextView()
         textView.isEditable = false
         textView.isSelectable = true
+        // The outer SwiftUI ScrollView is the only scrolling container.
+        textView.isScrollEnabled = false
         textView.backgroundColor = .clear
-        textView.font = UIFont.preferredFont(forTextStyle: .body)
         textView.adjustsFontForContentSizeCategory = true
         textView.textContainerInset = UIEdgeInsets(top: 16, left: 20, bottom: 16, right: 20)
         textView.accessibilityLabel = "Article content"
-        textView.accessibilityHint = "Double tap a highlighted word to open word details."
+        textView.accessibilityHint = "Use the Vocabulary words rotor, then Open selected word details."
+        textView.accessibilityIdentifier = "reader.text"
 
-        // Add tap gesture for word selection
         let tapGesture = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
         textView.addGestureRecognizer(tapGesture)
-
+        context.coordinator.install(on: textView)
         return textView
     }
 
     func updateUIView(_ textView: UITextView, context: Context) {
-        // Apply attributed string with vocabulary highlighting
-        let attributedText = createAttributedText()
-        textView.attributedText = attributedText
-        context.coordinator.text = text
-        context.coordinator.tokenHighlights = tokenHighlights
+        textView.attributedText = createAttributedText()
+        context.coordinator.tokens = tokens
+        context.coordinator.onWordTap = onWordTap
+        textView.invalidateIntrinsicContentSize()
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView textView: UITextView, context: Context) -> CGSize? {
+        let width = proposal.width ?? UIScreen.main.bounds.width
+        let fitted = textView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+        return CGSize(width: width, height: fitted.height)
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(text: text, tokenHighlights: tokenHighlights, onWordTap: onWordTap)
+        Coordinator(tokens: tokens, onWordTap: onWordTap)
     }
 
     private func createAttributedText() -> NSAttributedString {
         let attributedString = NSMutableAttributedString(string: text)
 
-        // Base attributes
         let paragraphStyle = NSMutableParagraphStyle()
-        // Scale on top of the Dynamic Type body size so both compose.
         let preferredFont = UIFont.preferredFont(forTextStyle: .body)
         let baseFont = preferredFont.withSize(preferredFont.pointSize * textScale)
         paragraphStyle.lineSpacing = 10 * textScale
         paragraphStyle.paragraphSpacing = 16
 
-        let baseAttributes: [NSAttributedString.Key: Any] = [
+        attributedString.addAttributes([
             .font: baseFont,
             .foregroundColor: UIColor(Color.readerBodyText),
             .paragraphStyle: paragraphStyle,
             .kern: Font.bodyTextTracking
-        ]
+        ], range: NSRange(location: 0, length: attributedString.length))
 
-        attributedString.addAttributes(
-            baseAttributes,
-            range: NSRange(location: 0, length: text.count)
-        )
-
-        // Apply pre-computed token highlights as colored text
         let highlightColor = UIColor(Color.vocabHighlight)
-        let highlightFont = UIFont.systemFont(ofSize: baseFont.pointSize, weight: .medium)
-        for highlight in tokenHighlights {
-            let nsRange = NSRange(highlight.range, in: text)
-            attributedString.addAttributes([
-                .foregroundColor: highlightColor,
-                .font: highlightFont
-            ], range: nsRange)
+        let mediumFont = UIFont.systemFont(ofSize: baseFont.pointSize, weight: .medium)
+        for token in tokens {
+            let emphasis = ReaderTokenStyle.emphasis(for: token)
+            var attributes: [NSAttributedString.Key: Any] = [:]
+            if emphasis.usesHighlightColor { attributes[.foregroundColor] = highlightColor }
+            if emphasis.mediumWeight { attributes[.font] = mediumFont }
+            if emphasis.underlined {
+                var style: NSUnderlineStyle = .single
+                if emphasis.dottedUnderline { style.insert(.patternDot) }
+                attributes[.underlineStyle] = style.rawValue
+                attributes[.underlineColor] = highlightColor
+            }
+            if emphasis.highlightedBackground {
+                attributes[.backgroundColor] = highlightColor.withAlphaComponent(0.14)
+            }
+            guard !attributes.isEmpty, NSMaxRange(token.nsRange) <= attributedString.length else { continue }
+            attributedString.addAttributes(attributes, range: token.nsRange)
         }
 
         return attributedString
     }
 
-    class Coordinator: NSObject {
-        var text: String
-        var tokenHighlights: [TokenHighlight]
-        let onWordTap: (String, String, Range<String.Index>) -> Void
+    final class Coordinator: NSObject {
+        var tokens: [ReaderToken]
+        var onWordTap: (ReaderToken) -> Void
+        private weak var textView: UITextView?
 
-        init(text: String, tokenHighlights: [TokenHighlight], onWordTap: @escaping (String, String, Range<String.Index>) -> Void) {
-            self.text = text
-            self.tokenHighlights = tokenHighlights
+        init(tokens: [ReaderToken], onWordTap: @escaping (ReaderToken) -> Void) {
+            self.tokens = tokens
             self.onWordTap = onWordTap
+        }
+
+        func install(on textView: UITextView) {
+            self.textView = textView
+            textView.accessibilityCustomRotors = [
+                UIAccessibilityCustomRotor(name: "Vocabulary words") { [weak self] predicate in
+                    self?.rotorResult(for: predicate)
+                }
+            ]
+            textView.accessibilityCustomActions = [
+                UIAccessibilityCustomAction(name: "Open selected word details") { [weak self] _ in
+                    self?.openSelectedWord() ?? false
+                }
+            ]
         }
 
         @objc func handleTap(_ gesture: UITapGestureRecognizer) {
             guard let textView = gesture.view as? UITextView else { return }
-
-            let location = gesture.location(in: textView)
-            let position = textView.closestPosition(to: location) ?? textView.beginningOfDocument
-
-            // Get word at tap position
-            guard let wordRange = textView.tokenizer.rangeEnclosingPosition(
-                position,
-                with: .word,
-                inDirection: UITextDirection(rawValue: UITextLayoutDirection.right.rawValue)
-            ) else { return }
-
-            guard let word = textView.text(in: wordRange) else { return }
-
-            // Convert to String.Index range
-            let startOffset = textView.offset(from: textView.beginningOfDocument, to: wordRange.start)
-            let endOffset = textView.offset(from: textView.beginningOfDocument, to: wordRange.end)
-
-            guard let startIndex = text.index(text.startIndex, offsetBy: startOffset, limitedBy: text.endIndex),
-                  let endIndex = text.index(text.startIndex, offsetBy: endOffset, limitedBy: text.endIndex) else {
-                return
-            }
-
-            let range = startIndex..<endIndex
-            guard tokenHighlights.contains(where: { $0.range.overlaps(range) }) else {
-                return
-            }
-
-            // Extract sentence context
-            let sentence = extractSentence(containing: range)
-
-            onWordTap(word, sentence, range)
+            let position = textView.closestPosition(to: gesture.location(in: textView)) ?? textView.beginningOfDocument
+            let offset = textView.offset(from: textView.beginningOfDocument, to: position)
+            // Punctuation, whitespace, and function words have no token: nothing happens.
+            guard let token = ReaderAccessibilityModel.token(at: offset, in: tokens) else { return }
+            onWordTap(token)
         }
 
-        private func extractSentence(containing range: Range<String.Index>) -> String {
-            // Find sentence boundaries
-            var start = range.lowerBound
-            var end = range.upperBound
-
-            // Search backward for sentence start
-            while start > text.startIndex {
-                let prev = text.index(before: start)
-                let char = text[prev]
-                if char == "." || char == "!" || char == "?" {
-                    break
-                }
-                start = prev
+        private func openSelectedWord() -> Bool {
+            guard let textView, let token = ReaderAccessibilityModel.token(at: textView.selectedRange.location, in: tokens) else {
+                UIAccessibility.post(notification: .announcement, argument: "No vocabulary word is selected.")
+                return false
             }
-
-            // Search forward for sentence end
-            while end < text.endIndex {
-                let char = text[end]
-                if char == "." || char == "!" || char == "?" {
-                    end = text.index(after: end)
-                    break
-                }
-                end = text.index(after: end)
-            }
-
-            return String(text[start..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
+            onWordTap(token)
+            return true
         }
+
+        private func rotorResult(for predicate: UIAccessibilityCustomRotorSearchPredicate) -> UIAccessibilityCustomRotorItemResult? {
+            guard let textView else { return nil }
+            let current = predicate.currentItem.targetRange.map { range in
+                NSRange(
+                    location: textView.offset(from: textView.beginningOfDocument, to: range.start),
+                    length: textView.offset(from: range.start, to: range.end)
+                )
+            }
+            let rotor = ReaderAccessibilityModel.rotorTokens(tokens)
+            guard let token = ReaderAccessibilityModel.next(
+                after: current, forward: predicate.searchDirection == .next, in: rotor
+            ), let range = textRange(for: token.nsRange, in: textView) else { return nil }
+
+            textView.selectedTextRange = range
+            UIAccessibility.post(notification: .announcement, argument: ReaderAccessibilityModel.announcement(for: token))
+            return UIAccessibilityCustomRotorItemResult(targetElement: textView, targetRange: range)
+        }
+
+        private func textRange(for nsRange: NSRange, in textView: UITextView) -> UITextRange? {
+            guard let start = textView.position(from: textView.beginningOfDocument, offset: nsRange.location),
+                  let end = textView.position(from: start, offset: nsRange.length) else { return nil }
+            return textView.textRange(from: start, to: end)
+        }
+    }
+}
+
+/// Reports its content height so the SwiftUI layout sizes it instead of
+/// letting it scroll internally.
+private final class ReaderUITextView: UITextView {
+    override var intrinsicContentSize: CGSize {
+        let width = bounds.width > 0 ? bounds.width : UIScreen.main.bounds.width
+        return sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
     }
 }
 #else
 struct ReaderTextView: View {
     let text: String
-    let tokenHighlights: [TokenHighlight]
+    let tokens: [ReaderToken]
     var textScale: Double = 1.0
-    let onWordTap: (String, String, Range<String.Index>) -> Void
+    let onWordTap: (ReaderToken) -> Void
 
     var body: some View {
-        ScrollView {
-            Text(text)
-                .font(.body)
-                .foregroundStyle(.primary)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 16)
-        }
-        .onAppear {
-            _ = tokenHighlights
-            _ = onWordTap
-        }
+        Text(text)
+            .font(.body)
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .onAppear {
+                _ = tokens
+                _ = onWordTap
+            }
     }
 }
 #endif

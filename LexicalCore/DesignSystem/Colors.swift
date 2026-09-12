@@ -226,11 +226,15 @@ extension Color {
     /// Hard separator for tab bar border, sheet handle — Figma #3E433E
     public static var uiSeparatorHard: Color { Color(hex: "3E433E") }
 
-    /// Article reader body text — Figma #364153
-    public static var readerBodyText: Color { Color(hex: "364153") }
+    /// Article reader body text — Figma #364153 in Light; adaptive in Dark.
+    public static var readerBodyText: Color {
+        .adaptive(light: ReaderPalette.bodyTextLight, dark: ReaderPalette.bodyTextDark)
+    }
 
-    /// Vocabulary highlight text — Figma #4F735C (accent-tinted word highlight)
-    public static var vocabHighlight: Color { Color(hex: "4F735C") }
+    /// Vocabulary highlight text — Figma #4F735C in Light; adaptive in Dark.
+    public static var vocabHighlight: Color {
+        .adaptive(light: ReaderPalette.highlightLight, dark: ReaderPalette.highlightDark)
+    }
 
     /// Dark content on colored node backgrounds — Figma #242824
     public static var nodeContentDark: Color { Color(hex: "242824") }
@@ -246,6 +250,16 @@ extension Color {
 
     /// Soft emboss shadow on explore matrix nodes
     public static var nodeEmboss: Color { Color(hex: "B3B3B3").opacity(0.53) }
+}
+
+/// Reader colours as hex per scheme so contrast is assertable in tests.
+public enum ReaderPalette {
+    public static let backgroundLight = "FAF8F5"
+    public static let backgroundDark = "1A1D1B"
+    public static let bodyTextLight = "364153"
+    public static let bodyTextDark = "D7DCD6"
+    public static let highlightLight = "4F735C"
+    public static let highlightDark = "8FC2A0"
 }
 
 extension Color {

@@ -592,9 +592,9 @@ struct OnboardingReadingPrimerStepView: View {
                         .font(.display(size: 26, weight: .regular))
                         .foregroundStyle(Color(hex: "0A0A0A"))
 
-                    // Matches Reader today: highlighted words open a detail sheet
-                    // with the stored definition and an Add to deck action.
-                    Text("Tap a highlighted word in an article to see its definition and add it to your deck.")
+                    // Matches Reader: any word opens a detail sheet with its
+                    // definition and an Add to deck action.
+                    Text("Tap any word in an article to see its definition and add it to your deck.")
                         .font(.system(size: 15, weight: .regular))
                         .foregroundStyle(Color(hex: "525252"))
                         .lineSpacing(5)

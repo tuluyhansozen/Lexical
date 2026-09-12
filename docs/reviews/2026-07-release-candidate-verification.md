@@ -315,6 +315,48 @@ Not verified here: pinch on hardware (the simulator drag confirms wiring;
 scale clamping is unit-tested) and VoiceOver custom-action discovery on a
 device (Task 26).
 
-Next: Task 15 (Reader selection Unicode-safe, accessible, dark-mode legible),
-then Tasks 16–26. Task 9's external service, signing, policy, and
+## Task 15 — Reader selection, accessibility, legibility (2026-09-12)
+
+Ranges: tokens now carry a UTF-16 `nsRange` computed with `NSRange(_:in:)`;
+the tap handler maps `UITextPosition` offsets with `Range(_:in:)` instead of
+`String.index(offsetBy:)`, and base attributes span `attributedString.length`
+instead of `text.count`. `ReaderTextRangeTests` round-trips ASCII, accents,
+emoji before the target, apostrophes, combining marks, and a ZWJ family.
+
+Selection: every lexical word is a `ReaderToken` and opens details (known
+words included); punctuation, whitespace, and function words do nothing.
+Emphasis is decoupled from selectability and reserved for tracked vocabulary
+— focus words (colour, medium weight, solid underline, tinted background) and
+learning words (dotted underline) — so untracked words are plain rather than
+a page of underlines, and colour is never the only cue.
+
+Accessibility: the article stays one native `UITextView` (continuous read,
+Braille, native rotors intact). A "Vocabulary words" custom rotor moves the
+native selection between emphasised tokens and announces "word, state
+[focus word]"; an "Open selected word details" custom action opens the word
+under the selection. Scrolling is disabled inside the text view, which sizes
+to content under the outer `ScrollView`.
+
+Colours: `readerBodyText` and `vocabHighlight` are adaptive
+(`ReaderPalette`), asserted ≥ 4.5:1 on the reader background in Light and
+Dark (body 9.6/12.4, highlight 5.0/8.4). The onboarding reading primer copy
+now says "Tap any word", matching Reader.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Focused tests (`ReaderTextRangeTests`, `ReaderAccessibilityModelTests`) | PASS — 9 tests |
+| Full SwiftPM tests | PASS — 280 tests, 0 failures; `/tmp/LexicalTask15-swift.log` |
+| Full iOS scheme tests | PASS — 297 tests (192 core, 93 app, 12 UI incl. `ReaderUITests`: one native text view with the full article at normal and AccessibilityM sizes, function words inert, first lexical word opens details), 0 failures; `/tmp/LexicalTask15-ios1.log` |
+| Light/Dark reader screenshots | PASS — legible body text and focus emphasis in both (session scratchpad) |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask15-release.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Not verified here: VoiceOver rotor/action behaviour and continuous reading
+need a physical device with VoiceOver on (Task 26); XCUITest cannot drive
+custom rotors, so the model behind them is unit-tested instead. No snapshot
+test framework was added; screenshots are the visual evidence.
+
+Next: Task 16 (prompt evaluation, reinforcement timing, destructive review
+actions), then Tasks 17–26. Task 9's external service, signing, policy, and
 Apple-account blockers remain unresolved; the project is not release-ready.

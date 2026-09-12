@@ -4,18 +4,31 @@ import NaturalLanguage
 /// Background actor for tokenizing text and extracting lemmas
 public actor TokenizationActor {
 
-    /// Represents a tokenized word with its lemma and range
+    /// A tokenized word with its lemma, sentence, and both range forms.
+    /// `nsRange` is the UTF-16 range TextKit/UIKit APIs expect; never derive
+    /// it from `String.count`.
     public struct TokenizedWord: Sendable {
         public let originalWord: String
         public let lemma: String
         public let range: Range<String.Index>
+        public let nsRange: NSRange
         public let sentenceRange: Range<String.Index>?
+        public let sentence: String
 
-        public init(originalWord: String, lemma: String, range: Range<String.Index>, sentenceRange: Range<String.Index>?) {
+        public init(
+            originalWord: String,
+            lemma: String,
+            range: Range<String.Index>,
+            nsRange: NSRange,
+            sentenceRange: Range<String.Index>?,
+            sentence: String
+        ) {
             self.originalWord = originalWord
             self.lemma = lemma
             self.range = range
+            self.nsRange = nsRange
             self.sentenceRange = sentenceRange
+            self.sentence = sentence
         }
     }
 
@@ -84,7 +97,9 @@ public actor TokenizationActor {
                 originalWord: String(text[range]),
                 lemma: lemma,
                 range: range,
-                sentenceRange: sentenceRange
+                nsRange: NSRange(range, in: text),
+                sentenceRange: sentenceRange,
+                sentence: sentenceRange.map { String(text[$0]).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
             ))
 
             return true

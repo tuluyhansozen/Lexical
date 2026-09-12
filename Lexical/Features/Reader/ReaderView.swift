@@ -12,7 +12,7 @@ struct ReaderView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
-    @State private var tokenHighlights: [TokenHighlight] = []
+    @State private var readerTokens: [ReaderToken] = []
     @State private var lemmaStates: [String: VocabularyState] = [:]
     @State private var isLoading = true
     @State private var selectedWord: SelectedWord?
@@ -89,16 +89,15 @@ struct ReaderView: View {
                         Divider()
                             .padding(.horizontal, 20)
 
-                        // Text Content with Highlighting
+                        // Native text sized to content; the ScrollView above is
+                        // the only scrolling container.
                         ReaderTextView(
                             text: content,
-                            tokenHighlights: tokenHighlights,
+                            tokens: readerTokens,
                             textScale: readerTextScale
-                        ) { word, sentence, range in
-                            handleWordTap(word: word, sentence: sentence, range: range)
+                        ) { token in
+                            handleWordTap(token)
                         }
-                        .frame(minHeight: 400)
-                        .accessibilityIdentifier("reader.text")
                     }
                 }
             }
@@ -188,15 +187,17 @@ struct ReaderView: View {
         let states = applyRankFiltering(to: rawStates)
         lemmaStates = states
 
-        // Map tokens to highlights using their ORIGINAL RANGES
-        // This fixes the lemma-to-surface mismatch bug!
+        // Every lexical word is a token (selectable); focus only adds emphasis.
         let focusSet = normalizedFocusLemmaSet
-        tokenHighlights = tokens.compactMap { token in
-            if !focusSet.isEmpty, !focusSet.contains(token.lemma) {
-                return nil
-            }
-            guard states[token.lemma] != nil else { return nil }
-            return TokenHighlight(range: token.range)
+        readerTokens = tokens.map { token in
+            ReaderToken(
+                word: token.originalWord,
+                lemma: token.lemma,
+                nsRange: token.nsRange,
+                sentence: token.sentence,
+                state: states[token.lemma] ?? .unknown,
+                isFocus: focusSet.contains(token.lemma)
+            )
         }
 
         isLoading = false
@@ -204,35 +205,18 @@ struct ReaderView: View {
 
     // MARK: - Word Tap Handling
 
-    private func handleWordTap(word: String, sentence: String, range: Range<String.Index>) {
+    private func handleWordTap(_ token: ReaderToken) {
+        selectedWord = SelectedWord(sentence: token.sentence)
+
+        let detailCard = makeReviewCardForDetail(lemma: token.lemma, sentence: token.sentence)
+        let normalizedLemma = detailCard.lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        infoCard = detailCard
+        infoData = WordDetailDataBuilder.build(for: detailCard, modelContext: modelContext)
+
         Task { @MainActor in
-            let tokens = await tokenizationActor.tokenize(word)
-            let lemma = tokens.first?.lemma ?? word.lowercased()
-
-            selectedWord = SelectedWord(
-                sentence: sentence
-            )
-
-            guard isHighlightedTap(lemma: lemma, range: range) else {
-                return
-            }
-
-            let detailCard = makeReviewCardForDetail(lemma: lemma, sentence: sentence)
-            let normalizedLemma = detailCard.lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            infoCard = detailCard
-            infoData = WordDetailDataBuilder.build(
-                for: detailCard,
-                modelContext: modelContext
-            )
-
-            Task { @MainActor in
-                let hydrated = await WordDetailDataBuilder.buildEnsuringSeedData(
-                    for: detailCard,
-                    modelContext: modelContext
-                )
-                guard infoData?.lemma == normalizedLemma else { return }
-                infoData = hydrated
-            }
+            let hydrated = await WordDetailDataBuilder.buildEnsuringSeedData(for: detailCard, modelContext: modelContext)
+            guard infoData?.lemma == normalizedLemma else { return }
+            infoData = hydrated
         }
     }
 
@@ -283,25 +267,9 @@ struct ReaderView: View {
         }
 
         lemmaStates[normalizedLemma] = .learning
-    }
-
-    private func isHighlightedTap(
-        lemma: String,
-        range: Range<String.Index>
-    ) -> Bool {
-        let normalizedLemma = lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard let state = lemmaStates[normalizedLemma], state != .known else {
-            return false
+        for index in readerTokens.indices where readerTokens[index].lemma == normalizedLemma {
+            readerTokens[index].state = .learning
         }
-
-        guard tokenHighlights.contains(where: { $0.range.overlaps(range) }) else {
-            return false
-        }
-
-        if !normalizedFocusLemmaSet.isEmpty {
-            return normalizedFocusLemmaSet.contains(normalizedLemma)
-        }
-        return true
     }
 
     private func makeReviewCardForDetail(
