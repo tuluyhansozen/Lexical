@@ -7,9 +7,11 @@ import LexicalCore
 @MainActor
 final class VocabularyLibraryViewModelTests: XCTestCase {
     private let entries = [
-        VocabularyLibraryEntry(lemma: "spectator", status: .learning, reviewCount: 2, nextReviewDate: nil, definition: "watcher"),
+        VocabularyLibraryEntry(
+            lemma: "spectator", status: .learning, reviewCount: 2, nextReviewDate: nil, definition: "watcher", acquiredAt: .now
+        ),
         VocabularyLibraryEntry(lemma: "orbit", status: .learning, reviewCount: 0, nextReviewDate: nil, definition: nil),
-        VocabularyLibraryEntry(lemma: "ember", status: .known, reviewCount: 9, nextReviewDate: nil, definition: nil),
+        VocabularyLibraryEntry(lemma: "ember", status: .known, reviewCount: 9, nextReviewDate: nil, definition: nil, acquiredAt: .now),
         VocabularyLibraryEntry(lemma: "aurora", status: .ignored, reviewCount: 1, nextReviewDate: nil, definition: nil),
         VocabularyLibraryEntry(lemma: "nuance", status: .new, reviewCount: 0, nextReviewDate: nil, definition: nil)
     ]
@@ -17,7 +19,7 @@ final class VocabularyLibraryViewModelTests: XCTestCase {
     func testSegmentsFilterByStatusAndAcquisition() {
         XCTAssertEqual(VocabularyLibraryViewModel.filter(entries, segment: .learning, search: "").map(\.lemma), ["orbit", "spectator"])
         XCTAssertEqual(VocabularyLibraryViewModel.filter(entries, segment: .acquired, search: "").map(\.lemma), ["ember", "spectator"],
-                       "acquired = reviewed or known, never ignored")
+                       "acquired = has a first explicit Good/Easy review")
         XCTAssertEqual(VocabularyLibraryViewModel.filter(entries, segment: .known, search: "").map(\.lemma), ["ember"])
         XCTAssertEqual(VocabularyLibraryViewModel.filter(entries, segment: .ignored, search: "").map(\.lemma), ["aurora"])
     }

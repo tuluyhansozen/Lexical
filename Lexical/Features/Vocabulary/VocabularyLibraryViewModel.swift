@@ -17,12 +17,10 @@ enum VocabularyLibrarySegment: String, CaseIterable, Identifiable {
         }
     }
 
-    // ponytail: "acquired" mirrors the widget's learnedCount until Task 18
-    // moves the shared acquisition rule into LexicalCore.
     func matches(_ entry: VocabularyLibraryEntry) -> Bool {
         switch self {
         case .learning: return entry.status == .learning
-        case .acquired: return entry.status != .ignored && (entry.reviewCount > 0 || entry.status == .known)
+        case .acquired: return entry.acquiredAt != nil // AcquisitionService's rule, shared with Stats and the widget
         case .known: return entry.status == .known
         case .ignored: return entry.status == .ignored
         }
@@ -35,6 +33,7 @@ struct VocabularyLibraryEntry: Identifiable, Equatable {
     let reviewCount: Int
     let nextReviewDate: Date?
     let definition: String?
+    var acquiredAt: Date?
 
     var id: String { lemma }
 }
@@ -80,13 +79,16 @@ final class VocabularyLibraryViewModel {
             FetchDescriptor<LexemeDefinition>(predicate: #Predicate { lemmas.contains($0.lemma) })
         )) ?? []
         let definitionByLemma = Dictionary(definitions.map { ($0.lemma, $0.basicMeaning) }, uniquingKeysWith: { first, _ in first })
+        let acquisitions = (try? AcquisitionService().acquisitions(userId: userId, modelContext: modelContext)) ?? []
+        let acquiredAtByLemma = Dictionary(acquisitions.map { ($0.lemma, $0.acquiredAt) }, uniquingKeysWith: { first, _ in first })
         entries = states.map { state in
             VocabularyLibraryEntry(
                 lemma: state.lemma,
                 status: state.status,
                 reviewCount: state.reviewCount,
                 nextReviewDate: state.nextReviewDate,
-                definition: definitionByLemma[state.lemma] ?? nil
+                definition: definitionByLemma[state.lemma] ?? nil,
+                acquiredAt: acquiredAtByLemma[state.lemma]
             )
         }
     }

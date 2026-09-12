@@ -4,6 +4,10 @@ import LexicalCore
 struct ActivityGridWeek: View {
     let points: [HeatmapPoint]
     let differentiateWithoutColor: Bool
+    // Cells and labels follow Dynamic Type instead of fixed points.
+    @ScaledMetric(relativeTo: .body) private var cellSize: CGFloat = 36
+    @ScaledMetric(relativeTo: .caption2) private var labelSize: CGFloat = 10
+    @ScaledMetric(relativeTo: .body) private var countSize: CGFloat = 16
 
     // Map counts to relative heights or predefined levels (0...4)
     var body: some View {
@@ -15,7 +19,7 @@ struct ActivityGridWeek: View {
 
                     VStack(spacing: 6) {
                         Text(dayLabel(from: point.date))
-                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .font(.system(size: labelSize, weight: .medium, design: .rounded))
                             .foregroundStyle(Color.uiTextSecondary)
                             .accessibilityHidden(true)
 
@@ -42,11 +46,11 @@ struct ActivityGridWeek: View {
 
                             if point.count > 0 {
                                 Text("\(point.count)")
-                                    .font(.system(size: 16, weight: .medium, design: .rounded))
+                                    .font(.system(size: countSize, weight: .medium, design: .rounded))
                                     .foregroundStyle(textColor(for: level))
                             }
                         }
-                        .frame(width: 36, height: 36)
+                        .frame(width: cellSize, height: cellSize)
                         .overlay(
                             RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 .stroke(Color.uiSeparator.opacity(0.85), lineWidth: 0.8)

@@ -153,6 +153,16 @@ final class WidgetSnapshotServiceTests: XCTestCase {
         )
         [activeLearned, otherLearned, otherDue, activeIgnored]
             .forEach(context.insert)
+        // Acquisition is the first explicit Good/Easy, per user; ignored words never count.
+        for (userId, lemma) in [("active.user", "luminous"), ("other.user", "luminous"), ("active.user", "ignoredword")] {
+            context.insert(ReviewEvent(
+                userId: userId, lemma: lemma, grade: 3, reviewDate: now.addingTimeInterval(-3_600),
+                durationMs: 1, scheduledDays: 1, reviewState: ReviewEvent.reviewState(for: 3)
+            ))
+        }
+        try context.save()
+        let profile = try XCTUnwrap(context.fetch(FetchDescriptor<UserProfile>()).first { $0.userId == "active.user" })
+        profile.markIgnored("ignoredword")
         try context.save()
 
         let snapshot = try WidgetSnapshotService.makeSnapshot(

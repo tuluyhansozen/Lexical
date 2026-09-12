@@ -142,11 +142,23 @@ public actor ReviewWriteCoordinator: ModelActor {
             if decision != nil {
                 CloudSyncStateStore.shared.markProfileDirty(userId: userId)
             }
+            noteAcquisitionIfFirst(userId: userId, lemma: normalizedLemma, rating: rating, at: now)
             return decision
         } catch {
             modelContext.rollback()
             throw error
         }
+    }
+
+    /// Keeps the O(1) acquisition summary current without a full rescan.
+    private func noteAcquisitionIfFirst(userId: String, lemma: String, rating: FSRSRating, at date: Date) {
+        guard rating.graduatesSession else { return }
+        let descriptor = FetchDescriptor<ReviewEvent>(
+            predicate: #Predicate { $0.userId == userId && $0.lemma == lemma }
+        )
+        let qualifying = ((try? modelContext.fetch(descriptor)) ?? []).filter(AcquisitionService.qualifies)
+        guard qualifying.count == 1 else { return }
+        AcquisitionSummaryCache.shared.noteAcquisition(userId: userId, at: date)
     }
 
     // MARK: - Implicit exposure

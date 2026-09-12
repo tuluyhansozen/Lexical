@@ -39,6 +39,11 @@ public struct HeatmapPoint: Identifiable {
 }
 
 public struct StatsSnapshot {
+    /// True when the learner has no interactive history at all.
+    public var isEmpty: Bool {
+        acquiredCount == 0 && curvePoints.isEmpty && heatmap.allSatisfy { $0.count == 0 }
+    }
+
     public let acquiredCount: Int
     public let todayAcquired: Int
     public let periodAcquired: Int
@@ -77,285 +82,168 @@ public struct StatsSnapshot {
 
 /// Service to calculate user learning statistics.
 @MainActor
+public enum StatsServiceError: Error, Equatable {
+    case fetchFailed(String)
+}
+
 public class StatsService {
     private let modelContext: ModelContext
+    /// Test seam: the only way review events enter the service.
+    private let eventSource: (String) throws -> [ReviewEvent]
 
-    public init(modelContext: ModelContext) {
+    public init(modelContext: ModelContext, eventSource: ((String) throws -> [ReviewEvent])? = nil) {
         self.modelContext = modelContext
+        self.eventSource = eventSource ?? { userId in
+            try modelContext.fetch(FetchDescriptor<ReviewEvent>(predicate: #Predicate { $0.userId == userId }))
+        }
     }
 
-    public func loadSnapshot(period: StatsPeriod) -> StatsSnapshot {
-        StatsSnapshot(
-            acquiredCount: fetchTotalAcquired(),
-            todayAcquired: fetchTodayAcquired(),
-            periodAcquired: fetchAcquired(period: period),
-            retentionRate: calculateRetentionRate(period: period),
-            streak: calculateStreak(),
-            curvePoints: historicalRetentionCurve(period: period),
-            heatmap: activityHeatmap(period: period)
+    /// Every number comes from real events. A fetch failure throws so the
+    /// caller can show an error instead of a fabricated snapshot; no events
+    /// yields a genuinely empty snapshot with an empty curve.
+    public func loadSnapshot(period: StatsPeriod) throws -> StatsSnapshot {
+        let userId = activeUserID()
+        let events: [ReviewEvent]
+        do {
+            events = try eventSource(userId)
+        } catch {
+            // Never log user content; the error type is enough to diagnose.
+            print("StatsService: review event fetch failed (\(type(of: error)))")
+            throw StatsServiceError.fetchFailed(String(describing: type(of: error)))
+        }
+        let acquisitions = AcquisitionService.acquisitions(from: events, ignoredLemmas: ignoredLemmas(userId: userId))
+        let interactive = events.filter(isInteractivePerformanceSignal).sorted { $0.reviewDate < $1.reviewDate }
+        let today = Calendar.current.startOfDay(for: Date())
+        return StatsSnapshot(
+            acquiredCount: acquisitions.count,
+            todayAcquired: acquisitions.filter { $0.acquiredAt >= today }.count,
+            periodAcquired: acquisitions.filter { $0.acquiredAt >= periodCutoff(period) }.count,
+            retentionRate: retentionRate(interactiveEvents: interactive.filter { $0.reviewDate >= periodCutoff(period) }),
+            streak: streak(from: interactive.map(\.reviewDate)),
+            curvePoints: retentionCurve(interactiveEvents: interactive, period: period),
+            heatmap: heatmap(interactiveEvents: interactive, period: period)
         )
     }
 
     /// Returns words acquired today only.
     public func fetchTodayAcquired() -> Int {
-        let cutoff = Calendar.current.startOfDay(for: Date())
-        let userId = activeUserID()
-
-        do {
-            let events = try fetchUserEvents(userId: userId)
-                .sorted { $0.reviewDate < $1.reviewDate }
-
-            var firstSuccessfulAcquisitionByLemma: [String: Date] = [:]
-
-            for event in events where isDurableAcquisitionSignal(event) {
-                if firstSuccessfulAcquisitionByLemma[event.lemma] == nil {
-                    firstSuccessfulAcquisitionByLemma[event.lemma] = event.reviewDate
-                }
-            }
-
-            return firstSuccessfulAcquisitionByLemma.values.filter { $0 >= cutoff }.count
-        } catch {
-            return 0
-        }
+        (try? loadSnapshot(period: .week).todayAcquired) ?? 0
     }
 
-    /// Returns total number of words with state other than `.new`.
+    /// Total acquisitions (first explicit Good/Easy per lemma).
     public func fetchTotalAcquired() -> Int {
-        let userId = activeUserID()
-
-        do {
-            let states = try modelContext.fetch(FetchDescriptor<UserWordState>())
-            let userStates = states.filter { $0.userId == userId && $0.status != .ignored }
-            return userStates.filter { $0.reviewCount > 0 || $0.status == .known }.count
-        } catch {
-            return 0
-        }
+        (try? loadSnapshot(period: .week).acquiredCount) ?? 0
     }
 
     /// Returns words acquired within the selected period.
     public func fetchAcquired(period: StatsPeriod) -> Int {
-        let cutoff = periodCutoff(period)
-        let userId = activeUserID()
-
-        do {
-            let events = try fetchUserEvents(userId: userId)
-                .sorted { $0.reviewDate < $1.reviewDate }
-
-            var firstSuccessfulAcquisitionByLemma: [String: Date] = [:]
-            firstSuccessfulAcquisitionByLemma.reserveCapacity(events.count / 4)
-
-            for event in events where isDurableAcquisitionSignal(event) {
-                if firstSuccessfulAcquisitionByLemma[event.lemma] == nil {
-                    firstSuccessfulAcquisitionByLemma[event.lemma] = event.reviewDate
-                }
-            }
-
-            return firstSuccessfulAcquisitionByLemma.values.filter { $0 >= cutoff }.count
-        } catch {
-            return 0
-        }
+        (try? loadSnapshot(period: period).periodAcquired) ?? 0
     }
 
     public func calculateRetentionRate(period: StatsPeriod) -> Double {
-        let cutoff = periodCutoff(period)
-        let userId = activeUserID()
-
-        do {
-            let interactiveEvents = try fetchUserEvents(userId: userId, cutoff: cutoff)
-                .filter(isInteractivePerformanceSignal)
-                .sorted { $0.reviewDate < $1.reviewDate }
-            guard !interactiveEvents.isEmpty else { return 0.0 }
-
-            // Approximate "true retention" with first attempt per lemma/day.
-            let calendar = Calendar.current
-            var firstAttemptByLemmaDay: [String: ReviewEvent] = [:]
-            firstAttemptByLemmaDay.reserveCapacity(interactiveEvents.count)
-
-            for event in interactiveEvents {
-                let day = calendar.startOfDay(for: event.reviewDate).timeIntervalSince1970
-                let key = "\(event.lemma)|\(Int(day))"
-                if firstAttemptByLemmaDay[key] == nil {
-                    firstAttemptByLemmaDay[key] = event
-                }
-            }
-
-            let attempts = Array(firstAttemptByLemmaDay.values)
-            guard !attempts.isEmpty else { return 0.0 }
-            let successful = attempts.filter { $0.grade > 2 }.count
-            return Double(successful) / Double(attempts.count)
-        } catch {
-            return 0.0
-        }
+        (try? loadSnapshot(period: period).retentionRate) ?? 0.0
     }
 
     public func calculateStreak() -> Int {
-        let userId = activeUserID()
-
-        do {
-            let events = try fetchUserEvents(userId: userId)
-            let userEvents = events.filter(isInteractivePerformanceSignal)
-            return streak(from: userEvents.map(\.reviewDate))
-        } catch {
-            return 0
-        }
+        (try? loadSnapshot(period: .week).streak) ?? 0
     }
 
-    /// Returns historical retention curve points for the period as `(dayIndex, retention%)`.
+    /// Historical retention curve for the period as `(dayIndex, retention%)`.
+    /// Empty when there are no interactive events; never a synthetic trend.
     public func historicalRetentionCurve(period: StatsPeriod) -> [(Double, Double)] {
-        let userId = activeUserID()
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        let days = period.days
-
-        // To calculate trailing retention for up to `days` ago, we need events from `2 * days` ago.
-        let fetchCutoff = calendar.date(byAdding: .day, value: -(days * 2), to: today) ?? today
-
-        do {
-            let interactiveEvents = try fetchUserEvents(userId: userId, cutoff: fetchCutoff)
-                .filter(isInteractivePerformanceSignal)
-                // Sorting not strictly required but good for correctness
-                .sorted { $0.reviewDate < $1.reviewDate }
-
-            var points: [(Double, Double)] = []
-            let periodSteps = period == .year ? 12 : days
-            let stepSize = period == .year ? 30 : 1
-
-            for stepIndex in (0..<periodSteps).reversed() { // from oldest to newest
-                let offsetDays = stepIndex * stepSize
-                guard let evaluationDate = calendar.date(byAdding: .day, value: -offsetDays, to: today) else { continue }
-
-                guard let windowStart = calendar.date(byAdding: .day, value: -days, to: evaluationDate) else { continue }
-                let windowEnd = calendar.date(byAdding: .day, value: 1, to: evaluationDate)! // Include evaluation day
-                let windowCutoff = windowStart
-
-                let windowEvents = interactiveEvents.filter { $0.reviewDate >= windowCutoff && $0.reviewDate < windowEnd }
-
-                var firstAttemptByLemmaDay: [String: ReviewEvent] = [:]
-                for event in windowEvents {
-                    let day = calendar.startOfDay(for: event.reviewDate).timeIntervalSince1970
-                    let key = "\(event.lemma)|\(Int(day))"
-                    if firstAttemptByLemmaDay[key] == nil {
-                        firstAttemptByLemmaDay[key] = event
-                    }
-                }
-
-                let attempts = Array(firstAttemptByLemmaDay.values)
-                let retention: Double
-                if attempts.isEmpty {
-                    retention = points.last?.1 ?? 0.0 // Carry over previous retention or 0
-                } else {
-                    let successful = attempts.filter { $0.grade > 2 }.count
-                    retention = (Double(successful) / Double(attempts.count)) * 100.0
-                }
-
-                let xPosition = Double(periodSteps - 1 - stepIndex)
-                points.append((xPosition, retention))
-            }
-
-            return points
-
-        } catch {
-            return defaultHistoricalCurve(steps: period == .year ? 12 : days)
-        }
+        (try? loadSnapshot(period: period).curvePoints) ?? []
     }
 
     public func activityHeatmap(period: StatsPeriod) -> [HeatmapPoint] {
-        let cutoff = periodCutoff(period)
+        (try? loadSnapshot(period: period).heatmap) ?? []
+    }
+
+    // MARK: - Pure calculations over already-fetched interactive events
+
+    private func retentionRate(interactiveEvents: [ReviewEvent]) -> Double {
+        let attempts = firstAttemptsPerLemmaDay(interactiveEvents)
+        guard !attempts.isEmpty else { return 0.0 }
+        return Double(attempts.filter { $0.grade > 2 }.count) / Double(attempts.count)
+    }
+
+    private func retentionCurve(interactiveEvents: [ReviewEvent], period: StatsPeriod) -> [(Double, Double)] {
+        guard !interactiveEvents.isEmpty else { return [] }
         let calendar = Calendar.current
-        let userId = activeUserID()
         let today = calendar.startOfDay(for: Date())
         let days = period.days
+        let periodSteps = period == .year ? 12 : days
+        let stepSize = period == .year ? 30 : 1
 
-        var points: [HeatmapPoint] = []
-
-        if period == .year {
-            points.reserveCapacity(12)
-            let currentMonth = calendar.component(.month, from: today)
-            let currentYear = calendar.component(.year, from: today)
-
-            // Start from 11 months ago to include current month
-            guard let startMonthDate = calendar.date(byAdding: .month, value: -11, to: calendar.date(from: DateComponents(year: currentYear, month: currentMonth))!) else {
-                return []
+        var points: [(Double, Double)] = []
+        for stepIndex in (0..<periodSteps).reversed() { // oldest to newest
+            guard let evaluationDate = calendar.date(byAdding: .day, value: -(stepIndex * stepSize), to: today),
+                  let windowStart = calendar.date(byAdding: .day, value: -days, to: evaluationDate),
+                  let windowEnd = calendar.date(byAdding: .day, value: 1, to: evaluationDate) else { continue }
+            let attempts = firstAttemptsPerLemmaDay(
+                interactiveEvents.filter { $0.reviewDate >= windowStart && $0.reviewDate < windowEnd }
+            )
+            let retention: Double
+            if attempts.isEmpty {
+                retention = points.last?.1 ?? 0.0 // carry the previous real value forward
+            } else {
+                retention = Double(attempts.filter { $0.grade > 2 }.count) / Double(attempts.count) * 100.0
             }
+            points.append((Double(periodSteps - 1 - stepIndex), retention))
+        }
+        return points
+    }
 
-            let fetchCutoff = min(cutoff, startMonthDate)
-            var yearDailyCounts: [Date: Int] = [:]
+    private func heatmap(interactiveEvents: [ReviewEvent], period: StatsPeriod) -> [HeatmapPoint] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        var dailyCounts: [Date: Int] = [:]
+        for event in interactiveEvents {
+            dailyCounts[calendar.startOfDay(for: event.reviewDate), default: 0] += 1
+        }
 
-            if let events = try? fetchUserEvents(userId: userId, cutoff: fetchCutoff) {
-                let filteredEvents = events.filter(isInteractivePerformanceSignal)
-                for event in filteredEvents {
-                    let day = calendar.startOfDay(for: event.reviewDate)
-                    yearDailyCounts[day, default: 0] += 1
-                }
-            }
-
-            var iterMonthStart = startMonthDate
-            for _ in 0..<12 {
-                let nextMonthStart = calendar.date(byAdding: .month, value: 1, to: iterMonthStart)!
-                var monthlyCount = 0
-
-                var iterDay = iterMonthStart
-                while iterDay < nextMonthStart {
-                    monthlyCount += yearDailyCounts[iterDay, default: 0]
-                    iterDay = calendar.date(byAdding: .day, value: 1, to: iterDay)!
-                }
-
-                points.append(HeatmapPoint(date: iterMonthStart, count: monthlyCount))
-                iterMonthStart = nextMonthStart
-            }
-        } else {
-            var dailyCounts: [Date: Int] = [:]
-            if let events = try? fetchUserEvents(userId: userId, cutoff: cutoff) {
-                let filteredEvents = events.filter(isInteractivePerformanceSignal)
-                for event in filteredEvents {
-                    let day = calendar.startOfDay(for: event.reviewDate)
-                    dailyCounts[day, default: 0] += 1
-                }
-            }
-
-            // For week (7) or month (35)
-            points.reserveCapacity(days)
-            for offset in stride(from: days - 1, through: 0, by: -1) {
-                guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
-                points.append(HeatmapPoint(date: day, count: dailyCounts[day, default: 0]))
+        guard period == .year else {
+            return stride(from: period.days - 1, through: 0, by: -1).compactMap { offset in
+                calendar.date(byAdding: .day, value: -offset, to: today).map { HeatmapPoint(date: $0, count: dailyCounts[$0, default: 0]) }
             }
         }
 
+        let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: today)) ?? today
+        guard var monthStart = calendar.date(byAdding: .month, value: -11, to: thisMonth) else { return [] }
+        var points: [HeatmapPoint] = []
+        for _ in 0..<12 {
+            guard let nextMonthStart = calendar.date(byAdding: .month, value: 1, to: monthStart) else { break }
+            let count = dailyCounts.filter { $0.key >= monthStart && $0.key < nextMonthStart }.values.reduce(0, +)
+            points.append(HeatmapPoint(date: monthStart, count: count))
+            monthStart = nextMonthStart
+        }
         return points
+    }
+
+    /// Approximates true retention with the first attempt per lemma per day.
+    private func firstAttemptsPerLemmaDay(_ events: [ReviewEvent]) -> [ReviewEvent] {
+        let calendar = Calendar.current
+        var first: [String: ReviewEvent] = [:]
+        for event in events {
+            let key = "\(event.lemma)|\(Int(calendar.startOfDay(for: event.reviewDate).timeIntervalSince1970))"
+            if first[key] == nil { first[key] = event }
+        }
+        return Array(first.values)
     }
 
     private func activeUserID() -> String {
         UserProfile.resolveActiveProfile(modelContext: modelContext).userId
     }
 
+    private func ignoredLemmas(userId: String) -> Set<String> {
+        Set(UserProfile.resolveActiveProfile(modelContext: modelContext).ignoredWords.map { $0.lowercased() })
+    }
+
     private func periodCutoff(_ period: StatsPeriod) -> Date {
         Calendar.current.date(byAdding: .day, value: -period.days, to: Date()) ?? Date()
     }
 
-    private func fetchUserEvents(userId: String, cutoff: Date? = nil) throws -> [ReviewEvent] {
-        if let cutoff {
-            let descriptor = FetchDescriptor<ReviewEvent>(
-                predicate: #Predicate { event in
-                    event.userId == userId && event.reviewDate >= cutoff
-                }
-            )
-            return try modelContext.fetch(descriptor)
-        }
-
-        let descriptor = FetchDescriptor<ReviewEvent>(
-            predicate: #Predicate { event in
-                event.userId == userId
-            }
-        )
-        return try modelContext.fetch(descriptor)
-    }
-
     private func isInteractivePerformanceSignal(_ event: ReviewEvent) -> Bool {
         ReviewEvent.isInteractiveReviewState(event.reviewState) && !ReviewEvent.isImplicitExposureState(event.reviewState)
-    }
-
-    private func isDurableAcquisitionSignal(_ event: ReviewEvent) -> Bool {
-        ReviewEvent.isExplicitReviewState(event.reviewState) && event.grade >= 3
     }
 
     private func streak(from reviewDates: [Date]) -> Int {
@@ -381,10 +269,4 @@ public class StatsService {
         return streak
     }
 
-    private func defaultHistoricalCurve(steps: Int) -> [(Double, Double)] {
-        (0..<steps).map { step in
-            let t = Double(step)
-            return (t, 50.0 + (Double(step) * 2.0)) // Shows a slight upward trend by default
-        }
-    }
 }

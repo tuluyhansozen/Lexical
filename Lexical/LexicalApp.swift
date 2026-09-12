@@ -128,6 +128,7 @@ private struct RootView: View {
                 await VocabularySeeder.shared.seed(modelContainer: Persistence.sharedModelContainer)
                 SeedLexemeIndex.prewarm()
 
+                repairAcquisitionSummary()
                 await consumeWidgetCommandsAndRefreshSnapshot()
             }
             .onChange(of: scenePhase) { _, newPhase in
@@ -144,6 +145,8 @@ private struct RootView: View {
                     try? await Task.sleep(nanoseconds: 1_000_000_000)
                     let report = await CloudKitSyncManager.shared.start()
                     print("CloudKit sync: \(report.message)")
+                    // Replayed remote events may add acquisitions the write path never saw.
+                    if report.success { await MainActor.run { repairAcquisitionSummary() } }
                 }
             }
             .overlay(alignment: .bottom) {
@@ -183,6 +186,17 @@ private struct RootView: View {
         .padding(.bottom, 12)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(text))
+    }
+
+    @MainActor
+    private func repairAcquisitionSummary() {
+        let modelContext = Persistence.sharedModelContainer.mainContext
+        let userId = UserProfile.resolveActiveProfile(modelContext: modelContext).userId
+        do {
+            try AcquisitionSummaryCache.shared.repair(userId: userId, modelContext: modelContext)
+        } catch {
+            print("Acquisition summary repair failed (\(type(of: error)))")
+        }
     }
 
     @MainActor

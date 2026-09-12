@@ -130,9 +130,11 @@ public enum WidgetSnapshotService {
             )
         }
 
-        let learnedCount = states
-            .filter { $0.reviewCount > 0 || $0.status == .known }
-            .count
+        // One acquisition rule everywhere: the O(1) summary the write path
+        // maintains, repaired from events whenever it is missing.
+        let cache = AcquisitionSummaryCache(defaults: defaults)
+        let learnedCount = try cache.read(userId: activeUserId)?.count
+            ?? cache.repair(userId: activeUserId, modelContext: modelContext).count
 
         return WidgetSnapshot(
             dueCards: dueCards,

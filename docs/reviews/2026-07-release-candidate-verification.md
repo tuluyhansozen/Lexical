@@ -441,6 +441,44 @@ Not verified here: Sign in with Apple, account deletion, and the local-erase
 follow-up need the Task 9 backend and a Developer Program build; CloudKit
 states other than Unavailable need a device with iCloud (Task 26).
 
-Next: Task 18 (acquisition semantics and honest Stats errors), then Tasks
-19–26. Task 9's external service, signing, policy, and Apple-account
-blockers remain unresolved; the project is not release-ready.
+## Task 18 — One acquisition rule and honest Stats (2026-09-12)
+
+`AcquisitionService` (LexicalCore) defines acquisition once: the first
+explicit Good/Easy review per lemma, ignoring Hard/Again, session attempts,
+implicit exposure, ignored words, and duplicate sync event IDs. Stats
+(total/today/period), the vocabulary library's Acquired segment (with the
+acquisition date), and the widget's learned count all use it. The previous
+Stats total counted any state with `reviewCount > 0`, so Hard-only words
+were "acquired"; the widget did the same.
+
+`AcquisitionSummaryCache` keeps the aggregate count and watermark in
+app-group defaults: `ReviewWriteCoordinator` notes each first acquisition on
+the write path, launch and a successful CloudKit sync repair it from
+`AcquisitionService`, and the widget snapshot reads it (repairing once when
+missing) instead of scanning events.
+
+`StatsService.loadSnapshot` now throws on fetch failure and never fabricates:
+the synthetic "slight upward" default curve is deleted; no events yields an
+empty snapshot with an empty curve; a fetch error logs only the error type.
+Stats has `.loading / .empty / .loaded / .failed`; the failure card offers
+Retry and the empty CTA (routes to Practice) appears only for a genuinely
+empty snapshot. Metric cards and the period picker switch to vertical
+`AnyLayout` at accessibility sizes; week-grid cells and labels scale with
+Dynamic Type.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Focused tests (acquisition, cache, Stats service incl. failure/empty, load-state, widget, library) | PASS — 32 tests |
+| Full SwiftPM tests | PASS — 308 tests, 0 failures; `/tmp/LexicalTask18-swift.log` |
+| Full iOS scheme tests | PASS — 331 tests (209 core, 104 app, 18 UI incl. `StatsUITests`: empty CTA → Practice, seeded metrics without CTA, AccessibilityL period picker), 0 failures; `/tmp/LexicalTask18-ios1.log` (Stats UI re-run after lint reformat: `/tmp/LexicalTask18-ui3.log`) |
+| Release generic-simulator build | PASS — `/tmp/LexicalTask18-release2.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Not verified here: the failure card is exercised through the injected event
+source in unit tests only (SwiftData does not fail on demand in a UI test);
+the CloudKit repair path needs a device with iCloud (Task 26).
+
+Next: Task 19 (word-detail metadata and speech), then Tasks 20–26. Task 9's
+external service, signing, policy, and Apple-account blockers remain
+unresolved; the project is not release-ready.

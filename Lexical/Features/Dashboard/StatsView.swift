@@ -8,18 +8,23 @@ struct StatsView: View {
     @Environment(AppRouter.self) private var router
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selectedPeriod: StatsPeriod = .week
     @State private var availablePeriods: [StatsPeriod] = [.week]
     @State private var isPremiumTier = false
     @State private var showingPremiumOffer = false
-    @State private var acquiredCount: Int = 0
-    @State private var todayAcquired: Int = 0
-    @State private var periodAcquired: Int = 0
-    @State private var retentionRate: Double = 0.0
-    @State private var retentionLabel: String = ""
-    @State private var currentStreak: Int = 0
-    @State private var curvePoints: [(Double, Double)] = []
-    @State private var heatmapPoints: [HeatmapPoint] = []
+    @State private var loadState: StatsLoadState = .loading
+
+    // Values shown by the cards; zero until a snapshot is loaded.
+    private var snapshot: StatsSnapshot? { loadState.snapshot }
+    private var acquiredCount: Int { snapshot?.acquiredCount ?? 0 }
+    private var todayAcquired: Int { snapshot?.todayAcquired ?? 0 }
+    private var periodAcquired: Int { snapshot?.periodAcquired ?? 0 }
+    private var retentionRate: Double { snapshot?.retentionRate ?? 0 }
+    private var retentionLabel: String { snapshot?.retentionLabel ?? "New" }
+    private var currentStreak: Int { snapshot?.streak ?? 0 }
+    private var curvePoints: [(Double, Double)] { snapshot?.curvePoints ?? [] }
+    private var heatmapPoints: [HeatmapPoint] { snapshot?.heatmap ?? [] }
 
     private let featureGateService = FeatureGateService()
 
@@ -47,35 +52,32 @@ struct StatsView: View {
                         periodSegmentedPicker
                             .padding(.horizontal, LayoutTokens.spacing24)
 
-                        if emptyState.showEmptyState {
-                            emptyStateCard
+                        switch loadState {
+                        case .loading:
+                            ProgressView("Loading statistics…")
+                                .frame(maxWidth: .infinity, minHeight: 160)
+                                .accessibilityIdentifier("stats.loading")
+                        case .failed(let message):
+                            errorCard(message: message)
+                                .padding(.horizontal, LayoutTokens.spacing24)
+                        case .empty, .loaded:
+                            if loadState.showsEmptyCTA {
+                                emptyStateCard
+                                    .padding(.horizontal, LayoutTokens.spacing24)
+                            }
+
+                            // MARK: - Stat Cards (stack vertically at accessibility sizes)
+                            metricCards
+                                .padding(.horizontal, LayoutTokens.spacing24)
+
+                            // MARK: - Retention Curve
+                            retentionCurveCard
+                                .padding(.horizontal, LayoutTokens.spacing24)
+
+                            // MARK: - Activity Heatmap
+                            activityHeatmapCard
                                 .padding(.horizontal, LayoutTokens.spacing24)
                         }
-
-                        // MARK: - Stat Cards
-                        HStack(spacing: 12) {
-                            AcquiredStatCard(
-                                value: formattedNumber(acquiredCount),
-                                deltaCountStr: formattedNumber(selectedPeriod == .week ? todayAcquired : periodAcquired),
-                                deltaLabel: acquiredDeltaLabel
-                            )
-                            RetentionStatCard(
-                                value: "\(Int((retentionRate * 100).rounded()))%",
-                                label: retentionLabel
-                            )
-                            StreakStatCard(
-                                value: "\(currentStreak)"
-                            )
-                        }
-                        .padding(.horizontal, LayoutTokens.spacing24)
-
-                        // MARK: - Retention Curve
-                        retentionCurveCard
-                            .padding(.horizontal, LayoutTokens.spacing24)
-
-                        // MARK: - Activity Heatmap
-                        activityHeatmapCard
-                            .padding(.horizontal, LayoutTokens.spacing24)
 
                         Color.clear.frame(height: 100)
                     }
@@ -110,10 +112,52 @@ struct StatsView: View {
         }
     }
 
+    private var metricCards: some View {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
+            AcquiredStatCard(
+                value: formattedNumber(acquiredCount),
+                deltaCountStr: formattedNumber(selectedPeriod == .week ? todayAcquired : periodAcquired),
+                deltaLabel: acquiredDeltaLabel
+            )
+            RetentionStatCard(
+                value: "\(Int((retentionRate * 100).rounded()))%",
+                label: retentionLabel
+            )
+            StreakStatCard(
+                value: "\(currentStreak)"
+            )
+        }
+    }
+
+    private func errorCard(message: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Statistics unavailable", systemImage: "exclamationmark.triangle")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.uiTextPrimary)
+            Text("Your review history could not be read. Nothing was changed. \(message)")
+                .font(.system(size: 13))
+                .foregroundStyle(Color.uiTextSecondary)
+            Button("Retry") { Task { await loadStats() } }
+                .buttonStyle(.appPrimaryFilled)
+                .accessibilityIdentifier("stats.retryButton")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(LayoutTokens.spacing16)
+        .background(Color.uiSurfaceElevated)
+        .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.cardRadius, style: .continuous))
+        .accessibilityIdentifier("stats.errorCard")
+    }
+
     // MARK: - Period Segmented Picker
 
     private var periodSegmentedPicker: some View {
-        HStack(spacing: 0) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 0))
+        return layout {
             let periods = StatsPeriod.allCases
             ForEach(Array(periods.enumerated()), id: \.element.rawValue) { index, period in
                 let isUnlocked = availablePeriods.contains(period)
@@ -158,7 +202,7 @@ struct StatsView: View {
             }
         }
         .padding(4)
-        .frame(height: 36)
+        .frame(minHeight: 36)
         .background(Color.uiSurface)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
@@ -189,7 +233,7 @@ struct StatsView: View {
                 .accessibilityLabel("Retention \(retentionLabel)")
             }
 
-            if emptyState.showEmptyState {
+            if curvePoints.isEmpty {
                 Text("Start a practice session to unlock your retention curve.")
                     .font(.system(size: 13, weight: .regular))
                     .foregroundStyle(Color.uiTextSecondary)
@@ -313,16 +357,15 @@ struct StatsView: View {
     }
 
     private func loadStats() async {
+        if loadState.snapshot == nil { loadState = .loading }
         let service = StatsService(modelContext: modelContext)
-        let snapshot = service.loadSnapshot(period: selectedPeriod)
-        acquiredCount = snapshot.acquiredCount
-        todayAcquired = snapshot.todayAcquired
-        periodAcquired = snapshot.periodAcquired
-        retentionRate = snapshot.retentionRate
-        retentionLabel = snapshot.retentionLabel
-        currentStreak = snapshot.streak
-        curvePoints = snapshot.curvePoints
-        heatmapPoints = snapshot.heatmap
+        do {
+            let snapshot = try service.loadSnapshot(period: selectedPeriod)
+            loadState = snapshot.isEmpty ? .empty : .loaded(snapshot)
+        } catch {
+            // No synthetic curve: show the failure and offer Retry.
+            loadState = .failed(String(describing: error))
+        }
     }
 
     private var acquiredDeltaLabel: String {
@@ -429,6 +472,7 @@ struct StatsView: View {
                 router.navigate(to: .reviewSession)
             }
             .buttonStyle(.appPrimaryFilled)
+            .accessibilityIdentifier("stats.emptyCTA")
         }
         .padding(LayoutTokens.spacing16)
         .background(Color.uiSurfaceElevated)
@@ -437,6 +481,25 @@ struct StatsView: View {
             RoundedRectangle(cornerRadius: LayoutTokens.cardRadius, style: .continuous)
                 .stroke(Color.uiSeparator, lineWidth: 1)
         )
+    }
+}
+
+/// Stats never shows the empty call-to-action while loading or after a
+/// failure; only a genuinely empty snapshot does.
+enum StatsLoadState {
+    case loading
+    case empty
+    case loaded(StatsSnapshot)
+    case failed(String)
+
+    var snapshot: StatsSnapshot? {
+        if case .loaded(let snapshot) = self { return snapshot }
+        return nil
+    }
+
+    var showsEmptyCTA: Bool {
+        if case .empty = self { return true }
+        return false
     }
 }
 
