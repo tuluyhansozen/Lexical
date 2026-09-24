@@ -39,7 +39,8 @@ sync_catalog() {
   local stringsdata_dir="$INTERMEDIATES/$target.build/Objects-normal/arm64"
   compgen -G "$stringsdata_dir/*.stringsdata" >/dev/null || { echo "localization: no stringsdata for $target in $stringsdata_dir" >&2; exit 1; }
   # xcstringstool syncs the table named after the file, so keep the name.
-  mkdir -p "$WORK/$target/synced" "$WORK/$target/potential"
+  mkdir -p "$WORK/$target/synced" "$WORK/$target/potential" "$WORK/$target/compiled"
+  cp "$stringsdata_dir"/*.stringsdata "$WORK/$target/compiled/"
   cp "$ROOT_DIR/$catalog" "$WORK/$target/synced/Localizable.xcstrings"
   xcrun xcstringstool sync "$WORK/$target/synced/Localizable.xcstrings" --stringsdata "$stringsdata_dir"/*.stringsdata
   if [[ "$MODE" == "update" ]]; then

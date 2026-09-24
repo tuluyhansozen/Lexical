@@ -82,6 +82,7 @@ struct StatsView: View {
                         Color.clear.frame(height: 100)
                     }
                     .padding(.top, 4)
+                    .adaptiveWidth()
                 }
             }
         }

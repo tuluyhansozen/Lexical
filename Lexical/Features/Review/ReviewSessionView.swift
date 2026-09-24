@@ -65,7 +65,7 @@ struct SessionContent: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let scale = spec.scale(for: geometry.size.width)
+            let scale = spec.scale(for: min(geometry.size.width, AdaptiveLayout.readableWidth))
             ZStack {
                 spec.backgroundColor(for: colorScheme).ignoresSafeArea()
 
@@ -97,6 +97,7 @@ struct SessionContent: View {
 
                         contentView(scale: scale)
                     }
+                    .adaptiveWidth()
                     .frame(minHeight: geometry.size.height)
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -185,6 +186,7 @@ struct SessionContent: View {
                         set: { if $0 { revealAnswer = true } }
                     )
                 )
+                .frame(maxHeight: AdaptiveLayout.recallCardMaxHeight)
                 .padding(.horizontal, spec.horizontalPadding * scale)
                 .id(card.lemma)
                 .transition(MotionTokens.transition(.liquidGlassSwap, reduceMotion: reduceMotion))

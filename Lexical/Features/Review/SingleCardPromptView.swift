@@ -30,7 +30,7 @@ struct SingleCardPromptView: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let scale = spec.scale(for: geometry.size.width)
+            let scale = spec.scale(for: min(geometry.size.width, AdaptiveLayout.readableWidth))
 
             ZStack {
                 spec.backgroundColor(for: colorScheme).ignoresSafeArea()
@@ -80,6 +80,7 @@ struct SingleCardPromptView: View {
                                     set: { if $0 { revealAnswer = true } }
                                 )
                             )
+                            .frame(maxHeight: AdaptiveLayout.recallCardMaxHeight)
                             .padding(.horizontal, spec.horizontalPadding * scale)
 
                             if !revealAnswer {
@@ -96,6 +97,7 @@ struct SingleCardPromptView: View {
                                 .accessibilityHidden(!revealAnswer)
                             Spacer(minLength: 8 * scale)
                         }
+                        .adaptiveWidth()
                         .frame(minHeight: geometry.size.height)
                     }
                     .scrollBounceBehavior(.basedOnSize)

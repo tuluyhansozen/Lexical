@@ -679,6 +679,63 @@ artefact of the system switch, not of the catalogs. Article text, vocabulary,
 definitions, and article categories stay English by design (the product
 teaches English).
 
-Next: Task 23 (iPad and multitasking layouts), then Tasks 24–26. Task 9's
-external service, signing, policy, and Apple-account blockers remain
-unresolved; the project is not release-ready.
+## Task 23 — Intentional iPad and multitasking layouts (2026-09-25)
+
+Before: on an 11-inch iPad every screen stretched edge to edge — Reading
+cards and Settings at ~790pt, body lines over 130 characters, a recall card
+that filled the whole screen height, and tab items spread across the width.
+`UIRequiresFullScreen` blocked Split View and Slide Over.
+
+`LexicalCore/DesignSystem/AdaptiveLayout.swift` defines the limits
+(`readableWidth` 680, `contentWidth` 1000, `cardMinimumWidth` 280,
+`recallCardMaxHeight` 520) and `View.adaptiveWidth(_:)`, which centres
+content and caps its width while leaving compact windows (iPhone, one-third
+and one-half splits) at full width. Reading lays its cards out in an
+adaptive grid (one column on iPhone and in splits, two on an iPad in
+portrait, three in landscape) with the account prose held to the readable
+width; Stats, Profile, the Reader column, Practice, the prompt card, onboarding,
+and Explore's header and tips are centred at the readable width, and recall
+sizing scales from the capped width; Explore keeps its already-clamped graph
+canvas. The custom tab bar keeps its five destinations grouped within 600pt
+(the router and tab state are untouched, so no sidebar was introduced).
+`UIRequiresFullScreen` is removed and the app declares portrait and both
+landscape orientations on iPhone and all four on iPad.
+
+`LexicalUITests/AdaptiveLayoutUITests.swift` asserts, on whichever simulator
+it runs, that the Stats periods and grade buttons sit centred within the
+readable width and the tab items within 600pt in portrait and landscape,
+that Reading cards never exceed the content width and form columns on wide
+windows, and that rotating keeps a revealed prompt card and the selected
+tab. `LexicalTests/AdaptiveLayoutTests.swift` checks the grid's column count
+at iPhone, one-third split, one-half split, and iPad portrait and landscape
+widths. `run_true_ui.sh` runs the adaptive suite on `IPAD_SIM_ID` when set.
+DEBUG launch flags `--lexical-debug-open-review` and `--lexical-debug-open-profile`
+join the existing Explore and Stats flags.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| Adaptive + accessibility UI tests on iPad Air 11-inch (M4), iOS 26.5 | PASS — 7 tests; screenshots of Reading (two-column grid), Stats in portrait and landscape, and the revealed prompt in landscape in `/tmp/LexicalTask23-ipad.xcresult` |
+| iPad screenshots before and after (Reading, Stats, Explore, Practice, Profile, prompt) | PASS — content centred at bounded widths (session scratchpad) |
+| Full SwiftPM tests | PASS — 323 tests, 0 failures; `/tmp/LexicalTask23-swift.log` |
+| Full iOS scheme tests on iPhone 17 Pro (includes rotation to landscape) | PASS — 364 tests (213 core, 124 app, 27 UI), 0 failures; `/tmp/LexicalTask23-ios.log` |
+| Localization gate | PASS — two new reader-badge keys synced; 42 findings, all allowlisted |
+| Release generic-simulator build | PASS — built Info.plist has no `UIRequiresFullScreen` and lists the orientations; `/tmp/LexicalTask23-release.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace / UI metrics audit | PASS |
+
+Not verified here: XCTest cannot open Split View, Slide Over, or Stage Manager
+windows, so split widths are covered by the column-count unit test and by
+compact widths already exercised on iPhone, not by a live split; no physical
+iPad or external display was used. The Reader badge values (`%lld new`,
+`%lld learning`) became localized keys in this task after the stricter
+location-based audit (below) exposed them.
+
+The localization audit now matches the compiler's extracted literals by
+source location rather than by key text; the key match had hidden String
+literals whose text happened to equal a localized key elsewhere. The newly
+surfaced items were the reader badges (fixed) and stable interest tags, an
+article category, and a vocabulary label (justified in the allowlist).
+
+Next: Task 24 (seed quality gate), then Tasks 25–26. Task 9's external
+service, signing, policy, and Apple-account blockers remain unresolved; the
+project is not release-ready.

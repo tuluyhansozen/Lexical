@@ -47,7 +47,8 @@ struct ExploreView: View {
                 matrixBackground(in: geometry.size).ignoresSafeArea()
 
                 VStack(spacing: 0) {
-                    headerView(layoutWidth: layoutWidth)
+                    headerView(layoutWidth: min(layoutWidth, AdaptiveLayout.readableWidth))
+                        .adaptiveWidth()
 
                     if nodes.isEmpty {
                         emptyState
@@ -61,6 +62,7 @@ struct ExploreView: View {
                 if showGraphHint && accessibilityMode == .graph && !nodes.isEmpty {
                     graphHintOverlay
                         .padding(.horizontal, LayoutTokens.spacing16)
+                        .adaptiveWidth()
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
             }

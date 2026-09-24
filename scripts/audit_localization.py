@@ -99,21 +99,24 @@ def call_context(lines: list[str], index: int) -> str:
     return "\n".join(lines[start:index + 1])
 
 
-FORMAT_SPECIFIER = re.compile(r"%(?:\d+\$)?(?:lld|ld|d|u|@|f|\.\d+f|arg)")
-
-
-def catalog_keys() -> set[str]:
-    """Keys the compiler already extracted, with format specifiers normalised."""
-    keys: set[str] = set()
-    for catalog in CATALOGS:
-        for key in json.loads(catalog.read_text()).get("strings", {}):
-            keys.add(FORMAT_SPECIFIER.sub("%arg", key))
-    return keys
+def compiled_locations(work: Path) -> set[tuple[str, int]]:
+    """(file, line) of every literal the compiler extracted as localizable."""
+    locations: set[tuple[str, int]] = set()
+    for stringsdata in work.glob("*/compiled/*.stringsdata"):
+        data = json.loads(stringsdata.read_text())
+        source = Path(data["source"]).resolve()
+        if not source.is_relative_to(ROOT):
+            continue  # generated sources in DerivedData
+        source = source.relative_to(ROOT).as_posix()
+        for entries in data["tables"].values():
+            for entry in entries:
+                locations.add((source, entry["location"]["startingLine"]))
+    return locations
 
 
 def potential_findings(work: Path) -> list[dict]:
     findings: list[dict] = []
-    localized = catalog_keys()
+    localized = compiled_locations(work)
     for stringsdata in sorted(work.glob("*/potential/*.stringsdata")):
         data = json.loads(stringsdata.read_text())
         source = Path(data["source"])
@@ -124,9 +127,9 @@ def potential_findings(work: Path) -> list[dict]:
         previews = preview_ranges(lines)
         for entry in data["tables"].get("__PotentialKeys", []):
             key = entry["key"]
-            if not prose_like(key) or FORMAT_SPECIFIER.sub("%arg", key) in localized:
-                continue
             index = entry["location"]["startingLine"] - 1
+            if not prose_like(key) or (relative, index + 1) in localized:
+                continue
             if any(start <= index <= end for start, end in previews):
                 continue
             context = call_context(lines, index)

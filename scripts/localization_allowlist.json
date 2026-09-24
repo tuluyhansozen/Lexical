@@ -2,9 +2,9 @@
   {
     "kind": "unlocalized",
     "file": "Lexical/Features/Home/ArticlesViewModel.swift",
-    "line": 131,
-    "text": "no article service endpoint",
-    "justification": "Internal misconfiguration reason; the learner sees the localized ArticleGenerationError sentence it is appended to."
+    "line": 102,
+    "text": "General",
+    "justification": "Article category stored with generated content, derived from English interest tags; article metadata stays English."
   },
   {
     "kind": "unlocalized",
@@ -15,29 +15,36 @@
   },
   {
     "kind": "unlocalized",
+    "file": "Lexical/Features/Home/ArticlesViewModel.swift",
+    "line": 135,
+    "text": "no article service endpoint",
+    "justification": "Internal misconfiguration reason; the learner sees the localized ArticleGenerationError sentence it is appended to."
+  },
+  {
+    "kind": "unlocalized",
     "file": "Lexical/Features/Explore/ExploreView.swift",
-    "line": 733,
+    "line": 735,
     "text": "A morphological root tied to seeing, looking, and observation.",
     "justification": "Preview fixture (explorePreviewContainer) seeding English vocabulary definitions; never shipped UI."
   },
   {
     "kind": "unlocalized",
     "file": "Lexical/Features/Explore/ExploreView.swift",
-    "line": 738,
+    "line": 740,
     "text": "A person who watches at a show, game, or other event.",
     "justification": "Preview fixture (explorePreviewContainer) seeding English vocabulary definitions; never shipped UI."
   },
   {
     "kind": "unlocalized",
     "file": "Lexical/Features/Explore/ExploreView.swift",
-    "line": 739,
+    "line": 741,
     "text": "A survey or review of a past course of events or period of time.",
     "justification": "Preview fixture (explorePreviewContainer) seeding English vocabulary definitions; never shipped UI."
   },
   {
     "kind": "unlocalized",
     "file": "Lexical/Features/Explore/ExploreView.swift",
-    "line": 740,
+    "line": 742,
     "text": "A visually striking performance or display.",
     "justification": "Preview fixture (explorePreviewContainer) seeding English vocabulary definitions; never shipped UI."
   },
@@ -47,6 +54,13 @@
     "line": 79,
     "text": "A morphological root tied to seeing, looking, and observation.",
     "justification": "English vocabulary content (root meaning and word-family lemmas) the learner is studying, not interface copy."
+  },
+  {
+    "kind": "unlocalized",
+    "file": "Lexical/Features/Explore/ExploreVisualSpec.swift",
+    "line": 84,
+    "text": "Spectator",
+    "justification": "English vocabulary content (word-family lemma) the learner is studying, not interface copy."
   },
   {
     "kind": "unlocalized",
@@ -85,10 +99,45 @@
   },
   {
     "kind": "unlocalized",
+    "file": "Lexical/Features/Home/HomeFeedView.swift",
+    "line": 285,
+    "text": "Technology",
+    "justification": "Stable interest tag identifier (InterestCatalog title key), stored and sent to the article service; displayed through InterestCatalog.displayTitle."
+  },
+  {
+    "kind": "unlocalized",
     "file": "Lexical/Features/Onboarding/OnboardingFlowView.swift",
-    "line": 571,
+    "line": 572,
+    "text": "Technology",
+    "justification": "Stable interest tag identifier (InterestCatalog title key), stored and sent to the article service; displayed through InterestCatalog.displayTitle."
+  },
+  {
+    "kind": "unlocalized",
+    "file": "Lexical/Features/Onboarding/OnboardingFlowView.swift",
+    "line": 572,
+    "text": "Science",
+    "justification": "Stable interest tag identifier (InterestCatalog title key), stored and sent to the article service; displayed through InterestCatalog.displayTitle."
+  },
+  {
+    "kind": "unlocalized",
+    "file": "Lexical/Features/Onboarding/OnboardingFlowView.swift",
+    "line": 575,
     "text": "Preview Learner",
     "justification": "Preview fixture profile name used only by #Preview seeding."
+  },
+  {
+    "kind": "unlocalized",
+    "file": "Lexical/Features/Onboarding/OnboardingStepViews.swift",
+    "line": 490,
+    "text": "Technology",
+    "justification": "Stable interest tag identifier (InterestCatalog title key), stored and sent to the article service; displayed through InterestCatalog.displayTitle."
+  },
+  {
+    "kind": "unlocalized",
+    "file": "Lexical/Features/Onboarding/OnboardingStepViews.swift",
+    "line": 490,
+    "text": "Science",
+    "justification": "Stable interest tag identifier (InterestCatalog title key), stored and sent to the article service; displayed through InterestCatalog.displayTitle."
   },
   {
     "kind": "unlocalized",
@@ -100,21 +149,21 @@
   {
     "kind": "unlocalized",
     "file": "LexicalCore/Services/AccountSession.swift",
-    "line": 137,
+    "line": 141,
     "text": "no article backend is configured",
     "justification": "Internal misconfiguration reason; the learner sees the localized ArticleGenerationError sentence it is appended to."
   },
   {
     "kind": "unlocalized",
     "file": "LexicalCore/Services/AccountSession.swift",
-    "line": 185,
+    "line": 189,
     "text": "no article backend is configured",
     "justification": "Internal misconfiguration reason; the learner sees the localized ArticleGenerationError sentence it is appended to."
   },
   {
     "kind": "unlocalized",
     "file": "LexicalCore/Services/AccountSession.swift",
-    "line": 226,
+    "line": 230,
     "text": "backend confirmation unavailable",
     "justification": "Internal misconfiguration reason; the learner sees the localized ArticleGenerationError sentence it is appended to."
   },

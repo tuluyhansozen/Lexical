@@ -71,8 +71,12 @@ struct ContentView: View {
         .onAppear {
             if ProcessInfo.processInfo.arguments.contains("--lexical-debug-open-explore") {
                 router.selectedTab = 1
+            } else if ProcessInfo.processInfo.arguments.contains("--lexical-debug-open-review") {
+                router.selectedTab = 2
             } else if ProcessInfo.processInfo.arguments.contains("--lexical-debug-open-stats") {
                 router.selectedTab = 3
+            } else if ProcessInfo.processInfo.arguments.contains("--lexical-debug-open-profile") {
+                router.selectedTab = 4
             }
             guard !didAutoCycle, ProcessInfo.processInfo.arguments.contains("--lexical-debug-autocycle") else { return }
             didAutoCycle = true

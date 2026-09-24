@@ -75,7 +75,13 @@
         }
       }
     },
+    "%lld learning" : {
+
+    },
     "%lld min read" : {
+
+    },
+    "%lld new" : {
 
     },
     "%lld of %lld" : {

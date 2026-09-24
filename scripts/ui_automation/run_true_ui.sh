@@ -435,6 +435,32 @@ test_accessibility_largest_text_and_contrast() {
   xcrun simctl ui "$SIM_ID" content_size large
 }
 
+# iPad layouts: width bounds, card columns, and rotation keeping state. Runs
+# the XCUITest suite on a second simulator when IPAD_SIM_ID is set.
+test_adaptive_layout_ipad() {
+  if [[ -z "${IPAD_SIM_ID:-}" ]]; then
+    log "Skipping test_adaptive_layout_ipad (set IPAD_SIM_ID to an iPad simulator)"
+    return
+  fi
+  log "Running test_adaptive_layout_ipad on $IPAD_SIM_ID"
+  xcrun simctl boot "$IPAD_SIM_ID" >/dev/null 2>&1 || true
+  xcrun simctl bootstatus "$IPAD_SIM_ID" -b
+  (
+    cd "$ROOT_DIR"
+    xcodebuild \
+      -project "$ROOT_DIR/Lexical.xcodeproj" \
+      -scheme "$SCHEME" \
+      -destination "platform=iOS Simulator,id=$IPAD_SIM_ID" \
+      -derivedDataPath "$DERIVED_DATA_PATH" \
+      -only-testing:LexicalUITests/AdaptiveLayoutUITests \
+      test
+  ) >"$ARTIFACT_DIR/adaptive_ipad.log" 2>&1 || {
+    tail -n 60 "$ARTIFACT_DIR/adaptive_ipad.log"
+    fail "Adaptive iPad layout tests failed. Full log: $ARTIFACT_DIR/adaptive_ipad.log"
+  }
+  log "[PASS] Adaptive iPad layout tests"
+}
+
 main() {
   log "Artifacts directory: $ARTIFACT_DIR"
   require_cmd xcodebuild
@@ -457,6 +483,7 @@ main() {
   test_reader_open_and_close
   test_prompt_route_open_and_close
   test_accessibility_largest_text_and_contrast
+  test_adaptive_layout_ipad
 
   log "All true UI automation tests passed"
 }

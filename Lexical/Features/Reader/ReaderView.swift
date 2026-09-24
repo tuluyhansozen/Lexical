@@ -99,6 +99,7 @@ struct ReaderView: View {
                             handleWordTap(token)
                         }
                     }
+                    .adaptiveWidth()
                 }
             }
         }
@@ -387,7 +388,7 @@ struct ReaderView: View {
 
 struct StatBadge: View {
     let icon: String
-    let value: String
+    let value: LocalizedStringKey
     let color: Color
     var includeBorder: Bool = false
 

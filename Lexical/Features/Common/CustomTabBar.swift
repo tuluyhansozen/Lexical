@@ -46,7 +46,7 @@ struct CustomTabBar: View {
             }
         }
         .frame(height: spec.contentHeight)
-        .frame(maxWidth: .infinity)
+        .adaptiveWidth(spec.maximumItemsWidth)
         .background(spec.backgroundColor)
         .clipShape(UnevenRoundedRectangle(topLeadingRadius: spec.topCornerRadius, topTrailingRadius: spec.topCornerRadius))
         .overlay(alignment: .top) {
@@ -74,6 +74,8 @@ struct CustomTabBar: View {
 
 struct TabBarFigmaSpec {
     let contentHeight: CGFloat = 83
+    /// On wide windows the five items stay grouped instead of spreading edge to edge.
+    let maximumItemsWidth: CGFloat = 600
     let minimumHitTarget: CGFloat = 44
     let topCornerRadius: CGFloat = 16
     let iconSize: CGFloat = 24

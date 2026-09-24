@@ -84,6 +84,7 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, LayoutTokens.spacing16)
                 .padding(.top, LayoutTokens.spacing16)
+                .adaptiveWidth()
             }
             .scrollIndicators(.hidden)
         }

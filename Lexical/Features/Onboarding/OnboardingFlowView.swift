@@ -18,7 +18,7 @@ struct OnboardingFlowView: View {
     @AppStorage(OnboardingStorageKeys.calibrationConfidence) private var persistedCalibrationConfidence: Double = 0.0
     @AppStorage(OnboardingStorageKeys.flowVersion) private var onboardingFlowVersion: Int = 0
     @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
-    @AppStorage("userName") private var userName: String = "Learner"
+    @AppStorage("userName") private var userName: String = String(localized: "Learner")
 
     @State private var selectedStep: Int = 0
     @State private var selectedInterests: Set<String> = []
@@ -50,6 +50,7 @@ struct OnboardingFlowView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 10)
+                .adaptiveWidth()
 
                 OnboardingProgressBar(
                     currentStep: selectedStep,
@@ -57,6 +58,7 @@ struct OnboardingFlowView: View {
                 )
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
+                .adaptiveWidth()
 
                 // Non-interactive step container: there is no pager to swipe,
                 // so Primary, Skip, and Back are the only ways to move.
@@ -68,7 +70,8 @@ struct OnboardingFlowView: View {
                             removal: .move(edge: .leading).combined(with: .opacity)
                         ))
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .adaptiveWidth()
+                .frame(maxHeight: .infinity)
                 .clipped()
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: selectedStep)
 
@@ -81,6 +84,7 @@ struct OnboardingFlowView: View {
                     )
                 }
                 .padding(.horizontal, 20)
+                .adaptiveWidth()
                 .padding(.vertical, 14)
                 .background(
                     GlassEffectContainer(material: .ultraThin) {

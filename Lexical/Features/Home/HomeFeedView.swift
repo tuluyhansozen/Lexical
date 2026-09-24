@@ -29,6 +29,7 @@ struct HomeFeedView: View {
                     headerView
 
                     ArticleAccountSection(accountSession: viewModel.accountSession, isConfigured: viewModel.isServiceConfigured)
+                        .frame(maxWidth: AdaptiveLayout.readableWidth, alignment: .leading)
 
                     feedContent
 
@@ -46,6 +47,7 @@ struct HomeFeedView: View {
                 }
                 .padding(.horizontal, LayoutTokens.spacing16)
                 .padding(.top, 14)
+                .adaptiveWidth(AdaptiveLayout.contentWidth)
             }
             .safeAreaInset(edge: .top) {
                 Color.clear.frame(height: 10)
@@ -200,8 +202,10 @@ struct HomeFeedView: View {
                 }
                 recentArticles(Array(articles.dropFirst()))
             } else {
-                ForEach(articles) { article in
-                    ArticleCardView(article: article, onOpen: onOpenArticle)
+                LazyVGrid(columns: AdaptiveLayout.cardColumns, spacing: AdaptiveLayout.gridSpacing) {
+                    ForEach(articles) { article in
+                        ArticleCardView(article: article, onOpen: onOpenArticle)
+                    }
                 }
             }
         }
@@ -241,8 +245,10 @@ struct HomeFeedView: View {
             } else {
                 ForEach(grouped.keys.sorted(by: >), id: \.self) { date in
                     Text(date, style: .date).font(.subheadline).accessibilityAddTraits(.isHeader)
-                    ForEach(grouped[date] ?? []) { article in
-                        ArticleCardView(article: article, onOpen: onOpenArticle)
+                    LazyVGrid(columns: AdaptiveLayout.cardColumns, spacing: AdaptiveLayout.gridSpacing) {
+                        ForEach(grouped[date] ?? []) { article in
+                            ArticleCardView(article: article, onOpen: onOpenArticle)
+                        }
                     }
                 }
             }
