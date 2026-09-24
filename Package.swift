@@ -80,7 +80,9 @@ let package = Package(
         .testTarget(
             name: "LexicalCoreTests",
             dependencies: ["LexicalCore"],
-            path: "LexicalCoreTests"
+            path: "LexicalCoreTests",
+            // Read by path (#filePath) so the iOS-hosted test bundle shares it.
+            exclude: ["Fixtures/fsrs45_golden_vectors.json"]
         ),
         .testTarget(
             name: "LexicalTests",
