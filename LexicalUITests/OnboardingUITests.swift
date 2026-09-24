@@ -43,6 +43,20 @@ final class OnboardingUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["onboarding.articleStyleHeadline"].waitForExistence(timeout: 10))
     }
 
+    func testPremiumStepContinuesOnTheFreePlan() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--lexical-ui-tests", "--lexical-e2e-reset-state", "--lexical-e2e-onboarding-premium-step"]
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["onboarding.premiumHeadline"].waitForExistence(timeout: 15))
+        let continueFree = app.buttons["onboarding.continueFreeButton"]
+        XCTAssertTrue(continueFree.waitForExistence(timeout: 10))
+        XCTAssertEqual(continueFree.label, "Continue with Free")
+        continueFree.tap()
+        XCTAssertTrue(app.staticTexts["onboarding.completionHeadline"].waitForExistence(timeout: 10))
+        XCTAssertEqual(app.buttons["onboarding.primaryButton"].label, "Start Learning")
+    }
+
     func testReplayOnboardingRequiresConfirmationAndCanBeCancelled() {
         let app = XCUIApplication()
         app.launchArguments = ["--lexical-ui-tests", "--lexical-e2e-reset-state", "--lexical-e2e-complete-onboarding"]

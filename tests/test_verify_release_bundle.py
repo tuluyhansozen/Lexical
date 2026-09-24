@@ -51,6 +51,13 @@ class VerifyReleaseBundleTests(unittest.TestCase):
         resources.mkdir(parents=True)
         (resources / "seed_data.json").write_text("[]\n", encoding="utf-8")
         (resources / "roots.json").write_text("[]\n", encoding="utf-8")
+        (app / "Acknowledgements.plist").write_bytes(plistlib.dumps([{
+            "id": "wiktionary",
+            "title": "Wiktionary",
+            "notice": "Derived from Wiktionary.",
+            "license": "CC BY-SA 4.0",
+            "licenseURL": "https://creativecommons.org/licenses/by-sa/4.0/",
+        }]))
         executable = app / "Lexical"
         shutil.copyfile("/usr/bin/yes", executable)
         executable.chmod(0o755)
@@ -159,10 +166,15 @@ class VerifyReleaseBundleTests(unittest.TestCase):
         app: Path,
         entitlements: dict[str, object],
     ) -> None:
-        privacy_path = app / "PrivacyInfo.xcprivacy"
-        parked_privacy_path = app.parent / "PrivacyInfo.xcprivacy"
-        if privacy_path.exists():
-            privacy_path.rename(parked_privacy_path)
+        # codesign rejects loose top-level files in this macOS-style fixture
+        # bundle, so they are parked while signing.
+        parked = [
+            (app / name, app.parent / name)
+            for name in ("PrivacyInfo.xcprivacy", "Acknowledgements.plist")
+            if (app / name).exists()
+        ]
+        for original, parked_path in parked:
+            original.rename(parked_path)
 
         entitlements_path = app.parent / "entitlements.plist"
         self.write_plist(entitlements_path, entitlements)
@@ -182,8 +194,8 @@ class VerifyReleaseBundleTests(unittest.TestCase):
                 text=True,
             )
         finally:
-            if parked_privacy_path.exists():
-                parked_privacy_path.rename(privacy_path)
+            for original, parked_path in parked:
+                parked_path.rename(original)
 
     def test_missing_input_returns_exit_two(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
@@ -211,9 +223,29 @@ class VerifyReleaseBundleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary_directory:
             archive = Path(temporary_directory) / "Lexical.xcarchive"
             self.make_valid_app(archive / "Products" / "Applications")
+            (archive / "dSYMs" / "Lexical.app.dSYM").mkdir(parents=True)
             result = self.run_verifier(archive)
 
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("bundle tree sha256:", result.stdout)
+
+    def test_archive_without_dsym_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            archive = Path(temporary_directory) / "Lexical.xcarchive"
+            self.make_valid_app(archive / "Products" / "Applications")
+            result = self.run_verifier(archive)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Lexical.app.dSYM", result.stderr)
+
+    def test_missing_acknowledgements_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            app = self.make_valid_app(Path(temporary_directory))
+            (app / "Acknowledgements.plist").unlink()
+            result = self.run_verifier(app)
+
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Acknowledgements.plist", result.stderr)
 
     def test_forbidden_release_artifacts_fail(self) -> None:
         forbidden_paths = (

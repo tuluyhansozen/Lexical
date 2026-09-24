@@ -8,6 +8,7 @@ if [[ $# -ne 1 ]]; then
 fi
 
 input_path=$1
+archive_path=""
 
 if [[ ! -e "$input_path" ]]; then
     echo "bundle input does not exist: $input_path" >&2
@@ -36,6 +37,7 @@ elif [[ "$input_path" == *.xcarchive && -d "$input_path" ]]; then
         exit 2
     fi
     app_path=${app_paths[0]}
+    archive_path=$input_path
 else
     echo "expected an .app or .xcarchive directory: $input_path" >&2
     exit 2
@@ -92,6 +94,26 @@ done
 
 info_plist="$app_path/Info.plist"
 privacy_manifest="$app_path/PrivacyInfo.xcprivacy"
+acknowledgements="$app_path/Acknowledgements.plist"
+
+if [[ ! -f "$acknowledgements" ]]; then
+    echo "Acknowledgements.plist (corpus attribution) is missing" >&2
+    exit 1
+fi
+
+# An archive must carry symbols for the app and every embedded extension.
+if [[ -n "$archive_path" ]]; then
+    while IFS= read -r binary_bundle; do
+        dsym="$archive_path/dSYMs/$(basename "$binary_bundle").dSYM"
+        if [[ ! -d "$dsym" ]]; then
+            echo "archive is missing $(basename "$dsym")" >&2
+            exit 1
+        fi
+    done < <(
+        printf '%s\n' "$app_path"
+        find "$app_path/PlugIns" -mindepth 1 -maxdepth 1 -type d -name '*.appex' -print 2>/dev/null
+    )
+fi
 
 if [[ ! -f "$info_plist" ]]; then
     echo "application Info.plist is missing" >&2
@@ -143,7 +165,8 @@ python3 - \
     "$entitlements_plist" \
     "$widget_info_plist" \
     "$widget_entitlements_plist" \
-    "${EXPECT_PRODUCTION_ENTITLEMENTS:-1}" <<'PY'
+    "${EXPECT_PRODUCTION_ENTITLEMENTS:-1}" \
+    "$acknowledgements" <<'PY'
 from __future__ import annotations
 
 import plistlib
@@ -176,7 +199,22 @@ def version_tuple(raw_value: object) -> tuple[int, ...]:
 
 
 info_path, privacy_path, entitlements_path, widget_info_path, \
-    widget_entitlements_path, expect_production_entitlements = sys.argv[1:]
+    widget_entitlements_path, expect_production_entitlements, \
+    acknowledgements_path = sys.argv[1:]
+
+try:
+    with Path(acknowledgements_path).open("rb") as file:
+        acknowledgements = plistlib.load(file)
+except (OSError, plistlib.InvalidFileException) as error:
+    fail(f"Acknowledgements.plist is unreadable: {error}")
+if not isinstance(acknowledgements, list) or not acknowledgements:
+    fail("Acknowledgements.plist must list the data sources")
+for entry in acknowledgements:
+    if not isinstance(entry, dict) or not all(
+        str(entry.get(key, "")).strip()
+        for key in ("id", "notice", "license", "licenseURL")
+    ):
+        fail(f"incomplete acknowledgement entry: {entry!r}")
 
 info = read_plist(info_path, "application Info.plist")
 ats = info.get("NSAppTransportSecurity", {})
@@ -329,6 +367,26 @@ if widget_info_path:
                 "widget entitlement com.apple.security.application-groups "
                 "must contain group.com.lexical.Lexical"
             )
+PY
+
+# Evidence for the release ledger: largest resources, total size, and a
+# content hash of the whole bundle (sorted per-file SHA-256 digests).
+python3 - "$app_path" <<'PY'
+import hashlib
+import sys
+from pathlib import Path
+
+app = Path(sys.argv[1])
+files = sorted(path for path in app.rglob("*") if path.is_file())
+tree = hashlib.sha256()
+for path in files:
+    tree.update(path.relative_to(app).as_posix().encode())
+    tree.update(hashlib.sha256(path.read_bytes()).digest())
+total = sum(path.stat().st_size for path in files)
+print(f"bundle files: {len(files)}, total {total / 1_048_576:.1f} MiB")
+for path in sorted(files, key=lambda item: item.stat().st_size, reverse=True)[:8]:
+    print(f"  {path.stat().st_size / 1024:>9.1f} KiB  {path.relative_to(app)}")
+print(f"bundle tree sha256: {tree.hexdigest()}")
 PY
 
 echo "release bundle hygiene passed: $app_path"

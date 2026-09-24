@@ -33,6 +33,26 @@ final class LexicalUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    /// Premium readers get the newest article plus a Recent history; the free
+    /// tier lists stored articles without it.
+    func testFreeAndPremiumTiersShapeTheReadingFeed() {
+        let base = ["--lexical-ui-tests", "--lexical-e2e-reset-state", "--lexical-e2e-complete-onboarding"]
+        let cards = NSPredicate(format: "identifier BEGINSWITH %@", "reading.article.")
+
+        let free = XCUIApplication()
+        free.launchArguments = base + ["--lexical-e2e-free-limit"]
+        free.launch()
+        XCTAssertTrue(free.staticTexts["reading.headerTitle"].waitForExistence(timeout: 15))
+        XCTAssertTrue(free.descendants(matching: .any).matching(cards).firstMatch.waitForExistence(timeout: 10))
+        XCTAssertFalse(free.descendants(matching: .any)["reading.recent"].exists, "the free feed has no Recent history")
+
+        let premium = XCUIApplication()
+        premium.launchArguments = base + ["--lexical-e2e-premium"]
+        premium.launch()
+        XCTAssertTrue(premium.staticTexts["reading.headerTitle"].waitForExistence(timeout: 15))
+        XCTAssertTrue(premium.descendants(matching: .any)["reading.recent"].waitForExistence(timeout: 10))
+    }
+
     func testAppLaunches() {
         let app = XCUIApplication()
         app.launchArguments = [

@@ -138,10 +138,16 @@ data_dir() {
   xcrun simctl get_app_container "$SIM_ID" "$BUNDLE_ID" data
 }
 
+# The store lives in the app-group container (Persistence.storeURL); the
+# app's Documents directory is only the fallback when the group is missing.
 db_path() {
-  local d
-  d="$(data_dir)"
-  echo "$d/Documents/Lexical.sqlite"
+  local group
+  group="$(app_group_dir)"
+  if [[ -n "$group" && -f "$group/Lexical.sqlite" ]]; then
+    echo "$group/Lexical.sqlite"
+  else
+    echo "$(data_dir)/Documents/Lexical.sqlite"
+  fi
 }
 
 prefs_plist_path() {
@@ -172,29 +178,17 @@ plist_read_key() {
   /usr/libexec/PlistBuddy -c "Print :$key" "$plist" 2>/dev/null || true
 }
 
-plist_set_bool() {
+# cfprefsd flushes an exited app's defaults asynchronously; poll the plist.
+wait_for_pref() {
   local key="$1"
-  local value="$2"
-  local plist
-  plist="$(prefs_plist_path)"
-  /usr/libexec/PlistBuddy -c "Set :$key $value" "$plist" >/dev/null 2>&1 || \
-    /usr/libexec/PlistBuddy -c "Add :$key bool $value" "$plist" >/dev/null
-}
-
-plist_set_string() {
-  local key="$1"
-  local value="$2"
-  local plist
-  plist="$(prefs_plist_path)"
-  /usr/libexec/PlistBuddy -c "Set :$key $value" "$plist" >/dev/null 2>&1 || \
-    /usr/libexec/PlistBuddy -c "Add :$key string $value" "$plist" >/dev/null
-}
-
-plist_delete_key() {
-  local key="$1"
-  local plist
-  plist="$(prefs_plist_path)"
-  /usr/libexec/PlistBuddy -c "Delete :$key" "$plist" >/dev/null 2>&1 || true
+  local expected="$2"
+  local value=""
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    value="$(plist_read_key "$key")"
+    [[ "$value" == "$expected" ]] && break
+    sleep 0.5
+  done
+  printf '%s' "$value"
 }
 
 apple_epoch_now_sql() {
@@ -240,10 +234,11 @@ ensure_profile_and_ledger_exist() {
   fi
 }
 
+# Preferences are written by the app (E2E launch flags), never by editing the
+# plist on disk: the simulator's cfprefsd caches the domain and overwrites
+# out-of-process edits.
 prepare_main_app_state() {
-  plist_set_bool "lexical.onboarding.completed.v1" true
-  plist_set_bool "lexical.onboarding.notification_prompted.v1" false
-  launch_app
+  launch_app --lexical-e2e-complete-onboarding
   sleep 3
   terminate_app
   ensure_app_data_files
@@ -265,15 +260,17 @@ test_onboarding_gate() {
   fi
   log "[PASS] Fresh install starts with onboarding incomplete"
 
-  plist_set_bool "lexical.onboarding.completed.v1" true
+  terminate_app
+  launch_app --lexical-e2e-complete-onboarding
+  sleep 3
   terminate_app
   launch_app
   sleep 3
   screenshot "02_main_after_onboarding_completed"
-
-  onboarding_state="$(plist_read_key "lexical.onboarding.completed.v1")"
-  assert_eq "true" "$onboarding_state" "Onboarding completion persisted"
   terminate_app
+
+  onboarding_state="$(wait_for_pref "lexical.onboarding.completed.v1" true)"
+  assert_eq "true" "$onboarding_state" "Onboarding completion persisted"
 }
 
 test_free_and_premium_gate_state() {
