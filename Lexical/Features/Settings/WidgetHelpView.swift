@@ -14,7 +14,10 @@ struct WidgetHelpView: View {
                         .font(.sectionTitle)
                         .foregroundStyle(Color.uiTextPrimary)
                     if let snapshot {
-                        Text(snapshot.dueCard.map { "Next up: \($0.lemma)" } ?? "All caught up — no card due")
+                        Text(
+                            snapshot.dueCard.map { String(localized: "Next up: \($0.lemma)") }
+                                ?? String(localized: "All caught up — no card due")
+                        )
                             .font(.ui(.body, weight: .semibold))
                             .foregroundStyle(Color.uiTextPrimary)
                         Text("\(snapshot.learnedCount)/\(snapshot.dailyGoal) words learned today · \(snapshot.dueCount) due")
@@ -60,9 +63,9 @@ struct WidgetHelpView: View {
     }
 
     static let steps = [
-        "Touch and hold an empty area of your Home Screen.",
-        "Tap the + button in the top corner.",
-        "Search for Lexical and choose the Micro-Dose widget.",
-        "Tap Add Widget, then Done."
+        String(localized: "Touch and hold an empty area of your Home Screen."),
+        String(localized: "Tap the + button in the top corner."),
+        String(localized: "Search for Lexical and choose the Micro-Dose widget."),
+        String(localized: "Tap Add Widget, then Done.")
     ]
 }

@@ -10,10 +10,10 @@ enum VocabularyLibrarySegment: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .learning: return "Learning"
-        case .acquired: return "Acquired"
-        case .known: return "Known"
-        case .ignored: return "Ignored"
+        case .learning: return String(localized: "Learning")
+        case .acquired: return String(localized: "Acquired")
+        case .known: return String(localized: "Known")
+        case .ignored: return String(localized: "Ignored")
         }
     }
 

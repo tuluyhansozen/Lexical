@@ -13,8 +13,9 @@ struct FlashcardView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewBuilder
-    private func cardTitle(_ text: String) -> some View {
+    private func cardTitle(_ text: LocalizedStringKey) -> some View {
         Text(text)
+            .textCase(.uppercase)
             .scaledSystemFont(size: spec.sectionLabelFontSize * scale, weight: .semibold, design: .rounded)
             .foregroundStyle(Color(white: colorScheme == .dark ? 0.7 : 0.4))
             .tracking(0.8)
@@ -24,7 +25,7 @@ struct FlashcardView: View {
     @ViewBuilder
     private var backContentView: some View {
         VStack(alignment: .center, spacing: 12 * scale) {
-            cardTitle("ANSWER")
+            cardTitle("Answer")
             Spacer(minLength: 8 * scale)
             VStack(alignment: .center, spacing: 16 * scale) {
                 Text(displayWord(item.lemma))
@@ -54,7 +55,7 @@ struct FlashcardView: View {
     @ViewBuilder
     private var frontContentView: some View {
         VStack(alignment: .center, spacing: 12 * scale) {
-            cardTitle("COMPLETE THE SENTENCE")
+            cardTitle("Complete the sentence")
             Spacer(minLength: 8 * scale)
             VStack(alignment: .center, spacing: 12 * scale) {
                 Text(maskedSentence(item.contextSentence, lemma: item.lemma))

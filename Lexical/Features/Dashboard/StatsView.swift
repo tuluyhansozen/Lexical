@@ -21,7 +21,7 @@ struct StatsView: View {
     private var todayAcquired: Int { snapshot?.todayAcquired ?? 0 }
     private var periodAcquired: Int { snapshot?.periodAcquired ?? 0 }
     private var retentionRate: Double { snapshot?.retentionRate ?? 0 }
-    private var retentionLabel: String { snapshot?.retentionLabel ?? "New" }
+    private var retentionLabel: String { snapshot?.retentionLabel ?? String(localized: "New") }
     private var currentStreak: Int { snapshot?.streak ?? 0 }
     private var curvePoints: [(Double, Double)] { snapshot?.curvePoints ?? [] }
     private var heatmapPoints: [HeatmapPoint] { snapshot?.heatmap ?? [] }
@@ -196,8 +196,8 @@ struct StatsView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 }
                 .accessibilityLabel(period.label)
-                .accessibilityValue(isSelected ? "Selected" : "Not selected")
-                .accessibilityHint(isUnlocked ? "Shows statistics for \(period.label)." : "Premium required.")
+                .accessibilityValue(isSelected ? Text("Selected") : Text("Not selected"))
+                .accessibilityHint(isUnlocked ? Text("Shows statistics for \(period.label).") : Text("Premium required."))
                 .accessibilityIdentifier(period.accessibilityIdentifier)
             }
         }
@@ -370,22 +370,22 @@ struct StatsView: View {
 
     private var acquiredDeltaLabel: String {
         switch selectedPeriod {
-        case .week: return "today"
-        case .month: return "this mo."
-        case .year: return "this yr"
+        case .week: return String(localized: "today")
+        case .month: return String(localized: "this mo.")
+        case .year: return String(localized: "this yr")
         }
     }
 
     private var retentionCurveSummary: String {
         guard let start = curvePoints.first?.1, let end = curvePoints.last?.1 else {
-            return "No historical retention values."
+            return String(localized: "No historical retention values.")
         }
-        return "Retention progressed from \(Int(start)) percent to \(Int(end)) percent."
+        return String(localized: "Retention progressed from \(Int(start)) percent to \(Int(end)) percent.")
     }
 
     private var heatmapSummary: String {
         let totalReviews = heatmapPoints.reduce(0) { $0 + $1.count }
-        return "\(totalReviews) review actions recorded in this period."
+        return String(localized: "\(totalReviews) review actions recorded in this period.")
     }
 
     private var emptyState: StatsEmptyState.Result {
@@ -403,13 +403,13 @@ struct StatsView: View {
 
     private func curveXLabel(for day: Double) -> String {
         guard let maxDay = curvePoints.last?.0, maxDay > 0 else { return "" }
-        if day <= 0 { return "START" }
-        if abs(day - maxDay) < 0.5 { return "NOW" }
+        if day <= 0 { return String(localized: "START") }
+        if abs(day - maxDay) < 0.5 { return String(localized: "NOW") }
 
         if selectedPeriod == .year {
             let percentage = 1.0 - (day / maxDay)
             let monthsAgo = Int((12.0 * percentage).rounded())
-            if monthsAgo == 0 { return "NOW" }
+            if monthsAgo == 0 { return String(localized: "NOW") }
             let cal = Calendar.current
             let pastDate = cal.date(byAdding: .month, value: -monthsAgo, to: Date()) ?? Date()
             let formatter = DateFormatter()
@@ -418,12 +418,12 @@ struct StatsView: View {
         } else if selectedPeriod == .month {
             let percentage = 1.0 - (day / maxDay)
             let weeksAgo = Int((4.0 * percentage).rounded())
-            if weeksAgo == 0 { return "NOW" }
+            if weeksAgo == 0 { return String(localized: "NOW") }
             return "W\(5 - weeksAgo)"
         } else {
             let percentage = 1.0 - (day / maxDay)
             let daysAgo = Int((Double(selectedPeriod.days) * percentage).rounded())
-            return "\(daysAgo)d ago"
+            return String(localized: "\(daysAgo)d ago")
         }
     }
 
@@ -516,7 +516,7 @@ struct StatsEmptyState {
     ) -> Result {
         let hasCurveSignal = curvePoints.contains { $0.1 > 0 }
         let show = acquiredCount == 0 && heatmapTotal == 0 && !hasCurveSignal
-        return Result(showEmptyState: show, ctaTitle: "Start Practice")
+        return Result(showEmptyState: show, ctaTitle: String(localized: "Start Practice"))
     }
 }
 

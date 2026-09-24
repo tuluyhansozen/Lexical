@@ -13,10 +13,10 @@ struct OnboardingNotificationsStepView: View {
 
     private var notificationStatusDescription: String {
         switch notificationStatus {
-        case .notDetermined: return "Not requested"
-        case .denied: return "Denied"
-        case .authorized, .provisional, .ephemeral: return "Enabled"
-        @unknown default: return "Unknown"
+        case .notDetermined: return String(localized: "Not requested")
+        case .denied: return String(localized: "Denied")
+        case .authorized, .provisional, .ephemeral: return String(localized: "Enabled")
+        @unknown default: return String(localized: "Unknown")
         }
     }
 
@@ -29,10 +29,10 @@ struct OnboardingNotificationsStepView: View {
                         .foregroundStyle(Color(hex: "0A0A0A"))
                         .lineSpacing(2)
 
-                    Text(
-                        "Timing is everything in spaced repetition. " +
-                            "We only nudge you when reviews are critical or rank-fit articles arrive."
-                    )
+                    Text("""
+                        Timing is everything in spaced repetition. \
+                        We only nudge you when reviews are critical or rank-fit articles arrive.
+                        """)
                         .scaledSystemFont(size: 15, weight: .regular)
                         .foregroundStyle(Color(hex: "525252"))
                         .lineSpacing(5)
@@ -135,6 +135,12 @@ struct OnboardingPremiumOfferStepView: View {
         termsURL != nil || privacyURL != nil
     }
 
+    private var freePlanDetail: String {
+        let articles = FeatureGateService.freeArticleLimitPerWindow
+        let days = FeatureGateService.freeArticleWindowDays
+        return String(localized: "\(articles) article / \(days) days")
+    }
+
     var body: some View {
         OnboardingStepContainer {
             VStack(spacing: 0) {
@@ -155,11 +161,11 @@ struct OnboardingPremiumOfferStepView: View {
                 VStack(spacing: 10) {
                     OnboardingFeatureValueRow(
                         title: "Free",
-                        detail: "\(FeatureGateService.freeArticleLimitPerWindow) article / \(FeatureGateService.freeArticleWindowDays) days"
+                        detail: freePlanDetail
                     )
                     OnboardingFeatureValueRow(
                         title: "Premium",
-                        detail: "Unlimited generation + personalized FSRS"
+                        detail: String(localized: "Unlimited generation + personalized FSRS")
                     )
                 }
                 .padding(16)
@@ -203,7 +209,7 @@ struct OnboardingPremiumOfferStepView: View {
                         if isRestoringPurchases {
                             ProgressView().tint(Color(hex: OnboardingFlowModel.accentHex))
                         }
-                        Text(isRestoringPurchases ? "Restoring..." : "Restore Purchases")
+                        Text(isRestoringPurchases ? "Restoring..." as LocalizedStringKey : "Restore Purchases")
                             .scaledSystemFont(size: 14, weight: .semibold)
                             .foregroundStyle(Color(hex: OnboardingFlowModel.accentHex))
                     }
@@ -281,12 +287,12 @@ struct OnboardingCompletionStepView: View {
 
     private var personalizedName: String {
         let trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Learner" : trimmed
+        return trimmed.isEmpty ? String(localized: "Learner") : trimmed
     }
 
     private var interestSummary: String {
-        guard !selectedInterests.isEmpty else { return "General" }
-        return selectedInterests.prefix(3).joined(separator: ", ")
+        guard !selectedInterests.isEmpty else { return String(localized: "General") }
+        return selectedInterests.prefix(3).map(InterestCatalog.displayTitle(for:)).formatted(.list(type: .and))
     }
 
     var body: some View {

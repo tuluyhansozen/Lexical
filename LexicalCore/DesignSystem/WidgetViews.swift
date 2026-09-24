@@ -43,19 +43,19 @@ public struct MicroDoseWidgetView: View {
         HStack(spacing: 0) {
             // Left: Progress
             VStack(alignment: .leading) {
-                Text("Daily Dose")
+                Text("Daily Dose", bundle: .lexicalCore)
                     .font(.caption)
                     .fontWeight(.bold)
                     .foregroundStyle(.secondary)
 
                 Spacer()
 
-                Text("\(entry.learnedCount)/\(entry.totalGoal)")
+                Text("\(entry.learnedCount)/\(entry.totalGoal)", bundle: .lexicalCore)
                     .font(.title)
                     .fontWeight(.bold)
                     .foregroundStyle(Color.uiAccentPrimary)
 
-                Text("Words Learned")
+                Text("Words Learned", bundle: .lexicalCore)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -81,7 +81,7 @@ public struct MicroDoseWidgetView: View {
     private func dueCardView(_ dueCard: WidgetDueCard) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text("NEXT UP")
+                Text("NEXT UP", bundle: .lexicalCore)
                     .font(.caption2)
                     .fontWeight(.bold)
                     .foregroundStyle(.secondary)
@@ -92,7 +92,7 @@ public struct MicroDoseWidgetView: View {
                         .foregroundStyle(Color.uiAccentPrimary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Mark \(dueCard.lemma) as recalled")
+                .accessibilityLabel(Text("Mark \(dueCard.lemma) as recalled", bundle: .lexicalCore))
             }
 
             Spacer()
@@ -111,20 +111,20 @@ public struct MicroDoseWidgetView: View {
 
     private var allCaughtUpView: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("ALL CAUGHT UP")
+            Text("ALL CAUGHT UP", bundle: .lexicalCore)
                 .font(.caption2)
                 .fontWeight(.bold)
                 .foregroundStyle(.secondary)
 
             Spacer()
 
-            Text("No reviews due")
+            Text("No reviews due", bundle: .lexicalCore)
                 .font(.headline)
                 .fontWeight(.bold)
                 .foregroundStyle(Color.uiTextPrimary)
 
             Link(destination: URL(string: "lexical://review")!) {
-                Text("Open Practice")
+                Text("Open Practice", bundle: .lexicalCore)
                     .font(.caption)
                     .fontWeight(.semibold)
                     .foregroundStyle(Color.uiAccentPrimary)

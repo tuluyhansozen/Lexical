@@ -151,7 +151,7 @@ struct PremiumOfferView: View {
                 } else {
                     Image(systemName: "arrow.clockwise")
                 }
-                Text(isRestoring ? "Restoring..." : "Restore Purchases")
+                Text(isRestoring ? "Restoring..." as LocalizedStringKey : "Restore Purchases")
                     .scaledSystemFont(size: 15, weight: .semibold)
             }
             .foregroundStyle(Color.white)
@@ -164,7 +164,7 @@ struct PremiumOfferView: View {
         .disabled(isRestoring)
     }
 
-    private func benefitRow(_ text: String) -> some View {
+    private func benefitRow(_ text: LocalizedStringKey) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(Color(hex: "4A7D5F"))
@@ -198,13 +198,13 @@ struct PremiumOfferView: View {
                 currentTier = snapshot.tier
 
                 if snapshot.tier == .premium {
-                    alertMessage = "Premium access restored successfully."
+                    alertMessage = String(localized: "Premium access restored successfully.")
                     onEntitlementChanged?()
                 } else {
-                    alertMessage = "No active premium subscription was found for this Apple ID."
+                    alertMessage = String(localized: "No active premium subscription was found for this Apple ID.")
                 }
             } catch {
-                alertMessage = "Restore failed: \(error.localizedDescription)"
+                alertMessage = String(localized: "Restore failed: \(error.localizedDescription)")
             }
             showingAlert = alertMessage != nil
         }

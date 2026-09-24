@@ -32,6 +32,11 @@
 		0D31B005B005B005B005B005 /* LexicalWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0D31F005F005F005F005F005 /* LexicalWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0D31B006B006B006B006B006 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D31F006F006F006F006F006 /* WidgetSnapshotStore.swift */; };
 		C0D352000000000000000037 /* View+Accessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000037 /* View+Accessibility.swift */; };
+		C0D352000000000000000039 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000039 /* Localizable.xcstrings */; };
+		C0D35200000000000000003A /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C0D35100000000000000003A /* Localizable.xcstrings */; };
+		C0D35200000000000000003B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = C0D35100000000000000003B /* Localizable.xcstrings */; };
+		C0D35200000000000000003C /* Bundle+LexicalCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D35100000000000000003C /* Bundle+LexicalCore.swift */; };
+		C0D35200000000000000003D /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D35100000000000000003D /* LocalizationTests.swift */; };
 		C0D352000000000000000033 /* PronunciationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000033 /* PronunciationService.swift */; };
 		C0D352000000000000000030 /* AcquisitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000030 /* AcquisitionService.swift */; };
 		C0D352000000000000000022 /* LearningDataEraser.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000022 /* LearningDataEraser.swift */; };
@@ -325,6 +330,11 @@
 		0D31F005F005F005F005F005 /* LexicalWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LexicalWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		0D31F006F006F006F006F006 /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotStore.swift; sourceTree = "<group>"; };
 		C0D351000000000000000037 /* View+Accessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "View+Accessibility.swift"; path = "LexicalCore/Extensions/View+Accessibility.swift"; sourceTree = SOURCE_ROOT; };
+		C0D351000000000000000039 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = Localizable.xcstrings; path = Lexical/Resources/Localizable.xcstrings; sourceTree = SOURCE_ROOT; };
+		C0D35100000000000000003A /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = Localizable.xcstrings; path = LexicalCore/Resources/Localizable.xcstrings; sourceTree = SOURCE_ROOT; };
+		C0D35100000000000000003B /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = Localizable.xcstrings; path = LexicalWidget/Localizable.xcstrings; sourceTree = SOURCE_ROOT; };
+		C0D35100000000000000003C /* Bundle+LexicalCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Bundle+LexicalCore.swift"; path = "LexicalCore/Extensions/Bundle+LexicalCore.swift"; sourceTree = SOURCE_ROOT; };
+		C0D35100000000000000003D /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LocalizationTests.swift; path = LexicalTests/LocalizationTests.swift; sourceTree = SOURCE_ROOT; };
 		C0D351000000000000000033 /* PronunciationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PronunciationService.swift; path = LexicalCore/Services/PronunciationService.swift; sourceTree = SOURCE_ROOT; };
 		C0D351000000000000000030 /* AcquisitionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AcquisitionService.swift; path = LexicalCore/Services/AcquisitionService.swift; sourceTree = SOURCE_ROOT; };
 		C0D351000000000000000022 /* LearningDataEraser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LearningDataEraser.swift; path = LexicalCore/Services/LearningDataEraser.swift; sourceTree = SOURCE_ROOT; };
@@ -667,6 +677,7 @@
 				DFFDAFED1CEB9C2E72024978 /* VocabularySeeder.swift */,
 				0D31F006F006F006F006F006 /* WidgetSnapshotStore.swift */,
 				C0D351000000000000000037 /* View+Accessibility.swift */,
+				C0D35100000000000000003C /* Bundle+LexicalCore.swift */,
 				C0D351000000000000000033 /* PronunciationService.swift */,
 				C0D351000000000000000030 /* AcquisitionService.swift */,
 				C0D351000000000000000022 /* LearningDataEraser.swift */,
@@ -729,6 +740,7 @@
 				6FF6AEDF9312768BAAA27075 /* ExploreFigmaSpecTests.swift */,
 				BED77FCD20613739CFF15B9C /* ExploreVisualSpecTests.swift */,
 				C0D351000000000000000036 /* ColorContrastTests.swift */,
+				C0D35100000000000000003D /* LocalizationTests.swift */,
 				C0D351000000000000000029 /* VocabularyLibraryViewModelTests.swift */,
 				C0D351000000000000000028 /* SettingsNavigationTests.swift */,
 				C0D35100000000000000000F /* ReaderAccessibilityModelTests.swift */,
@@ -837,6 +849,7 @@
 			children = (
 				0D31F001F001F001F001F001 /* LexicalWidgetBundle.swift */,
 				0D31F002F002F002F002F002 /* MicroDoseWidget.swift */,
+				C0D35100000000000000003B /* Localizable.xcstrings */,
 				E21B037143A1C52A9FB23FF5 /* PrivacyInfo.xcprivacy */,
 				4EEF274DFE01B6DF6D433271 /* LexicalWidget.entitlements */,
 			);
@@ -932,6 +945,7 @@
 				C386118CCE4332794D997B75 /* Features */,
 				5A90056E7C78DD12E0799A16 /* Resources */,
 				33F976C4FBCF10D42A475BD4 /* Services */,
+				C0D351000000000000000039 /* Localizable.xcstrings */,
 				B87A8358344475C78BBEF725 /* PrivacyInfo.xcprivacy */,
 				F5F879AEF789AC994B05080D /* Lexical.entitlements */,
 				CCF8703A47679D5333789E52 /* Lexical.Release.entitlements */,
@@ -1050,6 +1064,7 @@
 				87A0EAE364F607EBBB061309 /* Models */,
 				2BE3F14E1EF8AEE6AA439420 /* Services */,
 				E666CEB50C0F06A3069F1BA3 /* Extensions */,
+				C0D35100000000000000003A /* Localizable.xcstrings */,
 			);
 			path = LexicalCore;
 			sourceTree = "<group>";
@@ -1080,6 +1095,7 @@
 			buildConfigurationList = CA9AFE110F4D0FAE4E083407 /* Build configuration list for PBXNativeTarget "LexicalCore" */;
 			buildPhases = (
 				6D26D90E029F4947A55BC3D1 /* Sources */,
+				C0D353000000000000000001 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -1205,11 +1221,20 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		C0D353000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0D35200000000000000003A /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		0D31E003E003E003E003E003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				0D31B003B003B003B003B003 /* PrivacyInfo.xcprivacy in Resources */,
+				C0D35200000000000000003B /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1248,6 +1273,7 @@
 				757FA66987E155EED749FFB8 /* tab-profile.png in Resources */,
 				D74EF40A4D924C3EEC049682 /* tab-stats.png in Resources */,
 				613FA54C541D6D974AA1769E /* PrivacyInfo.xcprivacy in Resources */,
+				C0D352000000000000000039 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1275,6 +1301,7 @@
 				5C04BC9B52DC2EA970EC5B0E /* ExploreFigmaSpecTests.swift in Sources */,
 				DD62B0C3D70C304808A249BC /* ExploreVisualSpecTests.swift in Sources */,
 				C0D352000000000000000036 /* ColorContrastTests.swift in Sources */,
+				C0D35200000000000000003D /* LocalizationTests.swift in Sources */,
 				C0D352000000000000000029 /* VocabularyLibraryViewModelTests.swift in Sources */,
 				C0D352000000000000000028 /* SettingsNavigationTests.swift in Sources */,
 				C0D35200000000000000000F /* ReaderAccessibilityModelTests.swift in Sources */,
@@ -1400,6 +1427,7 @@
 				BCBB38B600A86C94E573A9FF /* Persistence.swift in Sources */,
 				0D31B006B006B006B006B006 /* WidgetSnapshotStore.swift in Sources */,
 				C0D352000000000000000037 /* View+Accessibility.swift in Sources */,
+				C0D35200000000000000003C /* Bundle+LexicalCore.swift in Sources */,
 				C0D352000000000000000033 /* PronunciationService.swift in Sources */,
 				C0D352000000000000000030 /* AcquisitionService.swift in Sources */,
 				C0D352000000000000000022 /* LearningDataEraser.swift in Sources */,
@@ -1726,6 +1754,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -1812,6 +1842,8 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;

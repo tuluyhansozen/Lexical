@@ -15,8 +15,12 @@ public enum AccountDeletionError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .signInRequired: return "Sign in again to delete your article-service account."
-        case .serverUnconfirmed: return "Account deletion could not be confirmed. Your local learning data is unchanged. Please retry."
+        case .signInRequired: return String(localized: "Sign in again to delete your article-service account.", bundle: .lexicalCore)
+        case .serverUnconfirmed:
+            return String(
+                localized: "Account deletion could not be confirmed. Your local learning data is unchanged. Please retry.",
+                bundle: .lexicalCore
+            )
         }
     }
 }

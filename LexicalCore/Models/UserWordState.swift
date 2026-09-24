@@ -6,6 +6,15 @@ public enum UserWordStatus: String, Codable, CaseIterable {
     case learning
     case known
     case ignored
+
+    public var title: String {
+        switch self {
+        case .new: return String(localized: "New", bundle: .lexicalCore)
+        case .learning: return String(localized: "Learning", bundle: .lexicalCore)
+        case .known: return String(localized: "Known", bundle: .lexicalCore)
+        case .ignored: return String(localized: "Ignored", bundle: .lexicalCore)
+        }
+    }
 }
 
 /// Mutable per-user lexical state (FSRS shadow) separated from canonical lexeme data.

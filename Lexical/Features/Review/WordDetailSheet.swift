@@ -389,7 +389,7 @@ private extension NSLock {
 
 /// Truthful metadata text: missing data is said to be missing, never guessed.
 enum WordDetailPresentation {
-    static let partOfSpeechUnavailable = "Part of speech unavailable"
+    static let partOfSpeechUnavailable = String(localized: "Part of speech unavailable")
 
     static func partOfSpeechText(_ raw: String?) -> String {
         let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -560,7 +560,7 @@ struct WordDetailSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             sectionHeading("Definition")
 
-            Text(data.definition?.isEmpty == false ? data.definition! : "No definition available")
+            Text(data.definition?.isEmpty == false ? data.definition! : String(localized: "No definition available"))
                 .font(.bodyText)
                 .lineSpacing(2)
                 .foregroundStyle(WordInfoSheetSpec.bodyColor)
@@ -593,8 +593,8 @@ struct WordDetailSheet: View {
                 .accessibilityLabel("Read example")
                 .accessibilityHint(
                     WordDetailPresentation.canReadExample(visibleSentences)
-                        ? "Reads the first example sentence aloud."
-                        : "No example sentence is available."
+                        ? String(localized: "Reads the first example sentence aloud.")
+                        : String(localized: "No example sentence is available.")
                 )
                 .accessibilityIdentifier("wordinfo.readExampleButton")
             }
@@ -691,8 +691,9 @@ struct WordDetailSheet: View {
         }
     }
 
-    private func sectionHeading(_ text: String) -> some View {
-        Text(text.uppercased())
+    private func sectionHeading(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .textCase(.uppercase)
             .font(.uppercaseLabel)
             .tracking(Font.uppercaseLabelTracking)
             .foregroundStyle(Color.uiTextTertiary)

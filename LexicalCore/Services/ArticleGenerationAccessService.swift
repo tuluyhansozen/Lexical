@@ -17,23 +17,23 @@ public enum ArticleGenerationError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .qualityGateFailed(let issues):
-            return "Article generation failed quality checks: \(issues)"
+            return String(localized: "Article generation failed quality checks: \(issues)", bundle: .lexicalCore)
         case .signInRequired:
-            return "Sign in with Apple to generate new articles."
+            return String(localized: "Sign in with Apple to generate new articles.", bundle: .lexicalCore)
         case .misconfigured(let reason):
-            return "The article service is not configured: \(reason)"
+            return String(localized: "The article service is not configured: \(reason)", bundle: .lexicalCore)
         case .attestationFailed:
-            return "This device could not be verified. Try again later."
+            return String(localized: "This device could not be verified. Try again later.", bundle: .lexicalCore)
         case .rateLimited:
-            return "Too many requests right now. Try again in a moment."
+            return String(localized: "Too many requests right now. Try again in a moment.", bundle: .lexicalCore)
         case .quotaExhausted:
-            return "You've used this period's article generations."
+            return String(localized: "You've used this period's article generations.", bundle: .lexicalCore)
         case .serviceUnavailable:
-            return "The article service is temporarily unavailable."
+            return String(localized: "The article service is temporarily unavailable.", bundle: .lexicalCore)
         case .offline:
-            return "You appear to be offline. Check your connection."
+            return String(localized: "You appear to be offline. Check your connection.", bundle: .lexicalCore)
         case .requestInFlight:
-            return "An article is already being generated."
+            return String(localized: "An article is already being generated.", bundle: .lexicalCore)
         }
     }
 }

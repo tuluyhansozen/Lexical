@@ -18,7 +18,7 @@ struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var authorizationStatus: UNAuthorizationStatus = .notDetermined
-    @AppStorage("userName") private var userName: String = "Learner"
+    @AppStorage("userName") private var userName: String = String(localized: "Learner")
     @AppStorage(OnboardingStorageKeys.completed) private var hasCompletedOnboarding = false
     @AppStorage(OnboardingStorageKeys.currentStep) private var onboardingStep = 0
 
@@ -52,7 +52,7 @@ struct SettingsView: View {
 
     private var displayName: String {
         let trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Learner" : trimmed
+        return trimmed.isEmpty ? String(localized: "Learner") : trimmed
     }
 
     var body: some View {
@@ -63,10 +63,10 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: LayoutTokens.spacing24) {
                     headerView
 
-                    sectionHeader("PERSONAL")
+                    sectionHeader("Personal")
                     profileCard
 
-                    sectionHeader("PREFERENCES")
+                    sectionHeader("Preferences")
                     appearanceCard
                     dailyGoalCard
                     personalizationCard
@@ -74,7 +74,7 @@ struct SettingsView: View {
                     widgetsCard
                     acquiredWordsCard
 
-                    sectionHeader("ACCOUNT")
+                    sectionHeader("Account")
                     accountCard
 
                     premiumButton
@@ -157,8 +157,9 @@ struct SettingsView: View {
         }
     }
 
-    private func sectionHeader(_ title: String) -> some View {
+    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
         Text(title)
+            .textCase(.uppercase)
             .font(.metricLabel)
             .tracking(Font.sectionHeaderTracking)
             .foregroundStyle(Color.uiTextSecondary)
@@ -316,7 +317,7 @@ struct SettingsView: View {
                 .labelsHidden()
                 .tint(Color.uiAccentPrimary)
                 .accessibilityLabel("Study reminders")
-                .accessibilityValue(toggleState.isOn ? "On" : "Off")
+                .accessibilityValue(toggleState.isOn ? Text("On") : Text("Off"))
                 .accessibilityIdentifier("settings.notificationsToggle")
             }
 
@@ -353,7 +354,7 @@ struct SettingsView: View {
         .accessibilityElement(children: .contain)
     }
 
-    private func hourPicker(_ label: String, selection: Binding<Int>) -> some View {
+    private func hourPicker(_ label: LocalizedStringKey, selection: Binding<Int>) -> some View {
         Picker(label, selection: selection) {
             ForEach(0..<24, id: \.self) { hour in
                 Text(Self.hourFormatter.string(from: Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now))
@@ -385,7 +386,7 @@ struct SettingsView: View {
         destinationCard(.library, subtitle: "Search, review, remove, or restore words")
     }
 
-    private func destinationCard(_ destination: SettingsDestination, subtitle: String) -> some View {
+    private func destinationCard(_ destination: SettingsDestination, subtitle: LocalizedStringKey) -> some View {
         NavigationLink(value: destination) {
             HStack {
                 VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
@@ -428,7 +429,7 @@ struct SettingsView: View {
                 .foregroundStyle(Color.uiTextPrimary)
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(cloudSyncStatus?.title ?? "Checking…")
+                Text(cloudSyncStatus?.title ?? String(localized: "Checking…"))
                     .font(.captionText)
                     .foregroundStyle(Color.uiTextSecondary)
                 if let detail = cloudSyncStatus?.detail {
@@ -449,7 +450,7 @@ struct SettingsView: View {
                 isConfirmingOnboardingReplay = true
             }
 
-            Button(isRestoringPurchases ? "Restoring..." : "Restore Purchases") {
+            Button(isRestoringPurchases ? "Restoring..." as LocalizedStringKey : "Restore Purchases") {
                 restorePurchases()
             }
             .disabled(isRestoringPurchases)
@@ -520,12 +521,12 @@ struct SettingsView: View {
                 )
 
                 if snapshot.tier == .premium {
-                    restorePurchasesMessage = "Premium access restored successfully."
+                    restorePurchasesMessage = String(localized: "Premium access restored successfully.")
                 } else {
-                    restorePurchasesMessage = "No active premium subscription was found for this Apple ID."
+                    restorePurchasesMessage = String(localized: "No active premium subscription was found for this Apple ID.")
                 }
             } catch {
-                restorePurchasesMessage = "Restore failed: \(error.localizedDescription)"
+                restorePurchasesMessage = String(localized: "Restore failed: \(error.localizedDescription)")
             }
         }
     }

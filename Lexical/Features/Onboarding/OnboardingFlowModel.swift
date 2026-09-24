@@ -31,13 +31,13 @@ enum OnboardingFlowModel {
     static func primaryButtonTitle(for step: OnboardingStep) -> String {
         switch step {
         case .welcome:
-            return "Get Started"
+            return String(localized: "Get Started")
         case .premiumOffer:
-            return "Continue with Free"
+            return String(localized: "Continue with Free")
         case .completion:
-            return "Start Learning"
+            return String(localized: "Start Learning")
         default:
-            return "Continue"
+            return String(localized: "Continue")
         }
     }
 

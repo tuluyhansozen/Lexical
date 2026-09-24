@@ -126,7 +126,8 @@ public enum WidgetSnapshotService {
         let dueCards = dueLemmas.map { lemma in
             WidgetDueCard(
                 lemma: lemma,
-                definition: definitions.first { $0.lemma == lemma }?.basicMeaning ?? "Tap to review this card."
+                definition: definitions.first { $0.lemma == lemma }?.basicMeaning
+                    ?? String(localized: "Tap to review this card.", bundle: .lexicalCore)
             )
         }
 

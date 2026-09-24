@@ -135,7 +135,11 @@ public final class BanditScheduler: NSObject, ObservableObject {
         let reminder = UNNotificationCategory(
             identifier: reminderCategoryIdentifier,
             actions: [
-                UNNotificationAction(identifier: NotificationAction.reviewNow, title: "Review now", options: [.foreground])
+                UNNotificationAction(
+                    identifier: NotificationAction.reviewNow,
+                    title: String(localized: "Review now", bundle: .lexicalCore),
+                    options: [.foreground]
+                )
             ],
             intentIdentifiers: [],
             options: []
@@ -143,9 +147,21 @@ public final class BanditScheduler: NSObject, ObservableObject {
         let suggestion = UNNotificationCategory(
             identifier: suggestionCategoryIdentifier,
             actions: [
-                UNNotificationAction(identifier: NotificationAction.revealWord, title: "Reveal word", options: [.foreground]),
-                UNNotificationAction(identifier: NotificationAction.addToDeck, title: "Add to deck", options: []),
-                UNNotificationAction(identifier: NotificationAction.ignoreWord, title: "Ignore word", options: [.destructive])
+                UNNotificationAction(
+                    identifier: NotificationAction.revealWord,
+                    title: String(localized: "Reveal word", bundle: .lexicalCore),
+                    options: [.foreground]
+                ),
+                UNNotificationAction(
+                    identifier: NotificationAction.addToDeck,
+                    title: String(localized: "Add to deck", bundle: .lexicalCore),
+                    options: []
+                ),
+                UNNotificationAction(
+                    identifier: NotificationAction.ignoreWord,
+                    title: String(localized: "Ignore word", bundle: .lexicalCore),
+                    options: [.destructive]
+                )
             ],
             intentIdentifiers: [],
             options: []
@@ -153,7 +169,11 @@ public final class BanditScheduler: NSObject, ObservableObject {
         let articleReady = UNNotificationCategory(
             identifier: articleReadyCategoryIdentifier,
             actions: [
-                UNNotificationAction(identifier: NotificationAction.readArticle, title: "Read article", options: [.foreground])
+                UNNotificationAction(
+                    identifier: NotificationAction.readArticle,
+                    title: String(localized: "Read article", bundle: .lexicalCore),
+                    options: [.foreground]
+                )
             ],
             intentIdentifiers: [],
             options: []
@@ -368,8 +388,10 @@ public final class BanditScheduler: NSObject, ObservableObject {
 
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let content = UNMutableNotificationContent()
-        content.title = "New article is ready"
-        content.body = trimmedTitle.isEmpty ? "Your latest reading article is ready." : trimmedTitle
+        content.title = String(localized: "New article is ready", bundle: .lexicalCore)
+        content.body = trimmedTitle.isEmpty
+            ? String(localized: "Your latest reading article is ready.", bundle: .lexicalCore)
+            : trimmedTitle
         content.sound = .default
         content.categoryIdentifier = Self.articleReadyCategoryIdentifier
         content.userInfo = [
@@ -622,10 +644,10 @@ public final class BanditScheduler: NSObject, ObservableObject {
                 switch plan.deliveryKind {
                 case .reviewReminder:
                     let target = min(plan.dueCount, max(1, dailyGoal))
-                    content.title = "Time to practice"
+                    content.title = String(localized: "Time to practice", bundle: .lexicalCore)
                     content.body = plan.dueCount == 1
-                        ? "1 card is due. A quick review keeps it fresh."
-                        : "\(plan.dueCount) cards are due. Review \(target) to meet today's goal."
+                        ? String(localized: "1 card is due. A quick review keeps it fresh.", bundle: .lexicalCore)
+                        : String(localized: "\(plan.dueCount) cards are due. Review \(target) to meet today's goal.", bundle: .lexicalCore)
                     content.categoryIdentifier = Self.reminderCategoryIdentifier
                     content.userInfo = [
                         "route": Self.routeReviewSession,
@@ -640,9 +662,9 @@ public final class BanditScheduler: NSObject, ObservableObject {
                     let trimmedDefinition = payload.definition?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                     let titleLemma = payload.lemma.capitalized
 
-                    content.title = "New word suggestion"
+                    content.title = String(localized: "New word suggestion", bundle: .lexicalCore)
                     content.body = trimmedDefinition.isEmpty
-                        ? "Try \(titleLemma) now."
+                        ? String(localized: "Try \(titleLemma) now.", bundle: .lexicalCore)
                         : "\(titleLemma): \(trimmedDefinition)"
                     content.categoryIdentifier = Self.suggestionCategoryIdentifier
 

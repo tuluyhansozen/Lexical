@@ -173,7 +173,7 @@ extension View {
 
 struct OnboardingFeaturePill: View {
     let icon: String
-    let label: String
+    let label: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 6) {
@@ -192,7 +192,7 @@ struct OnboardingFeaturePill: View {
 }
 
 struct OnboardingGradeButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let colorHex: String
     let enabled: Bool
     var accessibilityID: String?
@@ -221,7 +221,7 @@ struct OnboardingGradeButton: View {
 }
 
 struct OnboardingCalibrationRateButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let answer: OnboardingCalibrationAnswer
     let colorHex: String
     let onTap: () -> Void
@@ -242,15 +242,18 @@ struct OnboardingCalibrationRateButton: View {
 }
 
 struct OnboardingInterestChip: View {
+    /// The stable interest tag; the chip shows its localized name.
     let title: String
     let selected: Bool
     let isPopular: Bool
     let action: () -> Void
 
+    private var displayTitle: String { InterestCatalog.displayTitle(for: title) }
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Text(title)
+                Text(displayTitle)
                     .scaledSystemFont(size: 14, weight: .medium)
                     .foregroundStyle(selected ? .white : Color(hex: "0A0A0A"))
 
@@ -276,7 +279,7 @@ struct OnboardingInterestChip: View {
             .shadow(color: selected ? .clear : Color.black.opacity(0.06), radius: 2, x: 0, y: 1)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(isPopular ? "\(title), popular" : title)
+        .accessibilityLabel(isPopular ? String(localized: "\(displayTitle), popular") : displayTitle)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .accessibilityIdentifier("onboarding.interest.\(title)")
     }
@@ -359,8 +362,8 @@ struct OnboardingScheduleRow: View {
     let iconName: String
     let iconTint: Color
     let iconBackground: Color
-    let title: String
-    let subtitle: String
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
     let time: String
 
     var body: some View {
@@ -395,7 +398,7 @@ struct OnboardingScheduleRow: View {
 }
 
 struct OnboardingFeatureValueRow: View {
-    let title: String
+    let title: LocalizedStringKey
     let detail: String
 
     var body: some View {
@@ -421,7 +424,7 @@ struct OnboardingFeatureValueRow: View {
 
 struct OnboardingCompletionRow: View {
     let icon: String
-    let title: String
+    let title: LocalizedStringKey
     let detail: String
 
     var body: some View {

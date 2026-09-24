@@ -72,7 +72,7 @@ public struct GetDueCountIntent: AppIntent {
         let count = WidgetSnapshotStore.appGroup()?.read()?.dueCount ?? 0
         return .result(
             value: count,
-            dialog: IntentDialog("You have \(count) cards due for review.")
+            dialog: IntentDialog(LocalizedStringResource("You have \(count) cards due for review.", bundle: .lexicalCore))
         )
     }
 }
@@ -101,11 +101,13 @@ public struct GradeCardIntent: AppIntent {
     public func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let lemma = lemma?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
               !lemma.isEmpty, let grade, (1...4).contains(grade) else {
-            return .result(dialog: "This card can't be graded.")
+            return .result(dialog: IntentDialog(LocalizedStringResource("This card can't be graded.", bundle: .lexicalCore)))
         }
         guard let snapshot = WidgetSnapshotStore.appGroup()?.read(),
               snapshot.dueCards.contains(where: { $0.lemma == lemma }) else {
-            return .result(dialog: "\(lemma) is no longer due. Open Lexical to review.")
+            return .result(dialog: IntentDialog(
+                LocalizedStringResource("\(lemma) is no longer due. Open Lexical to review.", bundle: .lexicalCore)
+            ))
         }
 
         // Same widget state + same lemma → same ID, so a double tap before the
@@ -117,6 +119,8 @@ public struct GradeCardIntent: AppIntent {
             createdAt: Date()
         )
         try PendingReviewCommandStore.appGroup()?.stage(command)
-        return .result(dialog: "Marked \(lemma) as recalled. Lexical will save it.")
+        return .result(dialog: IntentDialog(
+            LocalizedStringResource("Marked \(lemma) as recalled. Lexical will save it.", bundle: .lexicalCore)
+        ))
     }
 }

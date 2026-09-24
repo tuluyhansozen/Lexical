@@ -5,9 +5,9 @@ public enum AppearancePreference: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .system: return "System"
-        case .light: return "Light"
-        case .dark: return "Dark"
+        case .system: return String(localized: "System", bundle: .lexicalCore)
+        case .light: return String(localized: "Light", bundle: .lexicalCore)
+        case .dark: return String(localized: "Dark", bundle: .lexicalCore)
         }
     }
 }

@@ -18,11 +18,15 @@ struct ReviewCard: Identifiable, Equatable {
     /// Prompt shown when a word has no real example sentence. It is a
     /// prompt, not an example: details must never present it as one.
     static func placeholderPrompt(for lemma: String) -> String {
-        "Use '\(lemma)' in a sentence."
+        String(localized: "Use '\(lemma)' in a sentence.")
     }
 
+    /// Matches the prompt in the current language by splitting it around a
+    /// sentinel lemma, so detection follows the translation.
     static func isPlaceholderPrompt(_ sentence: String) -> Bool {
         let trimmed = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.hasPrefix("Use '") && trimmed.hasSuffix("' in a sentence.")
+        let parts = placeholderPrompt(for: "\u{1}").components(separatedBy: "\u{1}")
+        guard parts.count == 2 else { return false }
+        return trimmed.hasPrefix(parts[0]) && trimmed.hasSuffix(parts[1])
     }
 }

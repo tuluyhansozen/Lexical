@@ -6,6 +6,7 @@ let packageRootPath = URL(fileURLWithPath: #filePath).deletingLastPathComponent(
 
 let package = Package(
     name: "Lexical",
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v17),
         .macOS(.v14)
@@ -19,6 +20,9 @@ let package = Package(
             path: "LexicalCore",
             exclude: [
                 "DesignSystem/LiquidGlassShader.metal"
+            ],
+            resources: [
+                .process("Resources/Localizable.xcstrings")
             ]
         ),
         .executableTarget(
@@ -38,7 +42,8 @@ let package = Package(
                 .process("Resources/Seeds/seed_data.json"),
                 .process("Resources/Seeds/roots.json"),
                 .process("Resources/Icons/Tab"),
-                .process("Resources/Icons/Settings")
+                .process("Resources/Icons/Settings"),
+                .process("Resources/Localizable.xcstrings")
             ],
             linkerSettings: [
                 .unsafeFlags([
@@ -58,7 +63,8 @@ let package = Package(
                 "LexicalWidget.entitlements"
             ],
             resources: [
-                .process("PrivacyInfo.xcprivacy")
+                .process("PrivacyInfo.xcprivacy"),
+                .process("Localizable.xcstrings")
             ],
             linkerSettings: [
                 .unsafeFlags([

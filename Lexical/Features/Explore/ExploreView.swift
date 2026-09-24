@@ -327,12 +327,12 @@ struct ExploreView: View {
     }
 
     private func statusSummary(for node: ExploreMatrixNode) -> String {
-        guard let status = nodeStatusByID[node.id] else { return "New" }
+        guard let status = nodeStatusByID[node.id] else { return String(localized: "New") }
         switch status {
-        case .known: return "Known"
-        case .learning: return "Learning"
-        case .new: return "New"
-        case .ignored: return "Unknown"
+        case .known: return String(localized: "Known")
+        case .learning: return String(localized: "Learning")
+        case .new: return String(localized: "New")
+        case .ignored: return String(localized: "Unknown")
         }
     }
 
@@ -547,13 +547,13 @@ struct ExploreView: View {
             buildMatrix()
             infoData = nil
             actionMessage = ExploreActionMessage(
-                title: "Added to Deck",
-                body: "\(displayLabel(normalizedLemma)) is ready for review."
+                title: String(localized: "Added to Deck"),
+                body: String(localized: "\(displayLabel(normalizedLemma)) is ready for review.")
             )
         } catch {
             actionMessage = ExploreActionMessage(
-                title: "Couldn’t Add",
-                body: "Try again in a moment."
+                title: String(localized: "Couldn’t Add"),
+                body: String(localized: "Try again in a moment.")
             )
         }
     }

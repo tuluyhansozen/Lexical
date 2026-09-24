@@ -11,15 +11,15 @@ public enum SQLiteBackupError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .sourceMissing(let path):
-            return "No store exists at \(path)."
+            return String(localized: "No store exists at \(path).", bundle: .lexicalCore)
         case .openFailed(let message):
-            return "Could not open database: \(message)"
+            return String(localized: "Could not open database: \(message)", bundle: .lexicalCore)
         case .backupFailed(let message):
-            return "Backup failed: \(message)"
+            return String(localized: "Backup failed: \(message)", bundle: .lexicalCore)
         case .integrityCheckFailed(let message):
-            return "Backup verification failed: \(message)"
+            return String(localized: "Backup verification failed: \(message)", bundle: .lexicalCore)
         case .verificationFailed(let message):
-            return "Backup verification failed: \(message)"
+            return String(localized: "Backup verification failed: \(message)", bundle: .lexicalCore)
         }
     }
 }

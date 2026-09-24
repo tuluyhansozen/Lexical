@@ -5,7 +5,7 @@ public enum ArticleServiceConfigurationError: Error, Equatable, LocalizedError {
 
     public var errorDescription: String? {
         if case .misconfigured(let reason) = self {
-            return "Article service is misconfigured: \(reason)"
+            return String(localized: "Article service is misconfigured: \(reason)", bundle: .lexicalCore)
         }
         return nil
     }

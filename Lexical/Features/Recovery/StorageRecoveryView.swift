@@ -97,24 +97,23 @@ struct StorageRecoveryView: View {
         case .ready:
             onRecovered()
         case .failed(let failure):
-            statusMessage = "Still unavailable: \(failure.message)"
+            statusMessage = String(localized: "Still unavailable: \(failure.message)")
         }
     }
 
     private func resetLocalData() {
         guard let storeURL = failure.storeURL else {
-            statusMessage = "No store location is known; nothing was deleted."
+            statusMessage = String(localized: "No store location is known; nothing was deleted.")
             return
         }
         do {
             let backup = try StorageRecoveryService.resetLocalData(
                 storeURL: storeURL
             )
-            statusMessage = "Backup verified at \(backup.backupURL.lastPathComponent)."
+            statusMessage = String(localized: "Backup verified at \(backup.backupURL.lastPathComponent).")
             retry()
         } catch {
-            statusMessage =
-                "Reset was blocked: \(error.localizedDescription) Nothing was deleted."
+            statusMessage = String(localized: "Reset was blocked: \(error.localizedDescription) Nothing was deleted.")
         }
     }
 }

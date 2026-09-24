@@ -27,7 +27,7 @@ struct ArticleAccountSection: View {
                 Button("Sign out") {
                     do {
                         try accountSession.signOut()
-                    } catch { accountError = "Sign-out could not be completed. Please retry." }
+                    } catch { accountError = String(localized: "Sign-out could not be completed. Please retry.") }
                 }
                 .frame(minHeight: 44)
                 Button("Delete article-service account", role: .destructive) { confirmDeletion = true }
@@ -57,25 +57,25 @@ struct ArticleAccountSection: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(
-                "The server must confirm removal of your account, sessions, quota, and request data. "
-                    + "You will be asked separately whether to erase learning data on this device. "
-                    + "This does not cancel an App Store subscription."
-            )
+            Text("""
+                The server must confirm removal of your account, sessions, quota, and request data. \
+                You will be asked separately whether to erase learning data on this device. \
+                This does not cancel an App Store subscription.
+                """)
         }
         .confirmationDialog("Also erase learning data on this device?", isPresented: $offerLocalErase, titleVisibility: .visible) {
             Button("Erase local learning data", role: .destructive) {
                 do {
                     try LearningDataEraser.eraseAll(in: modelContext)
                     hasCompletedOnboarding = false
-                } catch { accountError = "Local data could not be erased: \(error.localizedDescription)" }
+                } catch { accountError = String(localized: "Local data could not be erased: \(error.localizedDescription)") }
             }
             Button("Keep local learning data", role: .cancel) {}
         } message: {
-            Text(
-                "Your account is deleted. Vocabulary, review history, and saved articles on this device "
-                    + "are still here unless you erase them now."
-            )
+            Text("""
+                Your account is deleted. Vocabulary, review history, and saved articles on this device \
+                are still here unless you erase them now.
+                """)
         }
         .task { await accountSession.refreshCredentialState() }
         .onChange(of: scenePhase) { _, phase in
@@ -125,7 +125,7 @@ struct LexicalSignInWithAppleButton: View {
         do {
             try await accountSession.prepareSignIn()
             errorMessage = nil
-        } catch { errorMessage = "Sign-in is unavailable. Check your connection and try again." }
+        } catch { errorMessage = String(localized: "Sign-in is unavailable. Check your connection and try again.") }
     }
 
     private func handle(_ result: Result<ASAuthorization, Error>) {
@@ -135,7 +135,7 @@ struct LexicalSignInWithAppleButton: View {
                 as? ASAuthorizationAppleIDCredential,
                 let identityToken = credential.identityToken,
                 let authorizationCode = credential.authorizationCode else {
-                errorMessage = "Apple did not return a usable credential."
+                errorMessage = String(localized: "Apple did not return a usable credential.")
                 isSigningIn = false
                 accountSession.cancelSignIn()
                 return
@@ -150,7 +150,7 @@ struct LexicalSignInWithAppleButton: View {
                     )
                     errorMessage = nil
                 } catch {
-                    errorMessage = "Sign-in could not be completed. Please try again."
+                    errorMessage = String(localized: "Sign-in could not be completed. Please try again.")
                 }
             }
         case .failure(let error):

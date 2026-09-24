@@ -147,7 +147,7 @@ struct HomeFeedView: View {
                 .foregroundStyle(.white)
             }
             .frame(width: 64, height: 64)
-            .accessibilityLabel(viewModel.articles.isEmpty ? "Generate first article" : "Generate new article")
+            .accessibilityLabel(viewModel.articles.isEmpty ? Text("Generate first article") : Text("Generate new article"))
             .accessibilityHint("Creates a new reading article based on your current plan.")
             .accessibilityIdentifier("reading.generateButton")
         }
@@ -214,8 +214,10 @@ struct HomeFeedView: View {
             if !viewModel.isServiceConfigured {
                 Text("New articles are unavailable in this build. Vocabulary and practice remain available without signing in.")
             } else if viewModel.lastGenerationError == .quotaExhausted {
-                Text("No articles are stored on this device, and your current allowance is exhausted. "
-                    + "Retry after it resets or check your plan.")
+                Text("""
+                    No articles are stored on this device, and your current allowance is exhausted. \
+                    Retry after it resets or check your plan.
+                    """)
             } else {
                 Text("Generate your first personalized article. Sign in with Apple above to use the article service.")
             }
@@ -287,7 +289,10 @@ struct HomeFeedView: View {
         )
         let targets = plan.allWords
         guard !targets.isEmpty else {
-            generationUnavailableMessage = "No eligible lexemes with rank and definition are ready yet. Please try again after vocabulary data finishes loading."
+            generationUnavailableMessage = String(localized: """
+                No eligible lexemes with rank and definition are ready yet. \
+                Please try again after vocabulary data finishes loading.
+                """)
             return
         }
         let adaptiveContext = AdaptivePromptContext(
@@ -330,8 +335,10 @@ struct HomeFeedView: View {
         // A cache can neither grant nor deny a generation; every request goes to the server.
         canGenerateAnotherArticle = viewModel.isServiceConfigured
         if let snapshot = QuotaDisplayCache.shared.current {
-            articleQuotaLabel = "Last confirmed allowance: \(snapshot.remainingInWindow) articles remaining. "
-                + "The server checks your current allowance when you generate."
+            articleQuotaLabel = String(localized: """
+                Last confirmed allowance: \(snapshot.remainingInWindow) articles remaining. \
+                The server checks your current allowance when you generate.
+                """)
         } else {
             articleQuotaLabel = nil
         }
@@ -339,14 +346,15 @@ struct HomeFeedView: View {
 
     private func articleLimitMessage(from snapshot: ArticleGenerationQuotaSnapshot) -> String {
         guard !snapshot.isUnlimited else {
-            return "Your premium plan has unlimited article generation."
+            return String(localized: "Your premium plan has unlimited article generation.")
         }
 
         if let windowEnd = snapshot.windowEnd {
-            return "Free plan limit reached: 1 article per 7 days. Next reset: \(windowEnd.formatted(date: .abbreviated, time: .omitted))."
+            let reset = windowEnd.formatted(date: .abbreviated, time: .omitted)
+            return String(localized: "Free plan limit reached: 1 article per 7 days. Next reset: \(reset).")
         }
 
-        return "Free plan limit reached: 1 article per 7 days."
+        return String(localized: "Free plan limit reached: 1 article per 7 days.")
     }
 }
 

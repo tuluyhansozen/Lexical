@@ -67,7 +67,7 @@ final class AppRouter {
         pendingRoutes?.discardAll()
         do {
             navigate(to: try AppRoute(url: url))
-        } catch { routeError = "This link cannot be opened. Return to Reading to choose an available article." }
+        } catch { routeError = String(localized: "This link cannot be opened. Return to Reading to choose an available article.") }
     }
 }
 
@@ -89,14 +89,16 @@ final class ArticleDestinationModel {
             guard current == revision else { return }
             try Task.checkCancellation()
             guard let article else {
-                state = .failed("This article is no longer stored on this device. Return to Reading to choose another article.")
+                state = .failed(String(
+                    localized: "This article is no longer stored on this device. Return to Reading to choose another article."
+                ))
                 return
             }
             state = .loaded(article)
         } catch is CancellationError {
             if current == revision { state = .idle }
         } catch {
-            if current == revision { state = .failed("This article could not be loaded. Retry or return to Reading.") }
+            if current == revision { state = .failed(String(localized: "This article could not be loaded. Retry or return to Reading.")) }
         }
     }
 }

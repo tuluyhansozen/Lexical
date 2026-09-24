@@ -90,7 +90,7 @@ public actor CloudSyncEngine: ModelActor {
                 sentRecords: pending.records.count,
                 deletedRecords: pending.deletions.count,
                 fetchedRecords: changes.changedRecords.count,
-                message: "Sync completed."
+                message: String(localized: "Sync completed.", bundle: .lexicalCore)
             )
         } catch CloudDatabaseError.zoneNotFound where allowZoneRecovery {
             // A deleted/missing zone means server state is gone: recreate it
@@ -102,7 +102,7 @@ public actor CloudSyncEngine: ModelActor {
             } catch {
                 return CloudSyncSummary(
                     success: false,
-                    message: "Zone recovery failed: \(error.localizedDescription)"
+                    message: String(localized: "Zone recovery failed: \(error.localizedDescription)", bundle: .lexicalCore)
                 )
             }
             return await performSync(
@@ -111,7 +111,7 @@ public actor CloudSyncEngine: ModelActor {
         } catch {
             return CloudSyncSummary(
                 success: false,
-                message: "Sync failed: \(error.localizedDescription)"
+                message: String(localized: "Sync failed: \(error.localizedDescription)", bundle: .lexicalCore)
             )
         }
     }

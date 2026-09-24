@@ -48,8 +48,8 @@ struct SingleCardPromptView: View {
                                 spec: spec,
                                 colorScheme: colorScheme,
                                 scale: scale,
-                                title: "Prompt Card",
-                                subtitle: "Single-card recall check"
+                                title: String(localized: "Prompt Card"),
+                                subtitle: String(localized: "Single-card recall check")
                             )
                             .accessibilityIdentifier("prompt.title")
                             .padding(.top, spec.headerTopPadding * scale)
@@ -149,7 +149,7 @@ struct SingleCardPromptView: View {
                 .buttonStyle(.appSecondaryOutline)
                 .accessibilityIdentifier("prompt.undoButton")
 
-            RecallPrimaryActionButton(title: "Done") { dismiss() }
+            RecallPrimaryActionButton(title: String(localized: "Done")) { dismiss() }
                 .accessibilityIdentifier("prompt.doneButton")
         }
         .padding(.horizontal, spec.horizontalPadding * scale)
@@ -169,7 +169,7 @@ struct SingleCardPromptView: View {
             }
 
             RecallPrimaryActionButton(
-                title: "Done"
+                title: String(localized: "Done")
             ) {
                 dismiss()
             }
@@ -230,7 +230,7 @@ struct SingleCardPromptView: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 1,
-                    title: "Again"
+                    title: RecallFigmaSpec.gradeTitle(1)
                 ) { submit(1) }
                 .accessibilityIdentifier("prompt.gradeAgain")
 
@@ -239,7 +239,7 @@ struct SingleCardPromptView: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 2,
-                    title: "Hard"
+                    title: RecallFigmaSpec.gradeTitle(2)
                 ) { submit(2) }
                 .accessibilityIdentifier("prompt.gradeHard")
 
@@ -248,7 +248,7 @@ struct SingleCardPromptView: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 3,
-                    title: "Good"
+                    title: RecallFigmaSpec.gradeTitle(3)
                 ) { submit(3) }
                 .accessibilityIdentifier("prompt.gradeGood")
 
@@ -257,7 +257,7 @@ struct SingleCardPromptView: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 4,
-                    title: "Easy"
+                    title: RecallFigmaSpec.gradeTitle(4)
                 ) { submit(4) }
                 .accessibilityIdentifier("prompt.gradeEasy")
             }
@@ -318,10 +318,10 @@ struct SingleCardPromptView: View {
 
     static func feedback(for result: RecallAnswerResult) -> String {
         switch result {
-        case .empty: return "Type an answer first."
-        case .incorrect: return "Not quite. Try again or reveal the answer."
-        case .close: return "Close — check the spelling."
-        case .correct: return "Correct!"
+        case .empty: return String(localized: "Type an answer first.")
+        case .incorrect: return String(localized: "Not quite. Try again or reveal the answer.")
+        case .close: return String(localized: "Close — check the spelling.")
+        case .correct: return String(localized: "Correct!")
         }
     }
 

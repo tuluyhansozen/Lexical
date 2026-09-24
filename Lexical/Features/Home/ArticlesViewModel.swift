@@ -49,7 +49,9 @@ class ArticlesViewModel: ObservableObject {
             if revision == loadRevision { loadState = .idle }
         } catch {
             if revision == loadRevision {
-                loadState = .failed("Your articles could not be loaded. Retry to read the content stored on this device.")
+                loadState = .failed(String(
+                    localized: "Your articles could not be loaded. Retry to read the content stored on this device."
+                ))
             }
         }
     }
@@ -110,7 +112,7 @@ class ArticlesViewModel: ObservableObject {
                         try requestJournal.recordFailure(error, for: attemptedRequest)
                     } catch {
                         lastGenerationError = .serviceUnavailable
-                        lastGenerationErrorMessage = "Request recovery could not be saved. Please retry."
+                        lastGenerationErrorMessage = String(localized: "Request recovery could not be saved. Please retry.")
                         return nil
                     }
                 }

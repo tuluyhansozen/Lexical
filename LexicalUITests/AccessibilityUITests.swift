@@ -54,6 +54,30 @@ final class AccessibilityUITests: XCTestCase {
         assertTouchTarget(chip, "interest chip", in: interests)
     }
 
+    /// Double-length pseudolanguage stands in for long translations: every
+    /// localized string renders twice, so layouts must wrap rather than clip.
+    func testPseudolanguageKeepsPrimaryActionsReachableAtNormalAndLargestSizes() {
+        for textSize in [[], largestText] {
+            let app = XCUIApplication()
+            app.launchArguments = [
+                "--lexical-ui-tests", "--lexical-e2e-reset-state", "--lexical-e2e-complete-onboarding",
+                "--lexical-e2e-pending-prompt", "-NSDoubleLocalizedStrings", "YES"
+            ] + textSize
+            app.launch()
+            XCTAssertTrue(app.staticTexts["prompt.title"].waitForExistence(timeout: 15))
+            let check = app.buttons["prompt.checkButton"]
+            assertTouchTarget(check, "Check", in: app)
+            XCTAssertEqual(check.label, "Check Check", "the pseudolanguage is active")
+            assertTouchTarget(app.buttons["prompt.revealButton"], "Reveal answer", in: app)
+
+            app.buttons["prompt.closeButton"].tap()
+            XCTAssertTrue(app.buttons["tab.learn"].waitForExistence(timeout: 10))
+            for tab in ["tab.learn", "tab.explore", "tab.review", "tab.stats", "tab.profile"] {
+                assertTouchTarget(app.buttons[tab], tab, in: app)
+            }
+        }
+    }
+
     private func scrollUntilHittable(_ element: XCUIElement, in app: XCUIApplication) {
         var attempts = 0
         while !element.isHittable, attempts < 6 {

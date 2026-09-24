@@ -7,7 +7,7 @@ import LexicalCore
 #if canImport(UIKit)
 /// Native `UITextView` reader. It stays one accessible text element so
 /// continuous reading, Braille, selection, and the character/word/line rotors
-/// keep working; a custom "Vocabulary words" rotor and an "Open selected word
+/// keep working; a custom String(localized: "Vocabulary words") rotor and an "Open selected word
 /// details" action give VoiceOver word access without coordinate tapping.
 struct ReaderTextView: UIViewRepresentable {
     let text: String
@@ -24,8 +24,8 @@ struct ReaderTextView: UIViewRepresentable {
         textView.backgroundColor = .clear
         textView.adjustsFontForContentSizeCategory = true
         textView.textContainerInset = UIEdgeInsets(top: 16, left: 20, bottom: 16, right: 20)
-        textView.accessibilityLabel = "Article content"
-        textView.accessibilityHint = "Use the Vocabulary words rotor, then Open selected word details."
+        textView.accessibilityLabel = String(localized: "Article content")
+        textView.accessibilityHint = String(localized: "Use the Vocabulary words rotor, then Open selected word details.")
         textView.accessibilityIdentifier = "reader.text"
 
         let tapGesture = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
@@ -103,12 +103,12 @@ struct ReaderTextView: UIViewRepresentable {
         func install(on textView: UITextView) {
             self.textView = textView
             textView.accessibilityCustomRotors = [
-                UIAccessibilityCustomRotor(name: "Vocabulary words") { [weak self] predicate in
+                UIAccessibilityCustomRotor(name: String(localized: "Vocabulary words")) { [weak self] predicate in
                     self?.rotorResult(for: predicate)
                 }
             ]
             textView.accessibilityCustomActions = [
-                UIAccessibilityCustomAction(name: "Open selected word details") { [weak self] _ in
+                UIAccessibilityCustomAction(name: String(localized: "Open selected word details")) { [weak self] _ in
                     self?.openSelectedWord() ?? false
                 }
             ]
@@ -125,7 +125,7 @@ struct ReaderTextView: UIViewRepresentable {
 
         private func openSelectedWord() -> Bool {
             guard let textView, let token = ReaderAccessibilityModel.token(at: textView.selectedRange.location, in: tokens) else {
-                UIAccessibility.post(notification: .announcement, argument: "No vocabulary word is selected.")
+                UIAccessibility.post(notification: .announcement, argument: String(localized: "No vocabulary word is selected."))
                 return false
             }
             onWordTap(token)

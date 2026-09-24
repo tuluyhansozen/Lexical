@@ -158,9 +158,9 @@ private struct RootView: View {
     private var bootstrapBanner: some View {
         switch seedBootstrap.state {
         case .preparing:
-            bootstrapLabel("Preparing vocabulary…", progress: nil)
+            bootstrapLabel(String(localized: "Preparing vocabulary…"), progress: nil)
         case .importing(let progress):
-            bootstrapLabel("Importing vocabulary…", progress: progress)
+            bootstrapLabel(String(localized: "Importing vocabulary…"), progress: progress)
         case .failed(let message):
             bootstrapLabel(message, progress: nil)
         case .idle, .ready:

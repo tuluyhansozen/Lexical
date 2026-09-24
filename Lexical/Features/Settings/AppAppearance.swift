@@ -18,9 +18,9 @@ enum SettingsDestination: String, CaseIterable, Hashable {
 
     var title: String {
         switch self {
-        case .interests: return "Interests"
-        case .widgets: return "Widgets"
-        case .library: return "Acquired Words"
+        case .interests: return String(localized: "Interests")
+        case .widgets: return String(localized: "Widgets")
+        case .library: return String(localized: "Acquired Words")
         }
     }
 

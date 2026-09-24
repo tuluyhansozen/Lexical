@@ -80,7 +80,7 @@ struct ArticleCardView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(isSaving)
-                .accessibilityLabel(isSaved ? "Remove bookmark" : "Bookmark article")
+                .accessibilityLabel(isSaved ? Text("Remove bookmark") : Text("Bookmark article"))
                 .accessibilityHint("Bookmarked articles stay in your feed and never expire.")
                 .accessibilityIdentifier("home.articleCard.bookmark")
             }
@@ -136,7 +136,7 @@ struct ArticleCardView: View {
                 isSavedOverride = newValue
                 bookmarkError = nil
             } catch {
-                bookmarkError = "The bookmark was not changed. Please retry."
+                bookmarkError = String(localized: "The bookmark was not changed. Please retry.")
             }
         }
     }
@@ -180,9 +180,9 @@ struct ArticleCardView: View {
         let fastMinutes = max(1, Int(ceil(Double(wordCount) / 140.0)))
         let slowMinutes = max(fastMinutes, Int(ceil(Double(wordCount) / 110.0)))
         if fastMinutes == slowMinutes {
-            return "\(fastMinutes) min read"
+            return String(localized: "\(fastMinutes) min read")
         }
-        return "\(fastMinutes)-\(slowMinutes) min read"
+        return String(localized: "\(fastMinutes)-\(slowMinutes) min read")
     }
 
     private func highlight(word: String, in text: inout AttributedString) {

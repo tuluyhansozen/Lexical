@@ -156,7 +156,10 @@ public struct Persistence {
             print("⚠️ Persistence: store load failed: \(error)")
             return .failed(
                 StorageFailure(
-                    message: "Lexical could not open your on-device data safely. Your original data was left untouched.",
+                    message: String(
+                        localized: "Lexical could not open your on-device data safely. Your original data was left untouched.",
+                        bundle: .lexicalCore
+                    ),
                     storeURL: url,
                     detail: String(describing: error)
                 )

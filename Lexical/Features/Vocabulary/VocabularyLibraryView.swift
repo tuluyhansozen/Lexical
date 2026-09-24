@@ -33,7 +33,7 @@ struct VocabularyLibraryView: View {
                     } description: {
                         Text(model.searchText.isEmpty
                              ? "Words appear here as you read and review."
-                             : "Nothing matches “\(model.searchText)”.")
+                             : "Nothing matches “\(model.searchText)”." as LocalizedStringKey)
                     }
                     .accessibilityIdentifier("library.empty")
                 } else {
@@ -81,7 +81,7 @@ struct VocabularyLibraryView: View {
                     .font(.ui(.body, weight: .semibold))
                     .foregroundStyle(Color.uiTextPrimary)
                 Spacer(minLength: 0)
-                Text(entry.status.rawValue.capitalized)
+                Text(entry.status.title)
                     .font(.captionText)
                     .foregroundStyle(Color.uiTextSecondary)
             }

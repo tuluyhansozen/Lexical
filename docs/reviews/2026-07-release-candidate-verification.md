@@ -617,6 +617,68 @@ gating functions and by code review of the call sites, not by a live
 toggle; VoiceOver focus order was checked through identifiers, labels,
 traits, and the Reader rotor from Task 15, not with a screen reader session.
 
-Next: Task 22 (String Catalog), then Tasks 23–26. Task 9's external service,
-signing, policy, and Apple-account blockers remain unresolved; the project
-is not release-ready.
+## Task 22 — User-facing copy in String Catalogs (2026-09-25)
+
+Three catalogs exist: `Lexical/Resources/Localizable.xcstrings` (app),
+`LexicalCore/Resources/Localizable.xcstrings`, and
+`LexicalWidget/Localizable.xcstrings`, registered in the Xcode targets (a new
+LexicalCore Resources phase) and in `Package.swift` (`defaultLocalization:
+"en"`). The project sets `SWIFT_EMIT_LOC_STRINGS` and
+`LOCALIZATION_PREFERS_STRING_CATALOGS`, so the compiler records every
+`LocalizedStringKey`, `LocalizedStringResource`, and `String(localized:)`
+literal, with correct `%lld`/`%@` specifiers.
+
+String-typed copy that bypassed localization now goes through
+`String(localized:)`: error descriptions (article access, account deletion,
+backup, subscriptions, routing), notification titles/bodies/actions, sync
+status and detail, completion and empty states, VoiceOver labels, values,
+hints, rotor and custom-action names, announcements, tab labels, onboarding
+labels, and Settings. Reusable views take `LocalizedStringKey` where their
+callers pass literals; section headings use `.textCase(.uppercase)` instead of
+upper-case source strings. LexicalCore resolves from its own bundle
+(`Bundle.lexicalCore`: `Bundle.module` under SwiftPM, the framework under
+Xcode) for `String(localized:bundle:)`, `Text(_:bundle:)`, and App Intent
+dialogs (`LocalizedStringResource.BundleDescription.lexicalCore`); widget text
+rendered from LexicalCore therefore no longer depends on the widget bundle.
+Interest tags stay stable English identifiers (stored and sent to the article
+service) while their names display localized; `UserWordStatus.title` replaces
+`rawValue.capitalized`; the placeholder prompt is detected against the
+localized template. Plural variations cover review counts, words, words per
+day, quick checks, the article allowance, and the due-card intent dialog.
+
+Keys are the English source text (Apple's catalog default) rather than the
+namespaced keys the plan suggested; the gate below catches drift instead.
+
+`scripts/verify_localization.sh` builds with the compiler extraction, syncs
+each catalog from its target's `.stringsdata`, and fails when a catalog is out
+of date (`update` rewrites them). `scripts/audit_localization.py` then scans
+every literal that could be a key (`xcstringstool extract
+--all-potential-swift-keys`) and fails on prose, single capitalised words, or
+upper-case headings that are neither localized nor justified in
+`scripts/localization_allowlist.json` (35 entries: model prompts, previews,
+developer diagnostics, the English support report, and vocabulary content),
+on LexicalCore localization calls without `bundle:`, and on stale entries.
+First scan: 459 candidates.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| `bash scripts/verify_localization.sh` | PASS — catalogs in sync (app 523 keys, core 92, widget 2); 35 findings, all allowlisted |
+| `LocalizationTests` | PASS — 5 on simulator (catalog hygiene, plurals from app and LexicalCore bundles, bundle separation, tag stability, placeholder detection); 3 on SwiftPM |
+| Pseudolanguage (`-NSDoubleLocalizedStrings YES`) | PASS — `testPseudolanguageKeepsPrimaryActionsReachableAtNormalAndLargestSizes` at default and AccessibilityXXXL; screenshots of Reading, Stats, Explore, onboarding premium, and the prompt show every interface string doubled and wrapping without clipping (session scratchpad) |
+| Full SwiftPM tests | PASS — 321 tests, 0 failures; `/tmp/LexicalTask22-swift.log` |
+| Full iOS scheme tests | PASS — 359 tests (213 core, 122 app, 24 UI), 0 failures; `/tmp/LexicalTask22-ios.log` |
+| Release generic-simulator build | PASS — `en.lproj/Localizable.stringsdict` in the app and in LexicalCore.framework; `/tmp/LexicalTask22-release.log` |
+| Release bundle gate | PASS (`EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0`) |
+| SwiftLint (baseline gate) / SwiftFormat / diff whitespace | PASS |
+
+Not verified here: no second language exists yet, so no translated build was
+exercised; SwiftPM copies `.xcstrings` without compiling them, so plural forms
+are asserted only in the Xcode-hosted run. The pseudolanguage doubles format
+strings imperfectly (for example `lld-lld min read 3-4 min read`); that is an
+artefact of the system switch, not of the catalogs. Article text, vocabulary,
+definitions, and article categories stay English by design (the product
+teaches English).
+
+Next: Task 23 (iPad and multitasking layouts), then Tasks 24–26. Task 9's
+external service, signing, policy, and Apple-account blockers remain
+unresolved; the project is not release-ready.

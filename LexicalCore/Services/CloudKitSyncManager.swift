@@ -52,11 +52,11 @@ public enum CloudSyncStatus: Equatable, Sendable {
 
     public var title: String {
         switch self {
-        case .synced: return "Synced"
-        case .syncing: return "Syncing"
-        case .signedOut: return "Signed out of iCloud"
-        case .unavailable: return "Unavailable"
-        case .error: return "Error"
+        case .synced: return String(localized: "Synced", bundle: .lexicalCore)
+        case .syncing: return String(localized: "Syncing", bundle: .lexicalCore)
+        case .signedOut: return String(localized: "Signed out of iCloud", bundle: .lexicalCore)
+        case .unavailable: return String(localized: "Unavailable", bundle: .lexicalCore)
+        case .error: return String(localized: "Error", bundle: .lexicalCore)
         }
     }
 
@@ -84,7 +84,7 @@ public actor CloudKitSyncManager {
         guard environment.canSync else {
             return CloudSyncSummary(
                 success: false,
-                message: "Sync skipped: \(environment.message)"
+                message: String(localized: "Sync skipped: \(environment.message)", bundle: .lexicalCore)
             )
         }
 
@@ -106,7 +106,7 @@ public actor CloudKitSyncManager {
         guard environment.canSync else {
             return CloudSyncSummary(
                 success: false,
-                message: "Sync skipped: \(environment.message)"
+                message: String(localized: "Sync skipped: \(environment.message)", bundle: .lexicalCore)
             )
         }
         let client = CloudKitLiveDatabaseClient()
@@ -133,7 +133,7 @@ public actor CloudKitSyncManager {
             isSimulator: true,
             hasEntitlement: false,
             accountStatus: nil,
-            message: "CloudKit sync is unavailable on Simulator builds."
+            message: String(localized: "CloudKit sync is unavailable on Simulator builds.", bundle: .lexicalCore)
         )
         #else
         guard Self.hasCloudKitEntitlement() else {
@@ -142,7 +142,7 @@ public actor CloudKitSyncManager {
                 isSimulator: false,
                 hasEntitlement: false,
                 accountStatus: nil,
-                message: "CloudKit entitlement is missing from this build."
+                message: String(localized: "CloudKit entitlement is missing from this build.", bundle: .lexicalCore)
             )
         }
 
@@ -154,7 +154,7 @@ public actor CloudKitSyncManager {
                     isSimulator: false,
                     hasEntitlement: true,
                     accountStatus: status,
-                    message: "CloudKit environment validated."
+                    message: String(localized: "CloudKit environment validated.", bundle: .lexicalCore)
                 )
             }
             return CloudKitEnvironmentReport(
@@ -162,7 +162,7 @@ public actor CloudKitSyncManager {
                 isSimulator: false,
                 hasEntitlement: true,
                 accountStatus: status,
-                message: "CloudKit account status is \(statusDescription(status))."
+                message: String(localized: "CloudKit account status is \(statusDescription(status)).", bundle: .lexicalCore)
             )
         } catch {
             return CloudKitEnvironmentReport(
@@ -170,7 +170,7 @@ public actor CloudKitSyncManager {
                 isSimulator: false,
                 hasEntitlement: true,
                 accountStatus: nil,
-                message: "CloudKit account status check failed: \(error.localizedDescription)"
+                message: String(localized: "CloudKit account status check failed: \(error.localizedDescription)", bundle: .lexicalCore)
             )
         }
         #endif

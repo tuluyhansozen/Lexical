@@ -266,7 +266,7 @@ struct OnboardingFlowView: View {
     }
 
     private var startRankSummary: String {
-        guard persistedCalibrationRank > 0 else { return "Default rank (2500)" }
+        guard persistedCalibrationRank > 0 else { return String(localized: "Default rank (2500)") }
         if persistedCalibrationConfidence > 0 {
             return "\(persistedCalibrationRank) (\(formattedCalibrationConfidence(persistedCalibrationConfidence)))"
         }
@@ -355,7 +355,7 @@ struct OnboardingFlowView: View {
     private func normalizeUserName() {
         let trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
-            userName = "Learner"
+            userName = String(localized: "Learner")
         } else if trimmed != userName {
             userName = trimmed
         }
@@ -372,7 +372,7 @@ struct OnboardingFlowView: View {
     private func persistCurrentStepState() {
         let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
         let trimmedName = userName.trimmingCharacters(in: .whitespacesAndNewlines)
-        activeProfile.displayName = trimmedName.isEmpty ? "Learner" : trimmedName
+        activeProfile.displayName = trimmedName.isEmpty ? String(localized: "Learner") : trimmedName
         applyCalibrationResultIfAvailable(to: activeProfile)
 
         let profile = interestProfiles.first ?? {
@@ -544,10 +544,10 @@ struct OnboardingFlowView: View {
                 if snapshot.tier == .premium {
                     selectedStep = OnboardingStep.completion.rawValue
                 } else {
-                    premiumAlertMessage = "No active premium subscription was found for this Apple ID."
+                    premiumAlertMessage = String(localized: "No active premium subscription was found for this Apple ID.")
                 }
             } catch {
-                premiumAlertMessage = "Restore failed: \(error.localizedDescription)"
+                premiumAlertMessage = String(localized: "Restore failed: \(error.localizedDescription)")
             }
         }
     }

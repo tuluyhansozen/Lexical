@@ -7,11 +7,14 @@ struct CustomTabBar: View {
     private let spec = TabBarFigmaSpec()
     private let tabs = CustomTabBar.tabs
     static let tabs: [TabIconItem] = [
-        .init(id: 0, symbolName: "house", selectedSymbolName: "house.fill", label: "Learn", testID: "tab.learn"),
-        .init(id: 1, symbolName: "safari", selectedSymbolName: "safari.fill", label: "Explore", testID: "tab.explore"),
-        .init(id: 2, symbolName: "menucard", selectedSymbolName: "menucard.fill", label: "Practice", testID: "tab.review"),
-        .init(id: 3, symbolName: "chart.bar", selectedSymbolName: "chart.bar.fill", label: "Stats", testID: "tab.stats"),
-        .init(id: 4, symbolName: "person", selectedSymbolName: "person.fill", label: "Profile", testID: "tab.profile")
+        .init(id: 0, symbolName: "house", selectedSymbolName: "house.fill", label: String(localized: "Learn"), testID: "tab.learn"),
+        .init(id: 1, symbolName: "safari", selectedSymbolName: "safari.fill", label: String(localized: "Explore"), testID: "tab.explore"),
+        .init(
+            id: 2, symbolName: "menucard", selectedSymbolName: "menucard.fill",
+            label: String(localized: "Practice"), testID: "tab.review"
+        ),
+        .init(id: 3, symbolName: "chart.bar", selectedSymbolName: "chart.bar.fill", label: String(localized: "Stats"), testID: "tab.stats"),
+        .init(id: 4, symbolName: "person", selectedSymbolName: "person.fill", label: String(localized: "Profile"), testID: "tab.profile")
     ]
 
     var body: some View {
@@ -38,7 +41,7 @@ struct CustomTabBar: View {
                     Label(tab.label, systemImage: tab.symbolName)
                 }
                 .accessibilityLabel(tab.label)
-                .accessibilityValue(selectedTab == tab.id ? "Selected" : "Not selected")
+                .accessibilityValue(selectedTab == tab.id ? Text("Selected") : Text("Not selected"))
                 .accessibilityIdentifier(tab.testID)
             }
         }

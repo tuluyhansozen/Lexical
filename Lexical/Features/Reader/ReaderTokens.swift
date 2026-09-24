@@ -66,11 +66,13 @@ enum ReaderAccessibilityModel {
     static func announcement(for token: ReaderToken) -> String {
         let state: String
         switch token.state {
-        case .new, .unknown: state = "new"
-        case .learning: state = "learning"
-        case .known: state = "known"
+        case .new, .unknown: state = String(localized: "new")
+        case .learning: state = String(localized: "learning")
+        case .known: state = String(localized: "known")
         }
-        return token.isFocus ? "\(token.word), \(state) focus word" : "\(token.word), \(state)"
+        return token.isFocus
+            ? String(localized: "\(token.word), \(state) focus word")
+            : String(localized: "\(token.word), \(state)")
     }
 
     /// The emphasised vocabulary (focus and learning words), in text order.

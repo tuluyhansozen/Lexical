@@ -53,7 +53,7 @@ public final class VocabularySeeder: Sendable {
             )
         } catch {
             await Self.bootstrap.update(
-                .failed(message: "Vocabulary data could not be prepared.")
+                .failed(message: String(localized: "Vocabulary data could not be prepared.", bundle: .lexicalCore))
             )
             print("VocabularySeeder Error: \(error)")
         }

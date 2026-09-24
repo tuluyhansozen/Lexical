@@ -1,0 +1,1815 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    " a room instantly." : {
+
+    },
+    " voice can captivate a room instantly." : {
+
+    },
+    "%@" : {
+
+    },
+    "%@ is ready for review." : {
+
+    },
+    "%@ will not appear in reviews." : {
+
+    },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@ focus word" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@ focus word"
+          }
+        }
+      }
+    },
+    "%@, popular" : {
+
+    },
+    "%@. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@. %2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld / %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld / %2$lld"
+          }
+        }
+      }
+    },
+    "%lld article / %lld days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld article / %2$lld days"
+          }
+        }
+      }
+    },
+    "%lld min read" : {
+
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld cards done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld cards done"
+          }
+        }
+      }
+    },
+    "%lld of %lld cards done, %lld waiting for reinforcement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld cards done, %3$lld waiting for reinforcement"
+          }
+        }
+      }
+    },
+    "%lld percent" : {
+
+    },
+    "%lld quick checks to personalize your content." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld quick check to personalize your content."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld quick checks to personalize your content."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld review actions recorded in this period." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld review action recorded in this period."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld review actions recorded in this period."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld reviews" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld review"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld reviews"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld selected" : {
+
+    },
+    "%lld words" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld words per day" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld word per day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld words per day"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld words, %lld new words, %lld learning words" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld words, %2$lld new words, %3$lld learning words"
+          }
+        }
+      }
+    },
+    "%lld-%lld min read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld-%2$lld min read"
+          }
+        }
+      }
+    },
+    "%lld. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld. %2$@"
+          }
+        }
+      }
+    },
+    "%lld/%lld words learned today · %lld due" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld words learned today · %3$lld due"
+          }
+        }
+      }
+    },
+    "%lld/day" : {
+
+    },
+    "%lldd ago" : {
+
+    },
+    "+%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "+%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "4d" : {
+
+    },
+    "5 min read" : {
+
+    },
+    "A " : {
+
+    },
+    "A verified backup is created first. If the backup cannot be verified, nothing is deleted." : {
+
+    },
+    "ACQUIRED" : {
+
+    },
+    "Accessible list mode" : {
+
+    },
+    "Account" : {
+
+    },
+    "Acquired" : {
+
+    },
+    "Acquired %@" : {
+
+    },
+    "Acquired Words" : {
+
+    },
+    "Active interests" : {
+
+    },
+    "Activity Heatmap" : {
+
+    },
+    "Activity heatmap" : {
+
+    },
+    "Add" : {
+
+    },
+    "Add Interest" : {
+
+    },
+    "Add the widget" : {
+
+    },
+    "Add to Deck" : {
+
+    },
+    "Add to deck" : {
+
+    },
+    "Added to Deck" : {
+
+    },
+    "Adds this word to your learning queue." : {
+
+    },
+    "Adjust goal" : {
+
+    },
+    "Adjusts the reader text size." : {
+
+    },
+    "Again" : {
+
+    },
+    "All caught up — no card due" : {
+
+    },
+    "Also erase learning data on this device?" : {
+
+    },
+    "Analyze" : {
+
+    },
+    "Analyzing text..." : {
+
+    },
+    "Answer" : {
+
+    },
+    "Answer revealed." : {
+
+    },
+    "Answer revealed. %@" : {
+
+    },
+    "Appearance" : {
+
+    },
+    "Apple did not return a usable credential." : {
+
+    },
+    "Architecture" : {
+
+    },
+    "Art" : {
+
+    },
+    "Article Generation Unavailable" : {
+
+    },
+    "Article Style" : {
+
+    },
+    "Article content" : {
+
+    },
+    "Article generation is not configured for this build. Your vocabulary, practice, and saved articles remain available." : {
+
+    },
+    "Article preview" : {
+
+    },
+    "Article unavailable" : {
+
+    },
+    "Articles could not be loaded" : {
+
+    },
+    "Artificial Intelligence" : {
+
+    },
+    "Aviation" : {
+
+    },
+    "Back" : {
+
+    },
+    "Back Up and Reset" : {
+
+    },
+    "Backpacking" : {
+
+    },
+    "Backup verified at %@." : {
+
+    },
+    "Baking" : {
+
+    },
+    "Best value: Yearly" : {
+
+    },
+    "Biotech" : {
+
+    },
+    "Birds" : {
+
+    },
+    "Bookmark article" : {
+
+    },
+    "Bookmark could not be saved" : {
+
+    },
+    "Bookmarked articles stay in your feed and never expire." : {
+
+    },
+    "Botany" : {
+
+    },
+    "Browse By Group" : {
+
+    },
+    "Build, analyze, and discover" : {
+
+    },
+    "Business" : {
+
+    },
+    "But what gives sound its depth and resonance? It begins with vibrations." : {
+
+    },
+    "Calibration complete!" : {
+
+    },
+    "Camping" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Capture more words from Reading to unlock extra practice." : {
+
+    },
+    "Career & Business" : {
+
+    },
+    "Cars" : {
+
+    },
+    "Cats" : {
+
+    },
+    "Check" : {
+
+    },
+    "Checking…" : {
+
+    },
+    "Choose your narrative style." : {
+
+    },
+    "Cinema" : {
+
+    },
+    "Climate" : {
+
+    },
+    "Climbing" : {
+
+    },
+    "Close" : {
+
+    },
+    "Close reader" : {
+
+    },
+    "Close — check the spelling." : {
+
+    },
+    "Color intensity legend: lighter squares mean fewer reviews, darker squares mean more reviews." : {
+
+    },
+    "Community & Identity" : {
+
+    },
+    "Complete the Sentence" : {
+
+    },
+    "Complete the sentence" : {
+
+    },
+    "Complete your first recall session to start tracking retention and activity." : {
+
+    },
+    "Completed" : {
+
+    },
+    "Continue" : {
+
+    },
+    "Continue Reading →" : {
+
+    },
+    "Continue reading %@" : {
+
+    },
+    "Continue with Free" : {
+
+    },
+    "Contrarian + New Perspectives" : {
+
+    },
+    "Cooking" : {
+
+    },
+    "Correct!" : {
+
+    },
+    "Couldn’t Add" : {
+
+    },
+    "Crafts" : {
+
+    },
+    "Creates a new reading article based on your current plan." : {
+
+    },
+    "Crypto" : {
+
+    },
+    "Culture" : {
+
+    },
+    "Culture & Ideas" : {
+
+    },
+    "Curiosity Zone" : {
+
+    },
+    "Current Events" : {
+
+    },
+    "Current Interests" : {
+
+    },
+    "Currently showing" : {
+
+    },
+    "Cybersecurity" : {
+
+    },
+    "Cycling" : {
+
+    },
+    "Daily Goal" : {
+
+    },
+    "Daily active recall" : {
+
+    },
+    "Daily curated articles for you" : {
+
+    },
+    "Daily goal" : {
+
+    },
+    "Daily review activity" : {
+
+    },
+    "Daily vocabulary from your articles" : {
+
+    },
+    "Daily word families for you" : {
+
+    },
+    "Data Science" : {
+
+    },
+    "Day" : {
+
+    },
+    "Default rank (2500)" : {
+
+    },
+    "Definition" : {
+
+    },
+    "Delete account" : {
+
+    },
+    "Delete article-service account" : {
+
+    },
+    "Delete your article-service account?" : {
+
+    },
+    "Deleting account…" : {
+
+    },
+    "Denied" : {
+
+    },
+    "Design" : {
+
+    },
+    "Design & Creative" : {
+
+    },
+    "Details" : {
+
+    },
+    "Dogs" : {
+
+    },
+    "Done" : {
+
+    },
+    "Double tap to flip the card." : {
+
+    },
+    "Easy" : {
+
+    },
+    "Education" : {
+
+    },
+    "Enable Smart Nudges" : {
+
+    },
+    "Enabled" : {
+
+    },
+    "Engineers are improving lighting systems and closed-loop [_____ ] to lower energy and water costs." : {
+
+    },
+    "Engineers are improving lighting systems and closed-loop irrigation to lower energy and water costs." : {
+
+    },
+    "Entertainment" : {
+
+    },
+    "Erase local learning data" : {
+
+    },
+    "Estimated rank: %lld · Confidence: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Estimated rank: %1$lld · Confidence: %2$@"
+          }
+        }
+      }
+    },
+    "Estimated reading time %@" : {
+
+    },
+    "Evidence + Structure" : {
+
+    },
+    "Example" : {
+
+    },
+    "Examples" : {
+
+    },
+    "Explore" : {
+
+    },
+    "Export Diagnostic" : {
+
+    },
+    "Fashion" : {
+
+    },
+    "Filter" : {
+
+    },
+    "Finance" : {
+
+    },
+    "Finance and decision-making" : {
+
+    },
+    "Fitness" : {
+
+    },
+    "Flip card" : {
+
+    },
+    "Free" : {
+
+    },
+    "Free plan limit reached: 1 article per 7 days." : {
+
+    },
+    "Free plan limit reached: 1 article per 7 days. Next reset: %@." : {
+
+    },
+    "Gaming" : {
+
+    },
+    "Gen" : {
+
+    },
+    "General" : {
+
+    },
+    "Generate first article" : {
+
+    },
+    "Generate new article" : {
+
+    },
+    "Generate your first personalized article. Sign in with Apple above to use the article service." : {
+
+    },
+    "Geography" : {
+
+    },
+    "Get Started" : {
+
+    },
+    "Get premium" : {
+
+    },
+    "Global Affairs" : {
+
+    },
+    "Go Premium for\nfaster fluency." : {
+
+    },
+    "Go to Reading" : {
+
+    },
+    "Good" : {
+
+    },
+    "Got it" : {
+
+    },
+    "Grade %@" : {
+
+    },
+    "Graph tips" : {
+
+    },
+    "Great refresh. Your optional practice set is done." : {
+
+    },
+    "Hard" : {
+
+    },
+    "Having a deep, full, rich sound; imposingly grand." : {
+
+    },
+    "Health & Mind" : {
+
+    },
+    "Health Care" : {
+
+    },
+    "Historical retention over period" : {
+
+    },
+    "History" : {
+
+    },
+    "How to add it and what it shows" : {
+
+    },
+    "I know this" : {
+
+    },
+    "Ignored" : {
+
+    },
+    "Illustration" : {
+
+    },
+    "Importing vocabulary…" : {
+
+    },
+    "In-app purchase UI is unavailable in this environment." : {
+
+    },
+    "Info" : {
+
+    },
+    "Insight + Clarity" : {
+
+    },
+    "Interests" : {
+
+    },
+    "Interests are still loading" : {
+
+    },
+    "Interval set to 4 days" : {
+
+    },
+    "Investing" : {
+
+    },
+    "Irrigation" : {
+
+    },
+    "It leaves your deck and stops appearing in reviews. You can undo right after." : {
+
+    },
+    "It stops appearing in reviews. You can undo right after, or restore it later from Ignored." : {
+
+    },
+    "Join the daily loop that combines Reading, Review, and Contextual Analysis." : {
+
+    },
+    "Keep it up!" : {
+
+    },
+    "Keep local learning data" : {
+
+    },
+    "Known" : {
+
+    },
+    "Known: %lld · Unsure: %lld · New: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Known: %1$lld · Unsure: %2$lld · New: %3$lld"
+          }
+        }
+      }
+    },
+    "LGBTQ+" : {
+
+    },
+    "Language Learning" : {
+
+    },
+    "Last confirmed allowance: %lld articles remaining. The server checks your current allowance when you generate." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Last confirmed allowance: %lld article remaining. The server checks your current allowance when you generate."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Last confirmed allowance: %lld articles remaining. The server checks your current allowance when you generate."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Law" : {
+
+    },
+    "Leadership" : {
+
+    },
+    "Learn" : {
+
+    },
+    "Learn at the edge\nof forgetting." : {
+
+    },
+    "Learner" : {
+
+    },
+    "Learning" : {
+
+    },
+    "Learning & Lifestyle" : {
+
+    },
+    "Learning Statistics" : {
+
+    },
+    "Less" : {
+
+    },
+    "Let's find your baseline." : {
+
+    },
+    "Lexical Onboarding" : {
+
+    },
+    "Link unavailable" : {
+
+    },
+    "Literature" : {
+
+    },
+    "Loading articles" : {
+
+    },
+    "Loading article…" : {
+
+    },
+    "Loading card..." : {
+
+    },
+    "Loading interests" : {
+
+    },
+    "Loading statistics…" : {
+
+    },
+    "Loading your articles" : {
+
+    },
+    "Local data could not be erased: %@" : {
+
+    },
+    "Local profile" : {
+
+    },
+    "Manage Interests" : {
+
+    },
+    "Marine Life" : {
+
+    },
+    "Marketing" : {
+
+    },
+    "Master fluency with\nretrieval-first learning." : {
+
+    },
+    "Mathematics" : {
+
+    },
+    "Meaning, history, and perspective" : {
+
+    },
+    "Mental Health" : {
+
+    },
+    "Money & Markets" : {
+
+    },
+    "More" : {
+
+    },
+    "Motorcycles" : {
+
+    },
+    "Music" : {
+
+    },
+    "Mythology" : {
+
+    },
+    "NOW" : {
+
+    },
+    "Nature" : {
+
+    },
+    "Nature and the world" : {
+
+    },
+    "Negotiation" : {
+
+    },
+    "Never miss a\nmemory window." : {
+
+    },
+    "New" : {
+
+    },
+    "New Interest" : {
+
+    },
+    "New Words" : {
+
+    },
+    "New article" : {
+
+    },
+    "New articles are unavailable in this build. Vocabulary and practice remain available without signing in." : {
+
+    },
+    "New to me" : {
+
+    },
+    "Next up: %@" : {
+
+    },
+    "Niche and playful topics" : {
+
+    },
+    "No %@ words" : {
+
+    },
+    "No active premium subscription was found for this Apple ID." : {
+
+    },
+    "No articles are stored on this device, and your current allowance is exhausted. Retry after it resets or check your plan." : {
+
+    },
+    "No articles yet" : {
+
+    },
+    "No cards due" : {
+
+    },
+    "No data yet" : {
+
+    },
+    "No definition available" : {
+
+    },
+    "No earlier articles yet. Your reading history will appear here." : {
+
+    },
+    "No eligible lexemes with rank and definition are ready yet. Please try again after vocabulary data finishes loading." : {
+
+    },
+    "No example sentence is available." : {
+
+    },
+    "No historical retention values." : {
+
+    },
+    "No interests selected" : {
+
+    },
+    "No practice cards" : {
+
+    },
+    "No sentence examples available." : {
+
+    },
+    "No store location is known; nothing was deleted." : {
+
+    },
+    "No vocabulary word is selected." : {
+
+    },
+    "No word family today" : {
+
+    },
+    "Not quite. Try again or reveal the answer." : {
+
+    },
+    "Not requested" : {
+
+    },
+    "Not selected" : {
+
+    },
+    "Not sure" : {
+
+    },
+    "Nothing matches “%@”." : {
+
+    },
+    "Notifications" : {
+
+    },
+    "Notifications are off in Settings" : {
+
+    },
+    "Nutrition" : {
+
+    },
+    "OK" : {
+
+    },
+    "Off" : {
+
+    },
+    "On" : {
+
+    },
+    "Onboarding progress" : {
+
+    },
+    "Open Settings" : {
+
+    },
+    "Open article" : {
+
+    },
+    "Open selected word details" : {
+
+    },
+    "Opens interest preferences" : {
+
+    },
+    "Opens premium plan details and current allowances." : {
+
+    },
+    "Opens the full article reader." : {
+
+    },
+    "Outcome-first upgrade: unlimited article generation, unlimited widgets, and personalized FSRS tuning." : {
+
+    },
+    "Outdoors & Planet" : {
+
+    },
+    "Part of speech unavailable" : {
+
+    },
+    "People, society, and causes" : {
+
+    },
+    "Personal" : {
+
+    },
+    "Personalization" : {
+
+    },
+    "Personalized FSRS parameters" : {
+
+    },
+    "Personalized articles and your saved reading" : {
+
+    },
+    "Philosophy" : {
+
+    },
+    "Photography" : {
+
+    },
+    "Places and adventures" : {
+
+    },
+    "Plan: Standard (1 article/week). Upgrade later for unlimited access." : {
+
+    },
+    "Podcasts" : {
+
+    },
+    "Politics" : {
+
+    },
+    "Popular" : {
+
+    },
+    "Practice" : {
+
+    },
+    "Practice complete" : {
+
+    },
+    "Preferences" : {
+
+    },
+    "Premium" : {
+
+    },
+    "Premium access restored successfully." : {
+
+    },
+    "Premium gives unlimited articles/widgets plus personalized FSRS tuning." : {
+
+    },
+    "Premium is already active for this Apple ID." : {
+
+    },
+    "Premium required." : {
+
+    },
+    "Preparing rank check..." : {
+
+    },
+    "Preparing vocabulary…" : {
+
+    },
+    "Privacy" : {
+
+    },
+    "Productivity" : {
+
+    },
+    "Profile" : {
+
+    },
+    "Programming" : {
+
+    },
+    "Prompt Card" : {
+
+    },
+    "Pronounce word" : {
+
+    },
+    "Psychology" : {
+
+    },
+    "Quick Practice" : {
+
+    },
+    "Quiet hours" : {
+
+    },
+    "Quiet hours end" : {
+
+    },
+    "Quiet hours start" : {
+
+    },
+    "RETENTION" : {
+
+    },
+    "Read" : {
+
+    },
+    "Read example" : {
+
+    },
+    "Reader text size" : {
+
+    },
+    "Reading" : {
+
+    },
+    "Reading Options" : {
+
+    },
+    "Reading options" : {
+
+    },
+    "Reads the first example sentence aloud." : {
+
+    },
+    "Real Estate" : {
+
+    },
+    "Recall Session" : {
+
+    },
+    "Recent" : {
+
+    },
+    "Remove" : {
+
+    },
+    "Remove %@?" : {
+
+    },
+    "Remove bookmark" : {
+
+    },
+    "Remove this word?" : {
+
+    },
+    "Removed" : {
+
+    },
+    "Removed %@" : {
+
+    },
+    "Replay" : {
+
+    },
+    "Replay Onboarding" : {
+
+    },
+    "Replay onboarding or restore purchases" : {
+
+    },
+    "Replay onboarding?" : {
+
+    },
+    "Request recovery could not be saved. Please retry." : {
+
+    },
+    "Reset Local Data" : {
+
+    },
+    "Reset Local Data?" : {
+
+    },
+    "Reset graph position" : {
+
+    },
+    "Reset to Default" : {
+
+    },
+    "Reset was blocked: %@ Nothing was deleted." : {
+
+    },
+    "Restore" : {
+
+    },
+    "Restore Purchases" : {
+
+    },
+    "Restore failed: %@" : {
+
+    },
+    "Restoring..." : {
+
+    },
+    "Retention" : {
+
+    },
+    "Retention %@" : {
+
+    },
+    "Retention Curve" : {
+
+    },
+    "Retention progressed from %lld percent to %lld percent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Retention progressed from %1$lld percent to %2$lld percent."
+          }
+        }
+      }
+    },
+    "Retry" : {
+
+    },
+    "Retry sign-in setup" : {
+
+    },
+    "Return to Reading" : {
+
+    },
+    "Reveal answer" : {
+
+    },
+    "Review" : {
+
+    },
+    "Review Check" : {
+
+    },
+    "Review now" : {
+
+    },
+    "Running" : {
+
+    },
+    "START" : {
+
+    },
+    "STREAK" : {
+
+    },
+    "Sample reading text" : {
+
+    },
+    "Saved" : {
+
+    },
+    "Science" : {
+
+    },
+    "Search for Lexical and choose the Micro-Dose widget." : {
+
+    },
+    "Search words" : {
+
+    },
+    "Search, review, remove, or restore words" : {
+
+    },
+    "Seed Count" : {
+
+    },
+    "Select at least 2 topics from our catalog to tailor your weekly articles." : {
+
+    },
+    "Selected" : {
+
+    },
+    "Session complete" : {
+
+    },
+    "Session progress" : {
+
+    },
+    "Set how many words you want to practice each day" : {
+
+    },
+    "Shows statistics for %@." : {
+
+    },
+    "Sign in to generate articles. You can keep learning without an account." : {
+
+    },
+    "Sign out" : {
+
+    },
+    "Sign-in could not be completed. Please try again." : {
+
+    },
+    "Sign-in is unavailable. Check your connection and try again." : {
+
+    },
+    "Sign-out could not be completed. Please retry." : {
+
+    },
+    "Signed in with Apple for article generation" : {
+
+    },
+    "Single-card recall check" : {
+
+    },
+    "Skills and daily habits" : {
+
+    },
+    "Skip" : {
+
+    },
+    "Smart Schedule Preview" : {
+
+    },
+    "Social Impact" : {
+
+    },
+    "Sonorous" : {
+
+    },
+    "Space" : {
+
+    },
+    "Spaced repetition reminders" : {
+
+    },
+    "Speaks %@ aloud." : {
+
+    },
+    "Sports" : {
+
+    },
+    "Sports & Movement" : {
+
+    },
+    "Start Learning" : {
+
+    },
+    "Start Practice" : {
+
+    },
+    "Start Rank" : {
+
+    },
+    "Start a practice session to unlock your retention curve." : {
+
+    },
+    "Startups" : {
+
+    },
+    "Statistics unavailable" : {
+
+    },
+    "Stats" : {
+
+    },
+    "Status: %@. You can also skip this step." : {
+
+    },
+    "Step %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Step %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Still unavailable: %@" : {
+
+    },
+    "Storage Recovery" : {
+
+    },
+    "Stories, media, and fun" : {
+
+    },
+    "Storytelling + Examples" : {
+
+    },
+    "Streak %@ days" : {
+
+    },
+    "Study Reminders" : {
+
+    },
+    "Study reminders" : {
+
+    },
+    "Supported size: Medium." : {
+
+    },
+    "Swimming" : {
+
+    },
+    "Synonyms" : {
+
+    },
+    "TEXT SIZE" : {
+
+    },
+    "TV Series" : {
+
+    },
+    "Tap 'Good' to see how the algorithm reacts." : {
+
+    },
+    "Tap Add Widget, then Done." : {
+
+    },
+    "Tap a node for details. Drag to move the map, pinch to zoom, and double-tap to reset." : {
+
+    },
+    "Tap any word in an article to see its definition and add it to your deck." : {
+
+    },
+    "Tap the + button in the top corner." : {
+
+    },
+    "Tech & Science" : {
+
+    },
+    "Technology" : {
+
+    },
+    "Terms" : {
+
+    },
+    "The Physics of Sound" : {
+
+    },
+    "The actor's sonorous voice carried to the back of the theater." : {
+
+    },
+    "The bookmark was not changed. Please retry." : {
+
+    },
+    "The server must confirm removal of your account, sessions, quota, and request data. You will be asked separately whether to erase learning data on this device. This does not cancel an App Store subscription." : {
+
+    },
+    "The widget shows your next due card and daily progress once you have reviewed once." : {
+
+    },
+    "Theater" : {
+
+    },
+    "This article could not be loaded. Retry or return to Reading." : {
+
+    },
+    "This article is no longer stored on this device. Return to Reading to choose another article." : {
+
+    },
+    "This link cannot be opened. Return to Reading to choose an available article." : {
+
+    },
+    "Timing is everything in spaced repetition. We only nudge you when reviews are critical or rank-fit articles arrive." : {
+
+    },
+    "Touch and hold an empty area of your Home Screen." : {
+
+    },
+    "Travel" : {
+
+    },
+    "Travel & Exploration" : {
+
+    },
+    "Try again in a moment." : {
+
+    },
+    "Turn reading into recall." : {
+
+    },
+    "Type an answer first." : {
+
+    },
+    "Type your answer" : {
+
+    },
+    "UFO" : {
+
+    },
+    "Unable to load card." : {
+
+    },
+    "Undo" : {
+
+    },
+    "Unknown" : {
+
+    },
+    "Unlimited article generation" : {
+
+    },
+    "Unlimited generation + personalized FSRS" : {
+
+    },
+    "Unlimited widget profiles" : {
+
+    },
+    "Unlock adaptive learning at full scale." : {
+
+    },
+    "Unlocks fallback practice when no cards are due." : {
+
+    },
+    "Updated %@" : {
+
+    },
+    "Upgrade for more articles" : {
+
+    },
+    "Upgrade to Premium" : {
+
+    },
+    "Use '%@' in a sentence." : {
+
+    },
+    "Use a StoreKit-enabled iOS build to purchase Premium plans." : {
+
+    },
+    "Use the Vocabulary words rotor, then Open selected word details." : {
+
+    },
+    "Visual and product craft" : {
+
+    },
+    "Vocabulary words" : {
+
+    },
+    "Voice can " : {
+
+    },
+    "Volunteering" : {
+
+    },
+    "WORD INFO" : {
+
+    },
+    "We schedule reviews exactly when your memory starts to decay." : {
+
+    },
+    "We'll rotate angles, but this sets your default flavor." : {
+
+    },
+    "Wellbeing and human performance" : {
+
+    },
+    "What fuels your curiosity?" : {
+
+    },
+    "What should we call you?" : {
+
+    },
+    "Widgets" : {
+
+    },
+    "Wildlife" : {
+
+    },
+    "Word %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Word %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Word Info" : {
+
+    },
+    "Word families appear once your vocabulary has finished loading." : {
+
+    },
+    "Word info" : {
+
+    },
+    "Words appear here as you read and review." : {
+
+    },
+    "Work, strategy, and growth" : {
+
+    },
+    "Yoga" : {
+
+    },
+    "You already have active Premium access." : {
+
+    },
+    "You cleared today's recall queue. Great consistency." : {
+
+    },
+    "You'll review this word again on the optimal day." : {
+
+    },
+    "You're all set, %@." : {
+
+    },
+    "You're synced up for now. Start fallback practice or come back later." : {
+
+    },
+    "Your account is deleted. Vocabulary, review history, and saved articles on this device are still here unless you erase them now." : {
+
+    },
+    "Your articles could not be loaded. Retry to read the content stored on this device." : {
+
+    },
+    "Your learning loop is ready." : {
+
+    },
+    "Your name" : {
+
+    },
+    "Your name, interests, and reading style will be asked again. Your vocabulary and progress are kept." : {
+
+    },
+    "Your premium plan has unlimited article generation." : {
+
+    },
+    "Your reading history and saved articles are being loaded." : {
+
+    },
+    "Your review history could not be read. Nothing was changed. %@" : {
+
+    },
+    "adjective" : {
+
+    },
+    "captivate" : {
+
+    },
+    "iCloud sync" : {
+
+    },
+    "known" : {
+
+    },
+    "learning" : {
+
+    },
+    "new" : {
+
+    },
+    "root" : {
+
+    },
+    "sonorous" : {
+
+    },
+    "this mo." : {
+
+    },
+    "this yr" : {
+
+    },
+    "to" : {
+
+    },
+    "today" : {
+
+    },
+    "· %lld to reinforce" : {
+
+    },
+    "↑ Tap the highlighted word above" : {
+
+    },
+    "🔥" : {
+
+    }
+  },
+  "version" : "1.0"
+}

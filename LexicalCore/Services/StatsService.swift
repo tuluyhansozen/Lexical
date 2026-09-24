@@ -16,9 +16,9 @@ public enum StatsPeriod: Int, CaseIterable {
 
     public var label: String {
         switch self {
-        case .week: return "Week"
-        case .month: return "Month"
-        case .year: return "Year"
+        case .week: return String(localized: "Week", bundle: .lexicalCore)
+        case .month: return String(localized: "Month", bundle: .lexicalCore)
+        case .year: return String(localized: "Year", bundle: .lexicalCore)
         }
     }
 
@@ -54,10 +54,10 @@ public struct StatsSnapshot {
 
     public var retentionLabel: String {
         switch retentionRate {
-        case 0.8...: return "Stable"
-        case 0.5..<0.8: return "Rising"
-        case 0.0..<0.1: return "New"
-        default: return "Declining"
+        case 0.8...: return String(localized: "Stable", bundle: .lexicalCore)
+        case 0.5..<0.8: return String(localized: "Rising", bundle: .lexicalCore)
+        case 0.0..<0.1: return String(localized: "New", bundle: .lexicalCore)
+        default: return String(localized: "Declining", bundle: .lexicalCore)
         }
     }
 

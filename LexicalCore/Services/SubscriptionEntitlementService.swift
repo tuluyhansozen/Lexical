@@ -117,15 +117,15 @@ public enum SubscriptionEntitlementServiceError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .missingProductConfiguration:
-            return "No premium product identifiers are configured."
+            return String(localized: "No premium product identifiers are configured.", bundle: .lexicalCore)
         case .productIDNotConfigured(let productID):
-            return "Product ID is not configured for this app build: \(productID)."
+            return String(localized: "Product ID is not configured for this app build: \(productID).", bundle: .lexicalCore)
         case .productNotFound(let productID):
-            return "Unable to load product details for \(productID)."
+            return String(localized: "Unable to load product details for \(productID).", bundle: .lexicalCore)
         case .unverifiedTransaction(let details):
-            return "StoreKit returned an unverified transaction: \(details)"
+            return String(localized: "StoreKit returned an unverified transaction: \(details)", bundle: .lexicalCore)
         case .storeKitUnavailable:
-            return "StoreKit is unavailable in this runtime environment."
+            return String(localized: "StoreKit is unavailable in this runtime environment.", bundle: .lexicalCore)
         }
     }
 }

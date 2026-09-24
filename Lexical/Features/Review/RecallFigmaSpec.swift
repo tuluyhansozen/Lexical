@@ -4,8 +4,8 @@ import LexicalCore
 struct RecallFigmaSpec {
     let baseWidth: CGFloat = 393
 
-    let screenTitle = "Recall Session"
-    let screenSubtitle = "Daily active recall"
+    let screenTitle = String(localized: "Recall Session")
+    let screenSubtitle = String(localized: "Daily active recall")
 
     let lightBackgroundHex = "F5F5F7"
     let darkBackgroundHex = "0A101A"
@@ -124,10 +124,10 @@ struct RecallFigmaSpec {
 
     static func gradeTitle(_ grade: Int) -> String {
         switch grade {
-        case 1: return "Again"
-        case 2: return "Hard"
-        case 3: return "Good"
-        default: return "Easy"
+        case 1: return String(localized: "Again")
+        case 2: return String(localized: "Hard")
+        case 3: return String(localized: "Good")
+        default: return String(localized: "Easy")
         }
     }
 

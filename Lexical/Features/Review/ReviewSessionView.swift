@@ -135,9 +135,9 @@ struct SessionContent: View {
         .onChange(of: revealAnswer) { _, revealed in
             // The flip is purely visual; announce it so VoiceOver users know the answer and grade buttons appeared.
             guard revealed else { return }
-            var announcement = AttributedString("Answer revealed.")
+            var announcement = AttributedString(localized: "Answer revealed.")
             if let definition = manager.currentCard?.definition, !definition.isEmpty {
-                announcement = AttributedString("Answer revealed. \(definition)")
+                announcement = AttributedString(localized: "Answer revealed. \(definition)")
             }
             AccessibilityNotification.Announcement(announcement).post()
         }
@@ -319,7 +319,7 @@ struct SessionContent: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 1,
-                    title: "Again"
+                    title: RecallFigmaSpec.gradeTitle(1)
                 ) { submit(1) }
                 .accessibilityIdentifier("review.gradeAgain")
 
@@ -328,7 +328,7 @@ struct SessionContent: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 2,
-                    title: "Hard"
+                    title: RecallFigmaSpec.gradeTitle(2)
                 ) { submit(2) }
                 .accessibilityIdentifier("review.gradeHard")
 
@@ -337,7 +337,7 @@ struct SessionContent: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 3,
-                    title: "Good"
+                    title: RecallFigmaSpec.gradeTitle(3)
                 ) { submit(3) }
                 .accessibilityIdentifier("review.gradeGood")
 
@@ -346,7 +346,7 @@ struct SessionContent: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 4,
-                    title: "Easy"
+                    title: RecallFigmaSpec.gradeTitle(4)
                 ) { submit(4) }
                 .accessibilityIdentifier("review.gradeEasy")
             }
@@ -394,7 +394,7 @@ struct SessionContent: View {
             VStack(spacing: 10 * scale) {
                 if manager.isPremiumUser {
                     RecallPrimaryActionButton(
-                        title: "Quick Practice"
+                        title: String(localized: "Quick Practice")
                     ) {
                         withAnimation(MotionTokens.animation(spec.advanceDuration, reduceMotion: reduceMotion)) {
                             manager.startFallbackPracticeSession()
@@ -406,7 +406,7 @@ struct SessionContent: View {
                     .opacity(manager.canStartFallbackPractice ? 1 : 0.55)
                 } else {
                     RecallPrimaryActionButton(
-                        title: "Go to Reading"
+                        title: String(localized: "Go to Reading")
                     ) {
                         onNavigateToReading?()
                     }
@@ -415,7 +415,7 @@ struct SessionContent: View {
 
                 if manager.isPremiumUser {
                     RecallNeutralActionButton(
-                        title: "Go to Reading"
+                        title: String(localized: "Go to Reading")
                     ) {
                         onNavigateToReading?()
                     }
@@ -434,7 +434,7 @@ struct SessionContent: View {
 
         case .dueComplete, .fallbackComplete, .fallbackUnavailable:
             RecallPrimaryActionButton(
-                title: "Go to Reading"
+                title: String(localized: "Go to Reading")
             ) {
                 onNavigateToReading?()
             }
@@ -488,26 +488,26 @@ struct SessionContent: View {
     private func completionTitle(for state: RecallCompletionState) -> String {
         switch state {
         case .dueComplete:
-            return "Session complete"
+            return String(localized: "Session complete")
         case .noDue:
-            return "No cards due"
+            return String(localized: "No cards due")
         case .fallbackComplete:
-            return "Practice complete"
+            return String(localized: "Practice complete")
         case .fallbackUnavailable:
-            return "No practice cards"
+            return String(localized: "No practice cards")
         }
     }
 
     private func completionMessage(for state: RecallCompletionState) -> String {
         switch state {
         case .dueComplete:
-            return "You cleared today's recall queue. Great consistency."
+            return String(localized: "You cleared today's recall queue. Great consistency.")
         case .noDue:
-            return "You're synced up for now. Start fallback practice or come back later."
+            return String(localized: "You're synced up for now. Start fallback practice or come back later.")
         case .fallbackComplete:
-            return "Great refresh. Your optional practice set is done."
+            return String(localized: "Great refresh. Your optional practice set is done.")
         case .fallbackUnavailable:
-            return "Capture more words from Reading to unlock extra practice."
+            return String(localized: "Capture more words from Reading to unlock extra practice.")
         }
     }
 }

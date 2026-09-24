@@ -141,7 +141,7 @@ struct OnboardingFSRSStepView: View {
                             .shadow(color: Color.black.opacity(0.10), radius: 3, x: 0, y: 1)
 
                         VStack(spacing: 12) {
-                            Text(hasPlayedCurveDemo ? "Answer" : "Complete the Sentence")
+                            Text(hasPlayedCurveDemo ? "Answer" as LocalizedStringKey : "Complete the Sentence")
                                 .scaledSystemFont(size: 11, weight: .medium)
                                 .foregroundStyle(Color(hex: "525252"))
                                 .textCase(.uppercase)
@@ -428,7 +428,7 @@ struct OnboardingRankCalibrationStepView: View {
         let knowCount = calibrationAnswers.values.filter { $0 == .know }.count
         let unsureCount = calibrationAnswers.values.filter { $0 == .unsure }.count
         let newCount = calibrationAnswers.values.filter { $0 == .dontKnow }.count
-        return "Known: \(knowCount) · Unsure: \(unsureCount) · New: \(newCount)"
+        return String(localized: "Known: \(knowCount) · Unsure: \(unsureCount) · New: \(newCount)")
     }
 
     private func formattedCalibrationConfidence(_ confidence: Double) -> String {
@@ -560,13 +560,13 @@ struct OnboardingArticleStyleStepView: View {
     private func styleSubtitle(_ style: ArticleStylePreference) -> String {
         switch style {
         case .balanced:
-            return "Insight + Clarity"
+            return String(localized: "Insight + Clarity")
         case .informative:
-            return "Evidence + Structure"
+            return String(localized: "Evidence + Structure")
         case .fun:
-            return "Storytelling + Examples"
+            return String(localized: "Storytelling + Examples")
         case .fresh:
-            return "Contrarian + New Perspectives"
+            return String(localized: "Contrarian + New Perspectives")
         }
     }
 }

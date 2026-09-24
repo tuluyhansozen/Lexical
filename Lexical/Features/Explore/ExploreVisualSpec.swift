@@ -33,8 +33,8 @@ struct ExploreVisualSpec {
         let diameter: CGFloat
     }
 
-    let titleText = "Explore"
-    let subtitleText = "Daily word families for you"
+    let titleText = String(localized: "Explore")
+    let subtitleText = String(localized: "Daily word families for you")
 
     let titleFontSize: CGFloat = 32
     let subtitleFontSize: CGFloat = 14
