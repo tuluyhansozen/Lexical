@@ -307,6 +307,9 @@
     "Account" : {
 
     },
+    "Acknowledgements" : {
+
+    },
     "Acquired" : {
 
     },
@@ -608,6 +611,9 @@
 
     },
     "Data Science" : {
+
+    },
+    "Data sources and licenses" : {
 
     },
     "Day" : {
@@ -1136,6 +1142,9 @@
 
     },
     "Opens the full article reader." : {
+
+    },
+    "Opens the license in Safari." : {
 
     },
     "Outcome-first upgrade: unlimited article generation, unlimited widgets, and personalized FSRS tuning." : {

@@ -5,7 +5,7 @@ import LexicalCore
 
 final class SettingsNavigationTests: XCTestCase {
     func testEveryProfileRowHasATypedDestination() {
-        XCTAssertEqual(SettingsDestination.allCases, [.interests, .widgets, .library])
+        XCTAssertEqual(SettingsDestination.allCases, [.interests, .widgets, .library, .acknowledgements])
         for destination in SettingsDestination.allCases {
             XCTAssertFalse(destination.title.isEmpty)
             XCTAssertTrue(destination.accessibilityIdentifier.hasPrefix("settings.destination."))
@@ -13,6 +13,14 @@ final class SettingsNavigationTests: XCTestCase {
         XCTAssertEqual(SettingsDestination.library.title, "Acquired Words")
         XCTAssertEqual(SettingsDestination.widgets.title, "Widgets")
     }
+
+    #if canImport(UIKit)
+    /// The app bundle ships the data-source notices Settings lists.
+    func testAcknowledgementsShipInTheAppBundle() {
+        let ids = AcknowledgementsView.load().map(\.id)
+        XCTAssertEqual(Set(ids), ["wiktionary", "tatoeba", "norvig"])
+    }
+    #endif
 
     func testAppearancePreferenceMapsToColorScheme() {
         XCTAssertNil(AppearancePreference.system.colorScheme, "System follows the device")

@@ -42,7 +42,7 @@ NON_UI_CONTEXT = re.compile(
     r"accessibilityIdentifier\(|\bXCT|sqlite3_|NSRegularExpression\(|\bRegex\(|pattern:|\bURL\(string:|forKey:|"
     r"\.rawValue|LocalizedStringResource\b|IntentDescription\(|TypeDisplayRepresentation\(|\bcomment:|CFBundle|"
     r"userInfo\[|\bformat\b|DateFormatter|dateFormat|\bkeyPath\b|Notification\.Name|CKRecord|\.stringsdata|xcstrings|"
-    r"subdirectory:|appendingPathComponent|forHTTPHeaderField|\"Authorization\"|query:|\bstatic let key\b|method:"
+    r"subdirectory:|appendingPathComponent|forHTTPHeaderField|\"Authorization\"|query:|\bstatic let key\b|method:|forResource:"
 )
 PROSE = re.compile(r"[a-z]")
 LOCALIZING_CALL = re.compile(

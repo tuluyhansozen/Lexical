@@ -14,13 +14,14 @@ extension AppearancePreference {
 
 /// Where a Settings row leads inside the Profile tab's NavigationStack.
 enum SettingsDestination: String, CaseIterable, Hashable {
-    case interests, widgets, library
+    case interests, widgets, library, acknowledgements
 
     var title: String {
         switch self {
         case .interests: return String(localized: "Interests")
         case .widgets: return String(localized: "Widgets")
         case .library: return String(localized: "Acquired Words")
+        case .acknowledgements: return String(localized: "Acknowledgements")
         }
     }
 

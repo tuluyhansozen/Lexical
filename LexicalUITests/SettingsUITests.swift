@@ -23,6 +23,12 @@ final class SettingsUITests: XCTestCase {
         pop(app, from: "Widgets")
         push(app, row: "settings.destination.library", expecting: "Acquired Words")
         XCTAssertTrue(app.segmentedControls["library.segment"].exists || app.otherElements["library.segment"].exists)
+        pop(app, from: "Acquired Words")
+        push(app, row: "settings.destination.acknowledgements", expecting: "Acknowledgements")
+        for source in ["wiktionary", "tatoeba", "norvig"] {
+            XCTAssertTrue(app.descendants(matching: .any)["acknowledgements.\(source)"].waitForExistence(timeout: 5),
+                          "\(source) notice ships in Settings")
+        }
     }
 
     /// Scrolls the row into view and pushes; a tap that lands while the

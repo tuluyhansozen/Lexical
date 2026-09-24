@@ -32,6 +32,8 @@
 		0D31B005B005B005B005B005 /* LexicalWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0D31F005F005F005F005F005 /* LexicalWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0D31B006B006B006B006B006 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D31F006F006F006F006F006 /* WidgetSnapshotStore.swift */; };
 		C0D352000000000000000037 /* View+Accessibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000037 /* View+Accessibility.swift */; };
+		C0D352000000000000000041 /* Acknowledgements.plist in Resources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000041 /* Acknowledgements.plist */; };
+		C0D352000000000000000042 /* AcknowledgementsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000042 /* AcknowledgementsView.swift */; };
 		C0D35200000000000000003E /* AdaptiveLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D35100000000000000003E /* AdaptiveLayout.swift */; };
 		C0D35200000000000000003F /* AdaptiveLayoutUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D35100000000000000003F /* AdaptiveLayoutUITests.swift */; };
 		C0D352000000000000000040 /* AdaptiveLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D351000000000000000040 /* AdaptiveLayoutTests.swift */; };
@@ -333,6 +335,8 @@
 		0D31F005F005F005F005F005 /* LexicalWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LexicalWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		0D31F006F006F006F006F006 /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotStore.swift; sourceTree = "<group>"; };
 		C0D351000000000000000037 /* View+Accessibility.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "View+Accessibility.swift"; path = "LexicalCore/Extensions/View+Accessibility.swift"; sourceTree = SOURCE_ROOT; };
+		C0D351000000000000000041 /* Acknowledgements.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Acknowledgements.plist; path = Lexical/Resources/Acknowledgements.plist; sourceTree = SOURCE_ROOT; };
+		C0D351000000000000000042 /* AcknowledgementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AcknowledgementsView.swift; path = Lexical/Features/Settings/AcknowledgementsView.swift; sourceTree = SOURCE_ROOT; };
 		C0D35100000000000000003E /* AdaptiveLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AdaptiveLayout.swift; path = LexicalCore/DesignSystem/AdaptiveLayout.swift; sourceTree = SOURCE_ROOT; };
 		C0D35100000000000000003F /* AdaptiveLayoutUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AdaptiveLayoutUITests.swift; path = LexicalUITests/AdaptiveLayoutUITests.swift; sourceTree = SOURCE_ROOT; };
 		C0D351000000000000000040 /* AdaptiveLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AdaptiveLayoutTests.swift; path = LexicalTests/AdaptiveLayoutTests.swift; sourceTree = SOURCE_ROOT; };
@@ -955,6 +959,8 @@
 				5A90056E7C78DD12E0799A16 /* Resources */,
 				33F976C4FBCF10D42A475BD4 /* Services */,
 				C0D351000000000000000039 /* Localizable.xcstrings */,
+				C0D351000000000000000041 /* Acknowledgements.plist */,
+				C0D351000000000000000042 /* AcknowledgementsView.swift */,
 				B87A8358344475C78BBEF725 /* PrivacyInfo.xcprivacy */,
 				F5F879AEF789AC994B05080D /* Lexical.entitlements */,
 				CCF8703A47679D5333789E52 /* Lexical.Release.entitlements */,
@@ -1283,6 +1289,7 @@
 				D74EF40A4D924C3EEC049682 /* tab-stats.png in Resources */,
 				613FA54C541D6D974AA1769E /* PrivacyInfo.xcprivacy in Resources */,
 				C0D352000000000000000039 /* Localizable.xcstrings in Resources */,
+				C0D352000000000000000041 /* Acknowledgements.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1517,6 +1524,7 @@
 				C0D352000000000000000027 /* VocabularyLibraryViewModel.swift in Sources */,
 				C0D352000000000000000026 /* VocabularyLibraryView.swift in Sources */,
 				C0D352000000000000000025 /* WidgetHelpView.swift in Sources */,
+				C0D352000000000000000042 /* AcknowledgementsView.swift in Sources */,
 				C0D352000000000000000024 /* AppAppearance.swift in Sources */,
 				15D06699EECE511D609F748B /* SingleCardPromptView.swift in Sources */,
 				FD5CBA4F7D43C52052B26130 /* StatsView.swift in Sources */,

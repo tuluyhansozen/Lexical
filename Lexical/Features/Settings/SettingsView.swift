@@ -76,6 +76,7 @@ struct SettingsView: View {
 
                     sectionHeader("Account")
                     accountCard
+                    acknowledgementsCard
 
                     premiumButton
                         .padding(.top, LayoutTokens.spacing8)
@@ -138,6 +139,8 @@ struct SettingsView: View {
                 WidgetHelpView()
             case .library:
                 VocabularyLibraryView()
+            case .acknowledgements:
+                AcknowledgementsView()
             }
         }
     }
@@ -385,6 +388,10 @@ struct SettingsView: View {
 
     private var acquiredWordsCard: some View {
         destinationCard(.library, subtitle: "Search, review, remove, or restore words")
+    }
+
+    private var acknowledgementsCard: some View {
+        destinationCard(.acknowledgements, subtitle: "Data sources and licenses")
     }
 
     private func destinationCard(_ destination: SettingsDestination, subtitle: LocalizedStringKey) -> some View {

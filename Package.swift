@@ -43,7 +43,8 @@ let package = Package(
                 .process("Resources/Seeds/roots.json"),
                 .process("Resources/Icons/Tab"),
                 .process("Resources/Icons/Settings"),
-                .process("Resources/Localizable.xcstrings")
+                .process("Resources/Localizable.xcstrings"),
+                .process("Resources/Acknowledgements.plist")
             ],
             linkerSettings: [
                 .unsafeFlags([

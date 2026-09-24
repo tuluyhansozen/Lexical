@@ -736,6 +736,63 @@ literals whose text happened to equal a localized key elsewhere. The newly
 surfaced items were the reader badges (fixed) and stable interest tags, an
 article category, and a vocabulary label (justified in the allowlist).
 
-Next: Task 24 (seed quality gate), then Tasks 25–26. Task 9's external
+## Task 24 — Seed quality release gate (2026-09-25)
+
+`scripts/validate_seed.py` is now a release gate with 19 zero-threshold rules
+(duplicates, missing definition/rank/IPA, malformed IPA, unsafe or scam
+content, cloze position, example target/length/duplication/count, fill-in
+templates, dictionary quotations, review rejections, roots integrity); the
+old warn-only mode is gone. `validate_seed_safety.py` also scans definitions
+and catches sexual, self-harm, and scam phrasing. `clean_seed_quality.py`
+applies only deterministic repairs and no longer invents template sentences
+to fill gaps. Each rule has a failing fixture in `tests/test_validate_seed.py`,
+`scripts/db/test_clean_seed_quality.py`, and
+`scripts/db/test_validate_seed_safety.py`.
+
+Measured before repair: 459 entries without IPA, 47 malformed IPA values,
+11,442 wrong cloze indices (72%), 10,214 fill-in template examples (64% of
+all examples: one skeleton reused by up to 661 words), 100 dictionary
+quotations, and 5 unsafe findings. After repair the gate passes: 4,868
+entries (459 IPA-less and one unsafe lemma removed per fixed product decision
+12), 5,507 examples, every cloze index recomputed, 23 dangling root
+references pruned. 2,914 entries now have no example sentence and use the
+honest prompt fallback instead of a template.
+
+The provenance inventory, gate commands, before/after counts, and review
+record are in `docs/word_db_quality_report.md`; per-row dispositions are in
+`docs/word_db_review_2026-09-25.csv`. `Lexical/Resources/Acknowledgements.plist`
+ships notices for Wiktionary (CC BY-SA 4.0), Tatoeba (CC BY 2.0 FR), and the
+Norvig frequency data. Settings > Acknowledgements lists them, and
+`tests/test_acknowledgements.py` fails if a source marked "attribution
+required" in the report is missing from the plist. The word sheet now shows
+`[x]`/padded IPA as `/x/`.
+
+| Fresh local gate | Result / evidence |
+| --- | --- |
+| `python3 scripts/validate_seed.py` | PASS — 0 findings on all 19 rules (before: 22,273 findings) |
+| `python3 scripts/db/validate_seed_safety.py --seed-path …/seed_data.json` | PASS |
+| `python3 -m unittest discover -s tests -p 'test_*.py'` | PASS — 59 tests |
+| `PYTHONPATH=scripts/db python3 -m unittest discover -s scripts/db -p 'test_*.py'` | PASS — 23 tests |
+| Cleanup idempotence (`clean_seed_quality.py --dry-run` on the result) | PASS — no further changes |
+| Full SwiftPM tests | PASS — 323 tests, 0 failures; `/tmp/LexicalTask24-swift.log` |
+| Full iOS scheme tests | PASS — 365 tests (213 core, 125 app, 27 UI), 0 failures; `/tmp/LexicalTask24-ios.log` |
+| Release generic-simulator build + bundle gate | PASS — bundle contains the cleaned seed, roots, and `Acknowledgements.plist`; `/tmp/LexicalTask24-release.log` |
+| Localization gate / SwiftLint / SwiftFormat / diff whitespace / UI metrics | PASS |
+
+**Not release-cleared (blockers recorded in the report):** no source has a
+named approving owner; Wiktionary data carries share-alike obligations the
+owner must accept; the Oxford CEFR data, the roots file, and an external
+batch-enrichment step have unknown or proprietary terms; example sentences
+have no per-sentence provenance. The manual review is an assistant
+pre-review (reviewer recorded as Claude, not a human sign-off) of 100% of
+safety-flagged rows and a 200-row sample (seed 20260925) of changed entries
+with rank ≤ 5,000. It found wrong-sense or unhelpful definitions in 46/200
+(e.g. `conference` defined as a pear cultivar) and POS labels that disagree
+with the definition in 111/200. It also found song lyrics and a novel
+quotation among examples: 6 were rejected and are now gated, 7 more were
+removed by the new rules. None of these can be fixed deterministically; they
+need a cleared source or human editing.
+
+Next: Task 25 (automated release matrix), then Task 26. Task 9's external
 service, signing, policy, and Apple-account blockers remain unresolved; the
 project is not release-ready.

@@ -396,9 +396,11 @@ enum WordDetailPresentation {
         return trimmed.isEmpty ? partOfSpeechUnavailable : trimmed.lowercased()
     }
 
+    /// One `/phonemic/` form, whatever delimiters the source used (`[x]`, `/x /`, bare).
     static func ipaText(_ raw: String?) -> String? {
-        guard let raw = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
-        return raw.hasPrefix("/") ? raw : "/\(raw)/"
+        let delimiters = CharacterSet(charactersIn: "/[]").union(.whitespacesAndNewlines)
+        guard let core = raw?.trimmingCharacters(in: delimiters), !core.isEmpty else { return nil }
+        return "/\(core)/"
     }
 
     static func canReadExample(_ sentences: [String]) -> Bool {

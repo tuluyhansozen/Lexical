@@ -26,6 +26,8 @@ final class WordInfoSheetUXTests: XCTestCase {
         XCTAssertNil(WordDetailPresentation.ipaText(" "))
         XCTAssertEqual(WordDetailPresentation.ipaText("spek"), "/spek/")
         XCTAssertEqual(WordDetailPresentation.ipaText("/spek/"), "/spek/")
+        XCTAssertEqual(WordDetailPresentation.ipaText("[weɪ]"), "/weɪ/", "phonetic brackets are not wrapped in slashes")
+        XCTAssertEqual(WordDetailPresentation.ipaText("/rɪˈkruːt.mənt /"), "/rɪˈkruːt.mənt/")
     }
 
     func testExampleSpeechIsOnlyOfferedWithARealSentence() {
