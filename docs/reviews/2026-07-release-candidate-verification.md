@@ -793,6 +793,123 @@ quotation among examples: 6 were rejected and are now gated, 7 more were
 removed by the new rules. None of these can be fixed deterministically; they
 need a cleared source or human editing.
 
-Next: Task 25 (automated release matrix), then Task 26. Task 9's external
-service, signing, policy, and Apple-account blockers remain unresolved; the
-project is not release-ready.
+## Task 25 — Release verification matrix (2026-09-25)
+
+`scripts/run_release_matrix.sh` runs every automated gate for `HEAD`,
+recording status, duration, and log per gate in `<OUT>/summary.tsv`; it keeps
+going after a failure and records the signed-archive gates as BLOCKED unless
+`SIGNED=1` runs on a machine with signing assets. Harness fixes made while
+building the matrix: the idb true-UI driver was replaced by an XCUITest
+configuration matrix (idb_companion 1.1.8 returns an empty accessibility tree
+on iOS 26), and its two idb-only flows were ported to XCUITest; the black-box
+e2e script now writes preferences through the app (cfprefsd discarded its
+on-disk plist edits) and reads the store from the app group; the bundle
+verifier requires `Acknowledgements.plist` and archive dSYMs, inspects an
+unsigned archive's structure without demanding entitlements, and prints a
+resource inventory and tree hash; the clean-checkout run adds the Python,
+seed, UI-metric, shellcheck, and localization gates.
+
+Defects the matrix found and fixed (each re-verified below):
+
+- `swift test` reported an unhandled fixture (a release gate) — the
+  path-loaded FSRS golden vectors are now excluded from the SwiftPM target.
+- Static analysis: `CKSyncEngine.sentDatabaseChanges` fell through
+  `@unknown default` (now named), an unused `try?` result, and a
+  non-Sendable warning on the acquisition cache.
+- Task 21 missed fixed fonts: its audit matched only
+  `.font(.system(size:))`, so 13 serif headlines built with
+  `Font.display(size:)` and the flashcard's bolded answer word never scaled.
+  They now scale, the fixed helper is gone, and the audit and
+  `TypographyTokenTests` catch any `.system(size:)` or `.display(size:)`. At
+  accessibility sizes the onboarding header no longer breaks mid-word and
+  interest chips get a full row. The earlier Task 21 statement that every
+  fixed font was migrated was therefore incomplete until this commit.
+- The localization audit crashed in checkouts under symlinked temporary
+  paths (`/var` → `/private/var`); caught by the clean-checkout gate.
+- One first-run failure of
+  `AccessibilityUITests.testOnboardingActionsStayHittableAtLargestTextSize`
+  (at `7b60c3d`, on the first UI test after a clean build and after an iPad
+  cold start) did not reproduce in four isolated runs or in the final
+  matrix. Its failure hierarchy showed onboarding back on Welcome after
+  "Get Started"; the root cause is not established. The test now keeps a
+  screenshot after each scroll attempt when it fails, so a recurrence
+  carries evidence. Recorded here as an open observation, not a pass.
+
+Environment for every automated row: Claude (AI assistant) in this session,
+2026-09-25; Apple M4, macOS 26.6.2 (25G83), Xcode 26.5 (17F42), Swift 6.3.2;
+simulators iPhone 17 Pro iOS 26.5 (`8BB97985`), iPad Air 11-inch (M4) iOS
+26.5 (`A638D6C0`). Evidence directories: `/tmp/LexicalRelease-ea26ca7/`
+(full matrix) and `/tmp/LexicalRelease-6bfc8a2/` (re-run after the audit
+fix; `git diff ea26ca7 6bfc8a2` touches only `scripts/audit_localization.py`,
+which only the localization and clean-checkout gates execute).
+
+### Non-waivable release gates
+
+| # | Gate | Status | Commit | Command / procedure | Evidence | SHA-256 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Fresh `git archive HEAD` checkout builds Debug and Release | PASS | `6bfc8a2` | `SIM_ID=8BB97985… bash scripts/verify_clean_checkout.sh` (SwiftPM, Python, seed, UI metrics, shellcheck, 367 scheme tests, Debug + Release builds, localization, bundle gate) | `/tmp/LexicalRelease-6bfc8a2/clean-checkout.log` | Release `.app` tree `5cfcc370…9487e` |
+| 2 | `swift test` has no unhandled-file warning and passes | PASS | `ea26ca7` | `swift test --scratch-path <OUT>/swift` + grep for "unhandled" | `/tmp/LexicalRelease-ea26ca7/swift-test.log` (323 tests) | — |
+| 3 | Shared `Lexical` scheme with unit and UI testables runs | PASS | `ea26ca7` | `xcodebuild … -destination id=8BB97985… clean test` | `/tmp/LexicalRelease-ea26ca7/xcode-test.log` (367 tests: 213 core, 125 app, 29 UI) | — |
+| 4 | Release `.app` has privacy manifest, icon, widget | PASS | `ea26ca7` | unsigned `archive` (`CODE_SIGNING_ALLOWED=NO`) + `verify_release_bundle.sh` | `/tmp/LexicalRelease-ea26ca7/unsigned-archive-bundle.log` | `.app` tree `0bad67f5…9030d7`; `.xcarchive` tree `2c937ad8…f48023` |
+| 5 | Release `.app` has no `.p12`/`.jsonl`/`.log`/backup seed/temp icon/StoreKit config | PASS | `ea26ca7` | same bundle gate plus a `find` over the archive | same | same |
+| 6 | Signed archive proves production push, app group, iCloud, App Attest, Sign in with Apple (app) and app group (widget) | BLOCKED | — | `SIGNED=1 scripts/run_release_matrix.sh` on a release machine | no Apple Developer Program membership or signing assets on this machine | — |
+| 7 | Local review transitions and CloudKit replay give identical state for every grade sequence | PASS | `ea26ca7` | `ReviewReplayParityTests` (every grade, hard-only, lapse-heavy, implicit events), `SyncConflictResolverTests`, `CloudSyncEngineTests.testSameLemmaConcurrentGradesMergeByEventIdAndReplayOnce` in the scheme run | `/tmp/LexicalRelease-ea26ca7/xcode-test.log` | — |
+| 8 | Release cannot construct `MockLLMProvider`; symbol/resource scan clean | PASS | `ea26ca7` | bundle gate scans every embedded executable for the symbol | `/tmp/LexicalRelease-ea26ca7/unsigned-archive-bundle.log` | as row 4 |
+| 9 | `ARTICLE_API_BASE_URL` is a deployed HTTPS service accepting App-Attest requests from the signed build | BLOCKED | — | Task 9 | no backend repository or staging service exists | — |
+| 10 | VoiceOver can select a Reader word without coordinate tapping | PARTIAL | `ea26ca7` | `ReaderAccessibilityModelTests` (rotor order, navigation, action target) pass; the rotor and custom action are installed on the native text view | scheme run log | — |
+| 11 | Light, Dark, accessibility sizes, Reduce Motion, iPhone, iPad portrait/landscape, split-screen UI tests | PARTIAL | `ea26ca7` | `scripts/ui_automation/run_true_ui.sh`: iPhone Light (29), iPhone Dark + Increase Contrast (29), iPad (11) all pass | `/tmp/LexicalRelease-ea26ca7/true-ui/` (logs, `.xcresult` bundles) | — |
+| 12 | StoreKit sandbox, notification actions, widget interaction, CloudKit two-device sync, persistence migration on physical devices | BLOCKED | — | Task 26 | no physical devices or Apple Developer Program membership | — |
+
+Row 10 is PARTIAL because XCUITest cannot drive the VoiceOver rotor; an
+end-to-end VoiceOver session is a Task 26 device check. Row 11 is PARTIAL
+because Reduce Motion has no simulator switch (covered only by
+`MotionTokenTests` and code review) and XCTest cannot open split-screen
+windows (covered only by `AdaptiveLayoutTests` column policy).
+
+**Summary (computed from the rows): 7 PASS, 2 PARTIAL, 3 BLOCKED of 12.
+Only PASS satisfies a gate, so the release is not green: no TestFlight
+submission.**
+
+### Automated matrix rows
+
+| Gate | `ea26ca7` | Re-run at `6bfc8a2` | Log |
+| --- | --- | --- | --- |
+| swift-test (323, no unhandled files) | PASS | — | `swift-test.log` |
+| swiftformat / swiftlint (baseline, 0 violations) / shellcheck | PASS | shellcheck PASS | `swiftformat.log`, `swiftlint.log`, `shellcheck.log` |
+| python-tests / python-db-tests | PASS (62 / 23) | python-tests PASS (62) | `python-tests.log`, `python-db-tests.log` |
+| seed-gate / seed-safety / ui-metrics | PASS | — | `seed-gate.log`, `seed-safety.log`, `ui-metrics.log` |
+| localization (build + catalog sync + audit) | PASS | PASS | `localization.log` |
+| xcode-test (`clean test`, 367 tests) | PASS | — | `xcode-test.log` |
+| analyze | PASS — no analyzer findings; 27 Swift 6 concurrency warnings about capturing `UNUserNotificationCenter` remain (Swift 5 mode, not errors) | — | `analyze.log` |
+| unsigned-archive + bundle gate | PASS | — | `unsigned-archive*.log` |
+| signed-archive + bundle gate | BLOCKED | — | no signing assets |
+| e2e (17 assertions) | PASS | — | `e2e.log`, `e2e/` |
+| true-ui (29 + 29 + 11 tests) | PASS | — | `true-ui/` |
+| clean-checkout | FAIL (audit path bug) | PASS | `clean-checkout.log` |
+
+Earlier on the same day at `fc7027e`, the scheme also passed `clean test`
+on an iPhone 16e (iOS 26.2) simulator (367 tests); the plan names that
+device, but `name=iPhone 16e` alone does not resolve because the device
+exists only on the 26.2 runtime, so the run used its id.
+
+### Archive inspection (unsigned archive at `ea26ca7`)
+
+- Bundle `com.lexical.Lexical` 1.0 (1), minimum iOS 17.0; URL scheme
+  `lexical`; primary icon `AppIcon` (`AppIcon60x60@2x`, `AppIcon76x76@2x~ipad`).
+- Orientations: iPhone portrait and both landscapes, iPad all four;
+  `UIRequiresFullScreen` absent.
+- Privacy manifest: `NSPrivacyTracking` false; collected Name, EmailAddress,
+  UserID, PurchaseHistory, ProductInteraction, OtherUserContent;
+  required-reason API UserDefaults (`CA92.1`, `1C8F.1`). The widget carries
+  its own manifest.
+- One embedded extension, `LexicalWidget.appex`; dSYMs for the app, the
+  LexicalCore framework, and the widget.
+- `Acknowledgements.plist` lists `wiktionary`, `tatoeba`, `norvig`.
+- Resources: 25 files, 7.9 MiB; largest `seed_data.json` (2.2 MiB), the app
+  and LexicalCore executables, `Assets.car`, `roots.json`. No credentials,
+  logs, backups, StoreKit configuration, or test configuration.
+- Entitlements: not inspectable (unsigned) — see gate 6.
+
+Next: Task 26 (physical-device and service acceptance). It depends on Apple
+Developer Program membership, physical devices, and the Task 9 backend, none
+of which exist here; the project is not release-ready.
