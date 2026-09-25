@@ -129,11 +129,23 @@ entitlements_plist=$(mktemp)
 widget_entitlements_plist=$(mktemp)
 trap 'rm -f "$entitlements_plist" "$widget_entitlements_plist"' EXIT
 
-if ! /usr/bin/codesign -d --entitlements :- "$app_path" \
-    >"$entitlements_plist" 2>/dev/null; then
-    echo "unable to read application entitlements" >&2
-    exit 1
-fi
+# An unsigned archive (CODE_SIGNING_ALLOWED=NO) proves structure only; its
+# entitlements are required only when production entitlements are expected.
+read_entitlements() {
+    local bundle=$1 destination=$2 label=$3
+    if /usr/bin/codesign -d --entitlements :- "$bundle" \
+        >"$destination" 2>/dev/null; then
+        return
+    fi
+    if [[ "${EXPECT_PRODUCTION_ENTITLEMENTS:-1}" == "1" ]]; then
+        echo "unable to read $label entitlements" >&2
+        exit 1
+    fi
+    echo "note: $label is unsigned; entitlements not inspected"
+    printf '<plist version="1.0"><dict/></plist>\n' >"$destination"
+}
+
+read_entitlements "$app_path" "$entitlements_plist" "application"
 
 widget_info_plist=""
 if [[ "${EXPECT_WIDGET:-0}" == "1" ]]; then
@@ -152,11 +164,7 @@ if [[ "${EXPECT_WIDGET:-0}" == "1" ]]; then
 
     widget_path=${widget_paths[0]}
     widget_info_plist="$widget_path/Info.plist"
-    if ! /usr/bin/codesign -d --entitlements :- "$widget_path" \
-        >"$widget_entitlements_plist" 2>/dev/null; then
-        echo "unable to read widget entitlements" >&2
-        exit 1
-    fi
+    read_entitlements "$widget_path" "$widget_entitlements_plist" "widget"
 fi
 
 python3 - \

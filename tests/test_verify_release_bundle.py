@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import plistlib
 import shutil
 import subprocess
@@ -35,7 +36,7 @@ class VerifyReleaseBundleTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("MockLLMProvider", result.stderr)
 
-    def run_verifier(self, bundle: Path) -> subprocess.CompletedProcess[str]:
+    def run_verifier(self, bundle: Path, expect_production: str = "1") -> subprocess.CompletedProcess[str]:
         self.assertTrue(SCRIPT.is_file(), "verify_release_bundle.sh must exist")
         return subprocess.run(
             ["bash", str(SCRIPT), str(bundle)],
@@ -43,6 +44,7 @@ class VerifyReleaseBundleTests(unittest.TestCase):
             check=False,
             capture_output=True,
             text=True,
+            env={**os.environ, "EXPECT_PRODUCTION_ENTITLEMENTS": expect_production},
         )
 
     def make_valid_app(self, root: Path) -> Path:
@@ -228,6 +230,20 @@ class VerifyReleaseBundleTests(unittest.TestCase):
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("bundle tree sha256:", result.stdout)
+
+    def test_unsigned_archive_passes_structure_checks_only(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            archive = Path(temporary_directory) / "Lexical.xcarchive"
+            app = self.make_valid_app(archive / "Products" / "Applications")
+            (archive / "dSYMs" / "Lexical.app.dSYM").mkdir(parents=True)
+            subprocess.run(["/usr/bin/codesign", "--remove-signature", str(app)], check=True)
+            result = self.run_verifier(archive, expect_production="0")
+            signed_expected = self.run_verifier(archive)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("entitlements not inspected", result.stdout)
+        self.assertEqual(signed_expected.returncode, 1)
+        self.assertIn("unable to read application entitlements", signed_expected.stderr)
 
     def test_archive_without_dsym_fails(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
