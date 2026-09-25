@@ -79,3 +79,10 @@ jobs:
             -derivedDataPath /tmp/LexicalArchive \
             CODE_SIGNING_ALLOWED=NO \
             archive
+
+      - name: Unsigned archive bundle gate
+        # Structure, privacy manifest, icon, widget, dSYMs, attribution, and
+        # forbidden artifacts; entitlements need the signed archive.
+        run: |
+          EXPECT_WIDGET=1 EXPECT_PRODUCTION_ENTITLEMENTS=0 \
+            bash scripts/verify_release_bundle.sh /tmp/Lexical.xcarchive

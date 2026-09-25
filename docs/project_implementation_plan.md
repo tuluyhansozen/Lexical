@@ -4,6 +4,14 @@
 > **Last Updated:** 2026-02-19
 > **Status:** Core Features Complete | Strategic Requirements Merged | Phase 8 Complete | Phase 9 Complete | Phase 10 Complete | Audit Remediation Complete | Monetization Complete | UI Refinement Phase Active | Content Diversity Phase Active | Release Prep Active
 
+> **Status note (2026-09-25):** this is the historical build log. A checked
+> item records that work landed, not that it is release-ready; the release
+> decision of record is `docs/reviews/2026-07-release-candidate-verification.md`
+> (not release-ready: signing, backend, and physical-device acceptance are
+> blocked). Checked items that named files no longer in the tree were
+> unchecked on 2026-09-25 and point at their replacements. Items without a
+> file path are unverified historical claims.
+
 ---
 
 ## Overview
@@ -33,7 +41,7 @@ Construct the "Digital Shipyard" by initializing the Antigravity IDE, configurin
 - [x] `.agent/` configuration package
 - [x] 19 Skill files (FSRS, Liquid Glass, CRDT, etc.)
 - [x] `mcp_config.json` with iOS Simulator integration
-- [x] `verification_report.md` artifact
+- [ ] `verification_report.md` artifact — *not in the tree (2026-09-25); release evidence lives in `docs/reviews/2026-07-release-candidate-verification.md`*
 
 ---
 
@@ -53,7 +61,7 @@ Implement the offline-first data layer (SwiftData), FSRS 4.5 algorithm, and CRDT
 ### Section 3: Deliverables
 - [x] `Lexical/Models/` - SwiftData entities
 - [x] `Lexical/Services/FSRSV4Engine.swift`
-- [x] `Lexical/Sync/CRDTLog.swift`
+- [ ] `Lexical/Sync/CRDTLog.swift` — *not in the tree; replaced by the event log in `LexicalCore/Services/CloudKit/CloudSyncEngine.swift` and `LexicalCore/Services/SyncConflictResolver.swift`*
 - [x] Unit tests for FSRS math and SwiftData persistence
 
 ---
@@ -73,9 +81,9 @@ Build the "Liquid Glass" design system and primary navigation structure.
 
 ### Section 3: Deliverables
 - [x] `Lexical/UI/DesignSystem/` - Theme, Glass, Background
-- [x] `Lexical/UI/Navigation/AppTabNavigation.swift`
-- [x] `Lexical/UI/Screens/Home/HomeDashboardView.swift`
-- [x] `Lexical/UI/Screens/Library/LibraryListView.swift`
+- [ ] `Lexical/UI/Navigation/AppTabNavigation.swift` — *not in the tree; replaced by `Lexical/ContentView.swift` and `Lexical/Features/Common/CustomTabBar.swift`*
+- [ ] `Lexical/UI/Screens/Home/HomeDashboardView.swift` — *not in the tree; replaced by `Lexical/Features/Home/HomeFeedView.swift`*
+- [ ] `Lexical/UI/Screens/Library/LibraryListView.swift` — *not in the tree; replaced by `Lexical/Features/Vocabulary/VocabularyLibraryView.swift`*
 
 ---
 
@@ -136,7 +144,7 @@ Enable "Micro-Dose" learning via App Intents and Widgets (Preparation).
 
 ### Section 3: Deliverables
 - [x] `Persistence.swift` with App Group support
-- [x] `ReviewIntents.swift` (AppIntents)
+- [ ] `ReviewIntents.swift` (AppIntents) — *not in the tree; intents live in `LexicalCore/Intents/SharedIntents.swift`*
 - [x] `MicroDoseWidget.swift` (Code Verification)
 - [x] Build Passed
 
@@ -156,8 +164,8 @@ Implement adaptive notifications via Bandit Algorithms, Morphology Matrix visual
 
 ### Section 3: Deliverables
 - [x] `BanditScheduler.swift` with notification templates
-- [x] `ForceDirectedGraph.swift` physics engine
-- [x] `WordMatrixView.swift` with Canvas-based graph
+- [ ] `ForceDirectedGraph.swift` physics engine — *removed; Explore renders a fixed-topology matrix (`Lexical/Features/Explore/ExploreView.swift`)*
+- [ ] `WordMatrixView.swift` with Canvas-based graph — *removed; see `ExploreView.swift` and `ExploreVisualSpec.swift`*
 - [x] Navigation integration (ContentView, CustomTabBar)
 
 ---
@@ -293,7 +301,7 @@ Implement privacy-first identity, lexical rank calibration, and resilient cross-
 - **CRDT Sync + Replay:** Apply G-Set strategy for immutable review events and LWW strategy for mutable profile/state fields; replay FSRS deterministically after merges.
 
 ### Section 3: Deliverables
-- [x] `AuthenticationService.swift` - Sign in with Apple + relay-aware identity handling
+- [ ] `AuthenticationService.swift` - Sign in with Apple + relay-aware identity handling — *not in the tree; Sign in with Apple sessions live in `LexicalCore/Services/AccountSession.swift`; the app never writes a relay email*
 - [x] `LexicalCore/Models/UserProfile.swift` - Extended adaptive profile schema
 - [x] `LexicalCore/Services/LexicalCalibrationEngine.swift` - Rank estimation and confidence bounds
 - [x] `LexicalCore/Services/CalibrationWarmStartService.swift` - Synthetic history/bootstrap logic
@@ -328,7 +336,7 @@ Resolve review-verified documentation drift, expose runtime sync readiness in-pr
 - **Runtime Validation:** Run sync resolver tests on iOS simulator toolchain (not host `swift test`) and record outcomes.
 
 ### Section 3: Deliverables
-- [x] `.agent/tasks.json` status alignment for completed Phase 8/9 subtasks
+- [ ] `.agent/tasks.json` status alignment for completed Phase 8/9 subtasks — *not tracked in the repository*
 - [x] `.agent/memory.md` refreshed for dual-store + sync completion
 - [x] `SettingsView.swift` sync status bound to runtime environment report
 - [x] `LexicalCoreTests/*` coverage expansion for seeding, article constraints, and stats snapshots
@@ -397,7 +405,7 @@ Refine end-to-end interface quality and interaction ergonomics using the Liquid 
 - [x] `LexicalCore/DesignSystem/Colors.swift` + `LexicalCore/DesignSystem/Typography.swift` - semantic token and scalable typography alignment
 - [x] `LexicalCore/DesignSystem/GlassEffectContainer.swift` + `LexicalCore/DesignSystem/LiquidBackground.swift` - glass consistency and accessibility fallbacks
 - [x] `Lexical/Features/Common/CustomTabBar.swift` + `Lexical/ContentView.swift` - Explore-focused bottom navigation parity pass (5-icon shell, selected glass ring, rounded top rail)
-- [x] `Lexical/Features/Reader/ReaderView.swift`, `Lexical/Features/Reader/ReaderTextView.swift`, `Lexical/Features/Reader/WordCaptureSheet.swift` - reader and capture-flow refinement
+- [x] `Lexical/Features/Reader/ReaderView.swift`, `Lexical/Features/Reader/ReaderTextView.swift` - reader and capture-flow refinement (`WordCaptureSheet.swift` is not in the tree; word details use `Lexical/Features/Review/WordDetailSheet.swift`)
 - [x] `Lexical/Features/Review/FlashcardView.swift`, `Lexical/Features/Review/ReviewSessionView.swift`, `Lexical/Features/Review/SingleCardPromptView.swift`, `Lexical/Features/Review/WordDetailSheet.swift` - recall-loop and reveal-state UI polish
 - [x] `Lexical/Features/Explore/ExploreView.swift` - iPhone 16-3 redesign implementation (Figma node `1:2` parity pass: centered radial matrix, six satellite bubbles, root emphasis treatment, accessibility labeling/pattern cues)
 - [x] Explore word interaction update (2026-02-10): tap any matrix word to open an action sheet with `Word Info` and `Add to Deck`, reusing `WordDetailSheet` + `NotificationTriageService` for consistency with notification triage flows.

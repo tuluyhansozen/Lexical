@@ -910,6 +910,47 @@ exists only on the 26.2 runtime, so the run used its id.
   logs, backups, StoreKit configuration, or test configuration.
 - Entitlements: not inspectable (unsigned) — see gate 6.
 
-Next: Task 26 (physical-device and service acceptance). It depends on Apple
-Developer Program membership, physical devices, and the Task 9 backend, none
-of which exist here; the project is not release-ready.
+## Task 26 — Physical-device and service acceptance (2026-09-25)
+
+None of the acceptance steps could run: this environment has no physical
+iPhone or iPad, no Apple Developer Program membership (so no signed build,
+TestFlight, sandbox StoreKit, App Attest, production CloudKit, or APNs), and
+no article backend (Task 9). Each step is recorded BLOCKED; nothing below is
+inferred from simulator results.
+
+| Step | Scope | Status | Blocked on |
+| --- | --- | --- | --- |
+| 1 | StoreKit sandbox purchases, cancel/revoke, refund sheet, restore, live updates, cross-device gates; Sign in with Apple refresh, revocation, App Attest rotation and replay, account deletion | BLOCKED | Developer Program, App Store Connect products, devices, backend |
+| 2 | CloudKit two-device matrix (offline reviews, concurrent grades, convergence, incremental sync, v1 migration, mixed-version devices, signed-out/restricted status) | BLOCKED | Signed TestFlight build with the production container, two devices |
+| 3 | Widget install and grading from the signed app; notification default and custom actions from every app state; opt-out leaves no app-owned requests | BLOCKED | Signed build on a device (simulator coverage exists: `NotificationRoutingUITests`, widget intent and snapshot unit tests) |
+| 4 | Upgrade from a `LexicalSchemaV6` build with representative data; corrupt-store recovery, export, backup, reset | BLOCKED | Device install of a pinned V6 build. Simulator coverage is partial: storage recovery is UI-tested (`BootstrapAndRecoveryUITests`), but the only schema-migration test covers V4 (`GeneratedContentLifecycleTests`), not an upgrade from V6 |
+| 5 | VoiceOver primary flows and Reader paragraph/rotor reading; XXXL, Reduce Motion, Increase Contrast, Differentiate Without Color; SE-class, current iPhone, iPad split | BLOCKED | Physical devices; simulator equivalents are in the Task 21–25 rows |
+| 6 | Documentation reconciliation | DONE (see below) | — |
+
+Documentation reconciled in this task:
+
+- `README.md` now documents the app, canonical build/test commands, the
+  release matrix, service configuration without secrets, and external setup;
+  the former README (seed sentence pipeline) moved to
+  `docs/seed_sentence_pipeline.md`.
+- `CHANGELOG.md` records the remediation as unreleased.
+- `docs/project_implementation_plan.md` carries a status note (historical
+  build log, not release evidence); the 11 checked items that named files no
+  longer in the tree were corrected (10 unchecked with their replacements,
+  one narrowed to the files that exist).
+- `docs/reviews/app-privacy-data-map.md` matches the shipped manifest and the
+  current deletion paths: account deletion is client-complete but
+  server-unverified; the local erase is offered only after account deletion;
+  iCloud copies are not deleted in-app; `emailRelay` is never written by the
+  client, so its EmailAddress declaration is conservative (owner decision).
+- CI (`.github/workflows/verify.yml`) now runs the bundle gate on the
+  unsigned archive. The workflow was not run from this session (no push).
+
+Still owner/external: the App Store privacy questionnaire and published
+policy at `https://lexical.app/privacy` (not verifiable here), corpus
+licence approvals (`docs/word_db_quality_report.md`), attribution presence in
+a signed app, and every BLOCKED row above and in Task 25.
+
+**Release status: not release-ready.** Task 25 release gates: 7 PASS,
+2 PARTIAL, 3 BLOCKED; Task 26 acceptance: 5 of 5 device/service steps
+BLOCKED. No TestFlight submission.

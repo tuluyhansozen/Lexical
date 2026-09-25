@@ -1,188 +1,75 @@
-# Seed Sentence Improvement Pipeline
+# Lexical
 
-This repository includes an LLM-assisted, resume-safe sentence improvement workflow for:
+An iOS vocabulary app: personalized reading, FSRS-scheduled recall, word
+families in Explore, a Home Screen widget, and iCloud sync. SwiftUI and
+SwiftData, iOS 17+, iPhone and iPad.
 
-- `Lexical/Resources/Seeds/seed_data.json`
+| Target | Contents |
+| --- | --- |
+| `Lexical` | The app (features under `Lexical/Features`) |
+| `LexicalCore` | Framework shared by the app, the widget, and tests: models, FSRS, sync, services, design system, App Intents |
+| `LexicalWidget` | Micro-Dose widget; renders an app-written snapshot and never opens the store |
+| `LexicalTests`, `LexicalCoreTests`, `LexicalUITests` | iOS-hosted unit, core, and XCUITest suites |
 
-## Prerequisites (Local Ollama)
+## Build and test
 
-```bash
-brew install ollama
-ollama serve
-ollama pull qwen2.5:14b
-curl -s http://127.0.0.1:11434/api/tags
-```
-
-## Dry Run (20-item smoke test)
-
-```bash
-python3 improve_sentences_inplace.py --limit 20
-```
-
-## Resume Full Processing
+Requirements: Xcode 26.5, Python 3, SwiftLint 0.65.0, SwiftFormat 0.62.1,
+ShellCheck 0.11.0.
 
 ```bash
-python3 improve_sentences_inplace.py
+swift test                                   # fast logic loop on macOS (323 tests)
+xcodebuild -project Lexical.xcodeproj -scheme Lexical \
+  -destination "platform=iOS Simulator,id=$SIM_ID" test   # unit + UI suites
+python3 scripts/run_swiftlint.py && swiftformat --lint .
+python3 scripts/validate_seed.py             # vocabulary release gate
+bash scripts/verify_localization.sh          # String Catalogs in sync
 ```
 
-## Turbo Deterministic Mode (Fastest)
+Pick a simulator id with `xcrun simctl list devices available`.
 
-Turbo mode skips per-item LLM generation and uses deterministic rewrites, then runs sampled QA review with `qwen2.5:14b`.
+## Release verification
 
 ```bash
-python3 improve_sentences_inplace.py \
-  --mode turbo_deterministic \
-  --qa-sample-rate 0.02 \
-  --qa-model qwen2.5:14b \
-  --qa-fail-threshold 0.05
+SIM_ID=<iPhone sim> IPAD_SIM_ID=<iPad sim> bash scripts/run_release_matrix.sh
 ```
 
-Benchmark command (200 items):
+Runs every automated gate for `HEAD` (static checks, Python suites, seed and
+localization gates, `clean test`, analysis, unsigned archive and bundle
+inspection, e2e, the true-UI matrix, and a clean-checkout rebuild) and
+writes `summary.tsv` with PASS/FAIL/BLOCKED per gate. On a machine with the
+team's signing assets add `SIGNED=1` to archive, sign, and check production
+entitlements. The CI job `ios-release-gates` (`.github/workflows/verify.yml`)
+runs the static, clean-checkout, analysis, and unsigned-archive gates.
 
-```bash
-python3 improve_sentences_inplace.py \
-  --mode turbo_deterministic \
-  --limit 200
-```
+The release decision of record is
+`docs/reviews/2026-07-release-candidate-verification.md`; any FAIL, PARTIAL,
+or BLOCKED release gate means no TestFlight submission. UI harness details
+are in `docs/e2e_testing.md`.
 
-Fallback controls:
+## Service configuration
 
-- `--fallback-stop-pct` default `5.0`: stop run early for diagnosis if fallback usage exceeds this rate
-- `--fallback-max-pct` default `10.0`: hard-fail final run if fallback usage exceeds this ceiling
-- `--strip-sentences-old-final` default `true`: remove `sentences_old` only after final full-dataset verification
+No secrets are stored in the repository.
 
-The script is resume-safe:
+| Setting | Where | Notes |
+| --- | --- | --- |
+| Article service | build setting `ARTICLE_API_BASE_URL` → Info.plist `LexicalArticleAPIBaseURL` | HTTPS only; unset builds keep learning available and explain that new articles are unavailable. Contract: `docs/article-service-contract.md` |
+| Sign in with Apple, App Attest | app entitlements (`Lexical.Release.entitlements`) | Required by the article service; production App Attest environment |
+| iCloud | container `iCloud.com.lexical.app` (CloudKit, private database) | Production container selected by the signed release entitlements |
+| App group | `group.com.lexical.Lexical` | Shared store, preferences, widget snapshot, pending routes and commands |
+| Push | `aps-environment` production | CloudKit change notifications and reminders |
+| StoreKit | Info.plist `LexicalPremiumProductIDs`: `com.lexical.premium.monthly`, `com.lexical.premium.yearly` | Local testing uses `Lexical/Resources/StoreKit/Lexical.storekit` (never bundled) |
+| Privacy and terms | Info.plist `LexicalPrivacyURL`, `LexicalTermsURL` | Publication must be verified before submission (`docs/reviews/app-privacy-data-map.md`) |
 
-- Uses checkpoint file: `checkpoint.jsonl`
-- Uses partial snapshot: `seed_data_updated.partial.json`
-- On resume, it loads partial snapshot first, then output snapshot fallback
+External setup still required before release: the article backend (Task 9
+of `docs/plans/2026-07-25-release-readiness-remediation.md`), Apple
+Developer Program membership and signing, the CloudKit production schema,
+and App Store Connect products.
 
-## What checkpoint fields mean
+## Vocabulary data
 
-Each line in `checkpoint.jsonl` contains:
-
-- `changed`: `true` if at least one sentence text changed for that item
-- `kept`: final sentences that remained text-identical to their originals
-- `rewritten`: index-level before/after entries with rewrite reasons
-- `errors`: validation, review, generation, or fallback notes observed while processing
-- `metrics`: counts and flags (`rewritten_count`, `fallback_count`, `review_error`, optional QA flags)
-
-## Outputs
-
-Default outputs are written alongside input seed data:
-
-- `seed_data_updated.json`
-- `checkpoint.jsonl`
-- `seed_data_updated.partial.json` (during chunked processing)
-
-At full completion, final validation runs and the partial snapshot is removed.
-
-## Stochastic Full Refactor (Lemma-Specific, Non-Deterministic)
-
-This repository also includes a full non-deterministic refactor pipeline:
-
-- `improve_seed_stochastic.py`
-
-Design highlights:
-
-- full rewrite of sentence sets (3 per lemma) with local Ollama generation
-- conservative synonym cleanup/regeneration
-- no separate LLM reranker/review stage
-- local-first retries (`2`) then Gemini CLI escalation (`1`) on failures
-- sensitive lemma exclusion, ID resequencing, and `roots.json` remap
-- automated gates before canonical replacement
-
-Prerequisite for cloud escalation:
-
-```bash
-gemini --help
-```
-
-Example smoke run (limited subset, no canonical apply):
-
-```bash
-python3 improve_seed_stochastic.py \
-  --limit 50 \
-  --apply false
-```
-
-Example full run (with atomic canonical apply and backup):
-
-```bash
-python3 improve_seed_stochastic.py \
-  --workers 2 \
-  --cloud-workers 1 \
-  --local-retries 2 \
-  --cloud-retries 1 \
-  --global-skeleton-cap 24 \
-  --apply true \
-  --backup true
-```
-
-If local Ollama generation is too slow on your machine, use a cloud-heavy profile
-that keeps the same validation gates and resume/checkpoint behavior:
-
-```bash
-python3 improve_seed_stochastic.py \
-  --workers 1 \
-  --local-retries 0 \
-  --cloud-retries 1 \
-  --cloud-workers 12 \
-  --cloud-timeout-s 90 \
-  --batch-size 24 \
-  --chunk-size 50 \
-  --gemini-invoke-mode auto \
-  --apply true \
-  --backup true
-```
-
-Observed benchmark in this repo context:
-
-- `--limit 50` with cloud-heavy profile: ~`0.32 items/sec` (about 3.1s/item)
-- practical full-run ETA: roughly `4.5-6 hours` depending on failure/escalation mix
-
-Useful tuning flags for throughput:
-
-- `--local-timeout-s`, `--local-num-predict`, `--local-keep-alive`
-- `--cloud-timeout-s`, `--gemini-invoke-mode` (`auto|prompt|positional`)
-- `--batch-size`, `--workers`, `--cloud-workers`
-- `--progress-interval-s`
-
-Key outputs:
-
-- staged seed: `seed_data_refined.json` (or custom `--output-seed`)
-- staged roots: `roots_refined.json` (or custom `--output-roots`)
-- checkpoint: `stochastic_checkpoint.jsonl`
-- exclusion report: `sensitive_exclusions.report.json`
-- partial snapshot during resume-safe processing: `seed_data_refined.partial.json`
-
-Stochastic checkpoint fields:
-
-- `id`
-- `status` (`changed`, `unchanged_failed_generation`, `excluded_sensitive`, etc.)
-- `attempts_local`
-- `attempts_cloud`
-- `changed`
-- `reason_codes`
-- `error_codes`
-
-## Project Verification (Simulator-first)
-
-Use the tracked shared scheme and select an available simulator dynamically:
-
-```bash
-SIM_ID="$(
-  xcrun simctl list devices available |
-    awk -F '[()]' '/iPhone/ && $2 ~ /^[0-9A-F-]+$/ { print $2; exit }'
-)"
-```
-
-```bash
-SIM_ID="$SIM_ID" bash scripts/verify_clean_checkout.sh
-```
-
-The `ios-release-gates` GitHub Actions job is authoritative. It runs the
-simulator test targets, Debug and Release builds, bundle inspection, static
-checks, analysis, and an unsigned archive from an exported clean checkout.
-`swift test` remains the fast local logic loop, but it does not replace the
-iOS gate.
+`Lexical/Resources/Seeds/seed_data.json` and `roots.json` are the only
+canonical seed files. Provenance, licences, quality gates, and open
+blockers are in `docs/word_db_quality_report.md`; the shipped notices are in
+`Lexical/Resources/Acknowledgements.plist` (Settings → Acknowledgements).
+The historical LLM sentence pipeline is documented in
+`docs/seed_sentence_pipeline.md`.
