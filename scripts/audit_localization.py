@@ -119,7 +119,8 @@ def potential_findings(work: Path) -> list[dict]:
     localized = compiled_locations(work)
     for stringsdata in sorted(work.glob("*/potential/*.stringsdata")):
         data = json.loads(stringsdata.read_text())
-        source = Path(data["source"])
+        # Resolve symlinks (/var -> /private/var) so paths compare with ROOT.
+        source = Path(data["source"]).resolve()
         relative = source.relative_to(ROOT).as_posix()
         if relative in NON_UI_FILES:
             continue
