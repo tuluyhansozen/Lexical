@@ -29,7 +29,7 @@ struct OnboardingWelcomeStepView: View {
                         .padding(.bottom, 40)
 
                     Text("Master fluency with\nretrieval-first learning.")
-                        .font(.display(size: 28, weight: .regular))
+                        .scaledSystemFont(size: 28, weight: .regular, design: .serif, relativeTo: .title)
                         .foregroundStyle(Color(hex: "0A0A0A"))
                         .multilineTextAlignment(.center)
                         .lineSpacing(2)
@@ -118,7 +118,7 @@ struct OnboardingFSRSStepView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Learn at the edge\nof forgetting.")
-                        .font(.display(size: 26, weight: .regular))
+                        .scaledSystemFont(size: 26, weight: .regular, design: .serif, relativeTo: .title)
                         .foregroundStyle(Color(hex: "0A0A0A"))
                         .lineSpacing(2)
                         .accessibilityIdentifier("onboarding.fsrsHeadline")
@@ -148,7 +148,7 @@ struct OnboardingFSRSStepView: View {
 
                             if hasPlayedCurveDemo {
                                 Text("Irrigation")
-                                    .font(.display(size: 30, weight: .regular))
+                                    .scaledSystemFont(size: 30, weight: .regular, design: .serif, relativeTo: .title)
                                     .foregroundStyle(Color(hex: "0A0A0A"))
 
                                 Divider().overlay(Color(hex: "BCBCBC"))
@@ -273,7 +273,7 @@ struct OnboardingRankCalibrationStepView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Let's find your baseline.")
-                        .font(.display(size: 26, weight: .regular))
+                        .scaledSystemFont(size: 26, weight: .regular, design: .serif, relativeTo: .title)
                         .foregroundStyle(Color(hex: "0A0A0A"))
                         .accessibilityIdentifier("onboarding.calibrationHeadline")
 
@@ -365,7 +365,7 @@ struct OnboardingRankCalibrationStepView: View {
                                         .textCase(.uppercase)
 
                                     Text(question.lemma.capitalized)
-                                        .font(.display(size: 32, weight: .regular))
+                                        .scaledSystemFont(size: 32, weight: .regular, design: .serif, relativeTo: .title)
                                         .foregroundStyle(Color(hex: "0A0A0A"))
                                         .multilineTextAlignment(.center)
                                 }
@@ -439,6 +439,9 @@ struct OnboardingRankCalibrationStepView: View {
 
 struct OnboardingInterestsStepView: View {
     @Binding var selectedInterests: Set<String>
+    /// Grows with Dynamic Type so large chip labels get a full row instead of
+    /// breaking mid-word.
+    @ScaledMetric(relativeTo: .body) private var chipMinimumWidth: CGFloat = 124
 
     private var catalogTopics: [String] {
         var seen = Set<String>()
@@ -470,7 +473,7 @@ struct OnboardingInterestsStepView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("What fuels your curiosity?")
-                        .font(.display(size: 26, weight: .regular))
+                        .scaledSystemFont(size: 26, weight: .regular, design: .serif, relativeTo: .title)
                         .foregroundStyle(Color(hex: "0A0A0A"))
                         .accessibilityIdentifier("onboarding.interestsHeadline")
 
@@ -481,7 +484,7 @@ struct OnboardingInterestsStepView: View {
                         .padding(.top, 8)
                 }
 
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 124), spacing: 10)], spacing: 10) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: chipMinimumWidth), spacing: 10)], spacing: 10) {
                     ForEach(catalogTopics, id: \.self) { topic in
                         let isSelected = selectedInterests.contains(topic)
                         OnboardingInterestChip(
@@ -525,7 +528,7 @@ struct OnboardingArticleStyleStepView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Choose your narrative style.")
                         .accessibilityIdentifier("onboarding.articleStyleHeadline")
-                        .font(.display(size: 26, weight: .regular))
+                        .scaledSystemFont(size: 26, weight: .regular, design: .serif, relativeTo: .title)
                         .foregroundStyle(Color(hex: "0A0A0A"))
 
                     Text("We'll rotate angles, but this sets your default flavor.")
@@ -591,7 +594,7 @@ struct OnboardingReadingPrimerStepView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Turn reading into recall.")
-                        .font(.display(size: 26, weight: .regular))
+                        .scaledSystemFont(size: 26, weight: .regular, design: .serif, relativeTo: .title)
                         .foregroundStyle(Color(hex: "0A0A0A"))
 
                     // Matches Reader: any word opens a detail sheet with its

@@ -23,7 +23,9 @@ ALLOWLIST = ROOT / "scripts" / "ui_metrics_allowlist.json"
 SCAN_DIRS = [ROOT / "Lexical" / "Features", ROOT / "LexicalCore" / "DesignSystem", ROOT / "LexicalWidget"]
 MINIMUM_TARGET = 44.0
 
-FIXED_FONT = re.compile(r"\.font\(\.system\(size:\s*([0-9.]+)")
+# Any fixed-size font construction: .font(.system(size:)), Font.system(size:)
+# inside helpers or attributed strings, and the retired .display(size:).
+FIXED_FONT = re.compile(r"\.system\(size:\s*([0-9.]+|[A-Za-z_][\w.* ]*)|\.display\(size:")
 SMALL_FRAME = re.compile(r"\.frame\((?:width|height|minWidth|minHeight):\s*([0-9.]+)")
 INTERACTIVE = re.compile(r"\b(Button|NavigationLink|Toggle|Slider|Stepper)\s*[({]|\.onTapGesture")
 DECLARATION = re.compile(r"^\s*(?:@\w+\s+)*(?:public |private |fileprivate |internal )?(?:static )?(?:var|func|struct|init|let)\b|^\s*var body\b")

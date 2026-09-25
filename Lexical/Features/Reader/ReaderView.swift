@@ -52,7 +52,7 @@ struct ReaderView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         // Article Header
                         Text(title)
-                            .font(.display(size: 28, weight: .bold))
+                            .scaledSystemFont(size: 28, weight: .bold, design: .serif, relativeTo: .title)
                             .tracking(Font.cardTitleTracking)
                             .lineSpacing(8)
                             .foregroundStyle(Color.uiTextPrimary)

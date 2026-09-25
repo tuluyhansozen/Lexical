@@ -3,11 +3,6 @@ import SwiftUI
 extension Font {
     // MARK: - Font Constructors
 
-    /// Display font using serif design (New York on iOS).
-    public static func display(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .serif)
-    }
-
     /// Display font using serif design with Dynamic Type text style.
     public static func display(_ textStyle: Font.TextStyle, weight: Font.Weight = .regular) -> Font {
         .system(textStyle, design: .serif).weight(weight)

@@ -133,7 +133,8 @@ struct FlashcardView: View {
         for result in results {
             if let range = Range(result.range, in: sentence),
                let attrRange = str.range(of: String(sentence[range])) {
-                str[attrRange].font = .system(size: spec.supportingFontSize * scale, weight: .bold)
+                // Emphasis keeps the surrounding Dynamic Type size; a fixed bold font would not.
+                str[attrRange].inlinePresentationIntent = .stronglyEmphasized
             }
         }
         return str

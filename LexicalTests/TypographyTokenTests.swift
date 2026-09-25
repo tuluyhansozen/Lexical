@@ -33,7 +33,7 @@ final class TypographyTokenTests: XCTestCase {
             guard let files = manager.enumerator(at: base, includingPropertiesForKeys: nil) else { continue }
             for case let file as URL in files where file.pathExtension == "swift" {
                 let source = try String(contentsOf: file, encoding: .utf8)
-                if source.contains(".font(.system(size:") || source.contains("Font.system(size:") {
+                if source.contains(".system(size:") || source.contains(".display(size:") {
                     offenders.append(file.lastPathComponent)
                 }
             }

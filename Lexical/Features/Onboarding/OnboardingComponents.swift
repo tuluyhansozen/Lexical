@@ -24,9 +24,13 @@ struct OnboardingHeaderBar: View {
 
             Spacer()
 
+            // Header chrome between Back and Skip: capped so it never breaks
+            // mid-word at accessibility sizes; the step content carries the text.
             Text("Lexical Onboarding")
                 .scaledSystemFont(size: 14, weight: .semibold)
                 .foregroundStyle(Color(hex: "4A5565"))
+                .lineLimit(1)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .accessibilityIdentifier("onboarding.title")
 
             Spacer()

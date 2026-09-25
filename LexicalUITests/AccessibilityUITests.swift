@@ -83,6 +83,10 @@ final class AccessibilityUITests: XCTestCase {
         while !element.isHittable, attempts < 6 {
             app.swipeUp()
             attempts += 1
+            // Kept only when the test fails, to show where scrolling left the screen.
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "after swipe \(attempts)"
+            add(shot)
         }
     }
 

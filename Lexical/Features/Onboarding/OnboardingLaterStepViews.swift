@@ -25,7 +25,7 @@ struct OnboardingNotificationsStepView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Never miss a\nmemory window.")
-                        .font(.display(size: 26, weight: .regular))
+                        .scaledSystemFont(size: 26, weight: .regular, design: .serif, relativeTo: .title)
                         .foregroundStyle(Color(hex: "0A0A0A"))
                         .lineSpacing(2)
 
@@ -146,7 +146,7 @@ struct OnboardingPremiumOfferStepView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Go Premium for\nfaster fluency.")
-                        .font(.display(size: 26, weight: .regular))
+                        .scaledSystemFont(size: 26, weight: .regular, design: .serif, relativeTo: .title)
                         .foregroundStyle(Color(hex: "0A0A0A"))
                         .lineSpacing(2)
                         .accessibilityIdentifier("onboarding.premiumHeadline")
@@ -309,7 +309,7 @@ struct OnboardingCompletionStepView: View {
                     .padding(.top, 24)
 
                 Text("You're all set, \(personalizedName).")
-                    .font(.display(size: 28, weight: .regular))
+                    .scaledSystemFont(size: 28, weight: .regular, design: .serif, relativeTo: .title)
                     .foregroundStyle(Color(hex: "0A0A0A"))
                     .multilineTextAlignment(.center)
                     .padding(.top, 24)

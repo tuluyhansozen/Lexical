@@ -180,7 +180,7 @@ struct SettingsView: View {
                     .stroke(Color.uiAccentDeep, lineWidth: 1.5)
                     .frame(width: 62, height: 62)
                 Text(String(displayName.prefix(1)).uppercased())
-                    .font(.display(size: 28, weight: .bold))
+                    .scaledSystemFont(size: 28, weight: .bold, design: .serif, relativeTo: .title)
                     .foregroundStyle(Color.uiAccentDeep)
             }
 
