@@ -56,7 +56,8 @@ public struct AcquisitionSummary: Equatable, Sendable {
 /// O(1) aggregate in app-group defaults for the widget and other readers
 /// that must not scan `ReviewEvent`. The write path notes each first
 /// acquisition; launch and sync repair it from `AcquisitionService`.
-public struct AcquisitionSummaryCache: Sendable {
+/// `@unchecked Sendable`: its only stored state is `UserDefaults`, which is thread-safe.
+public struct AcquisitionSummaryCache: @unchecked Sendable {
     public static let shared = AcquisitionSummaryCache(defaults: AppPreferences.sharedDefaults)
 
     private static let countKey = "lexical.acquisition.count.v1"

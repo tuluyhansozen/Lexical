@@ -39,7 +39,7 @@ enum E2ETestLaunchConfigurator {
         }
 
         if arguments.contains("--lexical-e2e-pending-prompt") {
-            try? PendingRouteStore.appGroup()?.stage(.promptCard(lemma: "spec", definition: "to inspect carefully"))
+            _ = try? PendingRouteStore.appGroup()?.stage(.promptCard(lemma: "spec", definition: "to inspect carefully"))
         }
     }
 

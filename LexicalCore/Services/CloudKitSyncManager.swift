@@ -540,9 +540,11 @@ public final class CloudKitSyncEngineAdapter: NSObject, CKSyncEngineDelegate, @u
                 await notifyLocalChanges()
             }
 
+        // Only record-zone changes are sent, so database-level send results
+        // carry nothing to reconcile.
         case .accountChange, .willFetchChanges, .didFetchChanges,
              .willSendChanges, .didSendChanges, .willFetchRecordZoneChanges,
-             .didFetchRecordZoneChanges:
+             .didFetchRecordZoneChanges, .sentDatabaseChanges:
             break
 
         @unknown default:
