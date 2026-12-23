@@ -84,11 +84,6 @@ let package = Package(
             name: "LexicalTests",
             dependencies: ["Lexical", "LexicalCore"],
             path: "LexicalTests"
-        ),
-        .executableTarget(
-            name: "Seeder",
-            dependencies: ["LexicalCore"],
-            path: "Seeder"
         )
     ]
 )

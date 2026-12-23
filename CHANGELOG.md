@@ -2,8 +2,7 @@
 
 ## [2026-07-25 – 2026-09-25] Release-readiness remediation
 
-Not released: device, signing, and service acceptance remain blocked (see
-`docs/reviews/2026-07-release-candidate-verification.md`).
+Not released: device, signing, and service acceptance remain blocked.
 
 ### Security, build, and packaging
 - Removed tracked credentials and accidental bundle resources; a clean

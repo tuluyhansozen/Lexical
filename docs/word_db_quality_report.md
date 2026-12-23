@@ -105,8 +105,7 @@ rule catches; it was rejected in review. No safety findings remain.
 
 **Random sample.** Population: the 1,682 entries with rank ≤ 5,000 that the
 repair changed. Sample: 200 ids drawn with `random.Random(20260925).sample`
-from the sorted ids. Per-row dispositions are in
-[`word_db_review_2026-09-25.csv`](word_db_review_2026-09-25.csv).
+from the sorted ids.
 
 | Finding | Rows | Disposition |
 | --- | ---: | --- |
