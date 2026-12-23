@@ -55,6 +55,7 @@ final class FSRSV4EngineGoldenTests: XCTestCase {
     private func loadFixture() throws -> Fixture {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
+            .deletingLastPathComponent()
             .appendingPathComponent("Fixtures/fsrs45_golden_vectors.json")
         let data = try Data(contentsOf: url)
         return try JSONDecoder().decode(Fixture.self, from: data)

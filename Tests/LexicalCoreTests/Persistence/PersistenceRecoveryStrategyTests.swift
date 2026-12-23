@@ -90,7 +90,9 @@ final class PersistenceRecoveryStrategyTests: XCTestCase {
         let modelsDirectory = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-            .appendingPathComponent("LexicalCore/Models")
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/LexicalCore/Models")
         let sources = try FileManager.default.contentsOfDirectory(
             at: modelsDirectory,
             includingPropertiesForKeys: nil

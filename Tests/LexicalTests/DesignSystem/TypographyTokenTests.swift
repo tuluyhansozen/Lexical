@@ -5,7 +5,9 @@ final class TypographyTokenTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let typographyPath = root.appendingPathComponent("LexicalCore/DesignSystem/Typography.swift")
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let typographyPath = root.appendingPathComponent("Sources/LexicalCore/DesignSystem/Tokens/Typography.swift")
         let source = try String(contentsOf: typographyPath, encoding: .utf8)
 
         XCTAssertTrue(
@@ -25,10 +27,14 @@ final class TypographyTokenTests: XCTestCase {
     /// Fixed point sizes ignore Dynamic Type; UI code goes through
     /// `scaledSystemFont` or text styles instead.
     func testUISourcesNeverUseFixedSystemFontSizes() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
         let manager = FileManager.default
         var offenders: [String] = []
-        for folder in ["Lexical/Features", "LexicalCore/DesignSystem", "LexicalWidget"] {
+        for folder in ["Sources/Lexical", "Sources/LexicalCore/DesignSystem", "Sources/LexicalWidget"] {
             let base = root.appendingPathComponent(folder)
             guard let files = manager.enumerator(at: base, includingPropertiesForKeys: nil) else { continue }
             for case let file as URL in files where file.pathExtension == "swift" {

@@ -1,15 +1,10 @@
 included:
-  - Lexical
-  - LexicalCore
-  - LexicalWidget
-  - LexicalTests
-  - LexicalCoreTests
-  - LexicalUITests
+  - Sources
+  - Tests
 
 excluded:
   - .build
   - build
-  - .worktrees
 
 reporter: xcode
 check_for_updates: false

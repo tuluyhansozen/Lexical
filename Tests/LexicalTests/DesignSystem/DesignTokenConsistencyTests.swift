@@ -32,7 +32,9 @@ final class DesignTokenConsistencyTests: XCTestCase {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-        let surfacePath = root.appendingPathComponent("LexicalCore/DesignSystem/AppSurfaceStyles.swift")
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let surfacePath = root.appendingPathComponent("Sources/LexicalCore/DesignSystem/Components/AppSurfaceStyles.swift")
         let source = try String(contentsOf: surfacePath, encoding: .utf8)
 
         XCTAssertTrue(source.contains(".stroke("), "Surface styles must include subtle separators.")

@@ -5,15 +5,19 @@ import LexicalCore
 
 final class LocalizationTests: XCTestCase {
     private let catalogs = [
-        "Lexical/Resources/Localizable.xcstrings",
-        "LexicalCore/Resources/Localizable.xcstrings",
-        "LexicalWidget/Localizable.xcstrings"
+        "Sources/Lexical/Resources/Localizable.xcstrings",
+        "Sources/LexicalCore/Resources/Localizable.xcstrings",
+        "Sources/LexicalWidget/Resources/Localizable.xcstrings"
     ]
 
     /// Stale keys mean the source dropped a string without the catalog noticing;
     /// every plural needs both English forms.
     func testCatalogsHaveNoStaleEntriesAndCompletePlurals() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
         for path in catalogs {
             let data = try Data(contentsOf: root.appendingPathComponent(path))
             let catalog = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])

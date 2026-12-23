@@ -1,65 +1,19 @@
-*.log
-*.p12
-*.pfx
+# macOS
 .DS_Store
 
-# iOS/Xcode
+# Xcode
 build/
 DerivedData/
-*.xcworkspace
-!contents.xcworkspacedata
 xcuserdata/
-*.xccheckout
-*.xcscheme
-!Lexical.xcodeproj/xcshareddata/xcschemes/*.xcscheme
 *.xcuserstate
-.swiftpm/
-.build/
-
-# Other
-.DS_Store
-*.swp
-*.lock
-.venv/
-.uv_cache/
-
-# Local verification artifacts
-test.swift
-test_bin
-validation_*.png
-simulator_verify*.png
-screenshot_*.png
+*.xcworkspace
 *.xcresult
-TestResults
-build.log
-design/**/screen.png
-design/**/code.html
 
-# Raw Data
-data/
-roots1.json
-roots2.json
-AWL.txt
-*.tar.bz2
-*.jsonl
-*.jsonl.gz
+# Swift Package Manager
+.build/
+.swiftpm/
 
-# Python
-__pycache__/
-*.py[cod]
-
-# Seed generation artifacts
-Lexical/Resources/Seeds/*checkpoint*.jsonl
-Lexical/Resources/Seeds/*rerun*.log
-Lexical/Resources/Seeds/seed_data.backup*.json
-Lexical/Resources/Seeds/seed_data_updated*.json
-Lexical/Resources/Seeds/seed_data_refined*.partial.json
-Lexical/Resources/Seeds/sensitive_exclusions*.report.json
-Lexical/Resources/Seeds/seed_data_rerun_input.json
-Lexical/Resources/Icons/.tmp/
-Lexical/Resources/Icons/tmp/
-.agent-test-logs/
-periphery_baseline.txt
-
-# Isolated implementation worktrees
-.worktrees/
+# Signing files
+*.p12
+*.pfx
+*.mobileprovision

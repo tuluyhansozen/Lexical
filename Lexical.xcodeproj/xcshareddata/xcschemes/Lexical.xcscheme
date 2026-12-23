@@ -104,7 +104,7 @@
          </BuildableReference>
       </BuildableProductRunnable>
       <StoreKitConfigurationFileReference
-         identifier = "../../Lexical/Resources/StoreKit/Lexical.storekit">
+         identifier = "../../Sources/Lexical/Resources/StoreKit/Lexical.storekit">
       </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
