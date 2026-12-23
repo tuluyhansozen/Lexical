@@ -456,11 +456,13 @@ public struct CloudKitLiveDatabaseClient: CloudDatabaseClient {
 
 // MARK: - Push-driven pipeline
 
-/// Starts one CKSyncEngine for the private database. Its delegate supplies
-/// pending record-zone changes from the sync core's queue and applies
-/// fetched changes back through the same idempotent ingest path, so the
-/// push-driven and manual pipelines cannot diverge.
+/// Starts one CKSyncEngine for the private database and applies its
+/// push-driven fetches through the same idempotent ingest path as the manual
+/// pipeline. It never uploads: records rebuilt from local rows carry no server
+/// change tag, so CKSyncEngine rejects every re-save of an existing record.
+/// Uploads go through `CloudSyncEngine.performSync`, which saves `.changedKeys`.
 public final class CloudKitSyncEngineAdapter: NSObject, CKSyncEngineDelegate, @unchecked Sendable {
+    // ponytail: CKSyncEngine-driven uploads need per-record system-field caching.
     private let core: CloudSyncEngine
     private let stateStore: CloudSyncStateStore
     private var engine: CKSyncEngine?
@@ -483,22 +485,10 @@ public final class CloudKitSyncEngineAdapter: NSObject, CKSyncEngineDelegate, @u
             delegate: self
         )
         configuration.automaticallySync = true
-        engine = CKSyncEngine(configuration)
-    }
-
-    /// Queues the core's dirty entities into the sync engine so it can
-    /// schedule uploads.
-    public func notifyLocalChanges() async {
-        guard let engine else { return }
-        guard let queued = try? await core.queuedChanges() else { return }
-        let zoneID = CKRecordZone.ID(zoneName: CloudSchema.zoneName)
-        let saves: [CKSyncEngine.PendingRecordZoneChange] = queued.records.map {
-            .saveRecord(CKRecord.ID(recordName: $0.recordName, zoneID: zoneID))
-        }
-        let deletes: [CKSyncEngine.PendingRecordZoneChange] = queued.deletions.map {
-            .deleteRecord(CKRecord.ID(recordName: $0, zoneID: zoneID))
-        }
-        engine.state.add(pendingRecordZoneChanges: saves + deletes)
+        let engine = CKSyncEngine(configuration)
+        // Drop uploads an earlier build queued here; the manual path owns them.
+        engine.state.remove(pendingRecordZoneChanges: engine.state.pendingRecordZoneChanges)
+        self.engine = engine
     }
 
     public func handleEvent(
@@ -511,10 +501,10 @@ public final class CloudKitSyncEngineAdapter: NSObject, CKSyncEngineDelegate, @u
             stateStore.mutate { $0.engineStateData = data }
 
         case .fetchedDatabaseChanges(let changes):
-            for deletion in changes.deletions
-            where deletion.zoneID.zoneName == CloudSchema.zoneName {
+            // Re-enqueue everything; the next manual sync recreates the zone
+            // and uploads it.
+            if changes.deletions.contains(where: { $0.zoneID.zoneName == CloudSchema.zoneName }) {
                 try? await core.recoverFromZoneLoss()
-                await notifyLocalChanges()
             }
 
         case .fetchedRecordZoneChanges(let changes):
@@ -530,21 +520,11 @@ public final class CloudKitSyncEngineAdapter: NSObject, CKSyncEngineDelegate, @u
             )
             try? await core.ingest(fetched)
 
-        case .sentRecordZoneChanges(let sent):
-            await core.confirmDelivered(
-                recordNames: sent.savedRecords.map(\.recordID.recordName),
-                deletedRecordNames: sent.deletedRecordIDs.map(\.recordName)
-            )
-            // Failed saves stay queued; the next batch resends them.
-            if !sent.failedRecordSaves.isEmpty {
-                await notifyLocalChanges()
-            }
-
-        // Only record-zone changes are sent, so database-level send results
-        // carry nothing to reconcile.
+        // Nothing is queued for upload, so there are no send results.
         case .accountChange, .willFetchChanges, .didFetchChanges,
              .willSendChanges, .didSendChanges, .willFetchRecordZoneChanges,
-             .didFetchRecordZoneChanges, .sentDatabaseChanges:
+             .didFetchRecordZoneChanges, .sentDatabaseChanges,
+             .sentRecordZoneChanges:
             break
 
         @unknown default:
@@ -556,24 +536,6 @@ public final class CloudKitSyncEngineAdapter: NSObject, CKSyncEngineDelegate, @u
         _ context: CKSyncEngine.SendChangesContext,
         syncEngine: CKSyncEngine
     ) async -> CKSyncEngine.RecordZoneChangeBatch? {
-        let scope = context.options.scope
-        let pending = syncEngine.state.pendingRecordZoneChanges.filter {
-            scope.contains($0)
-        }
-        guard !pending.isEmpty else { return nil }
-
-        guard let queued = try? await core.queuedChanges() else { return nil }
-        let client = CloudKitLiveDatabaseClient()
-        let recordsByName = Dictionary(
-            uniqueKeysWithValues: queued.records.map {
-                ($0.recordName, client.makeCKRecord(from: $0))
-            }
-        )
-
-        return await CKSyncEngine.RecordZoneChangeBatch(
-            pendingChanges: pending
-        ) { recordID in
-            recordsByName[recordID.recordName]
-        }
+        nil
     }
 }

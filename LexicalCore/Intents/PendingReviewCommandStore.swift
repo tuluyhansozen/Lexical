@@ -86,6 +86,23 @@ public struct PendingFileQueue<Item: Codable & Sendable>: Sendable {
         )
     }
 
+    /// Returns items a dead consumer left claimed to pending. Call only when
+    /// no consumer can be running, such as at app launch.
+    public func requeueInFlight() {
+        try? ensureDirectories()
+        let files = (try? FileManager.default.contentsOfDirectory(
+            at: processingURL,
+            includingPropertiesForKeys: nil
+        )) ?? []
+        for file in files where file.pathExtension == "json" {
+            let destination = pendingURL.appendingPathComponent(file.lastPathComponent)
+            // A re-staged copy already waiting in pending wins.
+            if (try? FileManager.default.moveItem(at: file, to: destination)) == nil {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+    }
+
     /// Drops pending and in-flight items. Used when a live route supersedes
     /// everything staged before it.
     public func discardAll() {
@@ -143,6 +160,8 @@ public struct PendingReviewCommandStore: Sendable {
     public func complete(_ id: String) { queue.complete(id) }
 
     public func release(_ id: String) { queue.release(id) }
+
+    public func requeueInFlight() { queue.requeueInFlight() }
 
     public func pendingCount() -> Int { queue.pendingCount() }
 }

@@ -401,7 +401,7 @@ struct OnboardingFlowView: View {
         ) else { return }
 
         activeProfile.lexicalRank = result.estimatedRank
-        activeProfile.stateUpdatedAt = Date()
+        activeProfile.touch()
         persistedCalibrationRank = result.estimatedRank
         persistedCalibrationConfidence = result.confidence
         clearCalibrationProgress()

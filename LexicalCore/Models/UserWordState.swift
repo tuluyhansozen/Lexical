@@ -44,7 +44,7 @@ public final class UserWordState {
         get { UserWordStatus(rawValue: statusRawValue) ?? .new }
         set {
             statusRawValue = newValue.rawValue
-            stateUpdatedAt = Date()
+            touch()
         }
     }
 
@@ -83,7 +83,13 @@ public final class UserWordState {
         return "\(normalizedUserId)|\(normalizedLemma)"
     }
 
+    /// Bumps the LWW clock and queues the row for CloudKit upload. Every local
+    /// edit goes through here or `status`; remote merges assign raw fields, so
+    /// they never echo back.
     public func touch() {
+        // ponytail: marks before the caller saves; a sync that reads the row in
+        // that gap uploads the old value. Mark from ModelContext.didSave if seen.
         stateUpdatedAt = Date()
+        CloudSyncStateStore.shared.markWordStateDirty(key: userLemmaKey)
     }
 }

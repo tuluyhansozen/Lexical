@@ -21,6 +21,9 @@ extension UserDefaults {
 class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // Only this process consumes widget grades, so any still claimed at
+        // launch belong to a run that died mid-apply; event IDs keep the retry idempotent.
+        PendingReviewCommandStore.appGroup()?.requeueInFlight()
         _ = BanditScheduler.shared
         BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: UserDefaults.standard.lexicalNotificationsEnabled)
         // CloudKit push-driven fetches need remote notifications registered;
@@ -132,8 +135,14 @@ private struct RootView: View {
                 await consumeWidgetCommandsAndRefreshSnapshot()
             }
             .onChange(of: scenePhase) { _, newPhase in
-                guard newPhase == .active, didRunBootstrapTasks else { return }
-                Task { await consumeWidgetCommandsAndRefreshSnapshot() }
+                guard didRunBootstrapTasks else { return }
+                if newPhase == .active {
+                    Task { await consumeWidgetCommandsAndRefreshSnapshot() }
+                }
+                // The launch sync alone left edits waiting for the next cold
+                // start: push them when leaving, pull remote ones on return.
+                guard didScheduleDeferredCloudSync, newPhase != .inactive else { return }
+                syncCloudInBackground()
             }
             .task(id: didRunBootstrapTasks) {
                 guard didRunBootstrapTasks else { return }
@@ -204,5 +213,21 @@ private struct RootView: View {
         let modelContext = Persistence.sharedModelContainer.mainContext
         _ = await PendingReviewCommandConsumer.consumeAll(modelContext: modelContext)
         WidgetSnapshotService.refreshSharedSnapshot(modelContext: modelContext)
+    }
+
+    /// Runs one manual sync, holding a background-task assertion so a push
+    /// started on the way out can finish before suspension.
+    private func syncCloudInBackground() {
+        #if canImport(UIKit)
+        var taskID = UIBackgroundTaskIdentifier.invalid
+        taskID = UIApplication.shared.beginBackgroundTask(withName: "CloudSync") {
+            UIApplication.shared.endBackgroundTask(taskID)
+        }
+        Task.detached(priority: .utility) {
+            let report = await CloudKitSyncManager.shared.syncNow()
+            print("CloudKit sync: \(report.message)")
+            await MainActor.run { UIApplication.shared.endBackgroundTask(taskID) }
+        }
+        #endif
     }
 }

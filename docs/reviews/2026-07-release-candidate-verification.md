@@ -954,3 +954,39 @@ a signed app, and every BLOCKED row above and in Task 25.
 **Release status: not release-ready.** Task 25 release gates: 7 PASS,
 2 PARTIAL, 3 BLOCKED; Task 26 acceptance: 5 of 5 device/service steps
 BLOCKED. No TestFlight submission.
+
+## Post-matrix code audit (2026-09-25)
+
+A code audit after Task 26 found five defects in the working tree on top of
+`28c5893`. All five are fixed, with regression tests where behavior changed.
+
+| # | Defect | Fix | Evidence |
+| --- | --- | --- | --- |
+| 1 | Word-state and profile edits outside the review path (ignore, add to deck, restore, undo, onboarding rank) bumped `stateUpdatedAt` but never entered the CloudKit dirty queues, so they never reached other devices | `UserWordState.touch()`/`status` and the new `UserProfile.touch()` mark the row dirty; remote merges assign raw fields, so nothing echoes back; the legacy V1→V2 backfill keeps raw writes so it never persists the queue once per row | `CloudSyncEngineTests.testLocalEditsWithoutAReviewUpload` (fails with the fix removed, passes with it) |
+| 2 | Uploads ran once per launch; edits made after launch waited for the next cold start | `RootView` runs the manual sync on every foreground and background transition, holding a background-task assertion | iOS build and scheme run (below); live CloudKit stays BLOCKED (gate 12) |
+| 3 | The CKSyncEngine upload path rebuilt records without their server change tag, so every re-save of an existing record failed, and the failure handler re-queued it immediately (retry loop) | The adapter is receive-only; uploads use `performSync` (`.changedKeys`); stale engine-queued uploads are dropped at start | code review; unused `queuedChanges`/`confirmDelivered` removed |
+| 4 | A widget grade claimed by a process that died mid-apply stayed in `processing/` forever, even though the comment promised a retry after a crash | `PendingReviewCommandStore.requeueInFlight()` runs once at app launch; the event ID keeps the retry idempotent | `WidgetSnapshotServiceTests.testCommandClaimedByADeadProcessRetriesAfterRelaunch` |
+| 5 | Swift 6 warnings: `UNUserNotificationCenter` captured in `@Sendable` callbacks (`BanditScheduler`), `NSLock` from async code in the test fake database | Fetch the center inside each callback; `NSLock.withLock` | `swift build` and `swift test` emit no warnings |
+
+Verification (uncommitted tree on `28c5893`; Apple M4, Xcode 26.5, iPhone 17
+Pro iOS 26.5 `8BB97985`):
+
+- `swift test`: 325 tests, 0 failures, no compiler warnings, no unhandled files.
+- `xcodebuild -project Lexical.xcodeproj -scheme Lexical -destination
+  id=8BB97985… test`: 369 tests (215 core, 125 app, 29 UI), 0 failures, no
+  compiler warnings.
+- `swiftformat --lint .` and `scripts/run_swiftlint.py`: 0 violations.
+- The migration-loop and comment-only edits landed after the scheme build;
+  the later `swift test` run covers them.
+
+Open, not changed:
+
+- Review sessions write the FSRS transition with the grade that graduates the
+  card (Good/Easy). Again/Hard inside a session are session attempts that
+  FSRS never sees, which is at odds with fixed decision 1 ("Hard is a recalled
+  card for FSRS math"). `SessionManagerSerializationTests` asserts this
+  behavior, so it is a product decision, not a silent fix.
+- The first-run `AccessibilityUITests.testOnboardingActionsStayHittableAtLargestTextSize`
+  observation above is still unreproduced.
+- Whole-profile last-writer-wins can drop a concurrent `ignoredWords` edit
+  from another device (the per-word state still syncs).

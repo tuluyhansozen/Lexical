@@ -18,8 +18,12 @@ Not released: device, signing, and service acceptance remain blocked (see
 
 ### Learning core and data
 - Consistent FSRS v4.5 transitions; atomic review writes with deterministic
-  replay; incremental CKSyncEngine sync; SwiftData kept off automatic
-  CloudKit mirroring.
+  replay; incremental per-entity CloudKit sync (CKSyncEngine receives
+  pushes; uploads save `.changedKeys` at launch and on every
+  foreground/background transition); SwiftData kept off automatic CloudKit
+  mirroring.
+- Ignoring, adding, restoring, and undoing words, and profile edits, now
+  queue for upload; previously only reviews reached other devices.
 - Responsive bootstrap and explicit storage recovery with verified backups.
 - Secure article-service sessions with idempotent retries; explicit reading
   lifecycle states and exact article routes.

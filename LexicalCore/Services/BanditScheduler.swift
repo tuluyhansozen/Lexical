@@ -247,14 +247,14 @@ public final class BanditScheduler: NSObject, ObservableObject {
             return
         }
 
-        let center = UNUserNotificationCenter.current()
-        center.getPendingNotificationRequests { requests in
+        // The center isn't Sendable, so each callback fetches it rather than capturing it.
+        UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
             let ids = requests.filter(Self.isAppOwnedRequest).map(\.identifier)
-            if !ids.isEmpty { center.removePendingNotificationRequests(withIdentifiers: ids) }
+            if !ids.isEmpty { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids) }
         }
-        center.getDeliveredNotifications { delivered in
+        UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
             let ids = delivered.map(\.request).filter(Self.isAppOwnedRequest).map(\.identifier)
-            if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+            if !ids.isEmpty { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids) }
         }
     }
 

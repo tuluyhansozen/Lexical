@@ -118,7 +118,13 @@ public final class UserProfile {
         let normalized = lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !normalized.isEmpty, !ignoredWords.contains(normalized) else { return }
         ignoredWords.append(normalized)
+        touch()
+    }
+
+    /// Bumps the LWW clock and queues the profile for CloudKit upload.
+    public func touch() {
         stateUpdatedAt = Date()
+        CloudSyncStateStore.shared.markProfileDirty(userId: userId)
     }
 
     public func applySubscriptionTier(

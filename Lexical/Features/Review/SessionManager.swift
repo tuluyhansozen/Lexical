@@ -207,7 +207,7 @@ class SessionManager: ObservableObject {
         let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
         if !token.wasIgnoredInProfile {
             activeProfile.ignoredWords.removeAll { $0 == token.card.lemma }
-            activeProfile.stateUpdatedAt = Date()
+            activeProfile.touch()
         }
         if let state = userState(for: token.card.lemma, userId: activeProfile.userId) {
             state.status = token.previousStatus

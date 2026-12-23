@@ -365,6 +365,7 @@ struct SingleCardPromptView: View {
                 nextReviewDate: Date()
             )
             modelContext.insert(created)
+            created.touch()
             return created
         }()
 
@@ -450,7 +451,7 @@ struct SingleCardPromptView: View {
         let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
         if !token.wasIgnoredInProfile {
             activeProfile.ignoredWords.removeAll { $0 == token.card.lemma }
-            activeProfile.stateUpdatedAt = Date()
+            activeProfile.touch()
         }
         let key = UserWordState.makeKey(userId: activeProfile.userId, lemma: token.card.lemma)
         let descriptor = FetchDescriptor<UserWordState>(predicate: #Predicate { $0.userLemmaKey == key })

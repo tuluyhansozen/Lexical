@@ -116,7 +116,7 @@ final class VocabularyLibraryViewModel {
         let profile = UserProfile.resolveActiveProfile(modelContext: modelContext)
         if !undo.wasIgnoredInProfile {
             profile.ignoredWords.removeAll { $0 == undo.lemma }
-            profile.stateUpdatedAt = Date()
+            profile.touch()
         }
         if let state = userState(lemma: undo.lemma, userId: profile.userId, modelContext: modelContext) {
             state.status = undo.previousStatus
@@ -131,7 +131,7 @@ final class VocabularyLibraryViewModel {
     func restore(lemma: String, modelContext: ModelContext) {
         let profile = UserProfile.resolveActiveProfile(modelContext: modelContext)
         profile.ignoredWords.removeAll { $0 == lemma }
-        profile.stateUpdatedAt = Date()
+        profile.touch()
         if let state = userState(lemma: lemma, userId: profile.userId, modelContext: modelContext) {
             state.status = .learning
             state.nextReviewDate = Date()

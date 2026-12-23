@@ -239,6 +239,22 @@ final class WidgetSnapshotServiceTests: XCTestCase {
         XCTAssertTrue(store.claimAll().isEmpty)
     }
 
+    func testCommandClaimedByADeadProcessRetriesAfterRelaunch() throws {
+        let store = makeCommandStore()
+        let command = PendingReviewCommand(
+            id: UUID().uuidString,
+            lemma: "spectator",
+            grade: 3,
+            createdAt: Date(timeIntervalSince1970: 1_720_000_000)
+        )
+        try store.stage(command)
+        // Claimed, then the process dies before complete or release.
+        XCTAssertEqual(store.claimAll(), [command])
+
+        store.requeueInFlight()
+        XCTAssertEqual(store.claimAll(), [command], "a crash mid-apply must not lose the grade")
+    }
+
     func testStagingSameCommandIdTwiceStaysIdempotent() throws {
         let store = makeCommandStore()
         let id = UUID().uuidString

@@ -19,11 +19,11 @@ private final class FakeCloudDatabase: CloudDatabaseClient, @unchecked Sendable 
     private(set) var modifyCalls: [ModifyCall] = []
 
     func ensureZone() async throws {
-        lock.lock()
-        defer { lock.unlock() }
-        if !zoneExists {
-            zoneExists = true
-            zoneGeneration += 1
+        lock.withLock {
+            if !zoneExists {
+                zoneExists = true
+                zoneGeneration += 1
+            }
         }
     }
 
@@ -39,74 +39,74 @@ private final class FakeCloudDatabase: CloudDatabaseClient, @unchecked Sendable 
         saving: [CloudRecord],
         deletingRecordNames: [String]
     ) async throws {
-        lock.lock()
-        defer { lock.unlock() }
-        guard zoneExists else { throw CloudDatabaseError.zoneNotFound }
-        for record in saving {
-            records[record.recordName] = record
-            changeLog.append((record.recordName, false))
-        }
-        for name in deletingRecordNames {
-            records.removeValue(forKey: name)
-            changeLog.append((name, true))
-        }
-        modifyCalls.append(
-            ModifyCall(
-                saved: saving.map(\.recordName),
-                deleted: deletingRecordNames
+        try lock.withLock {
+            guard zoneExists else { throw CloudDatabaseError.zoneNotFound }
+            for record in saving {
+                records[record.recordName] = record
+                changeLog.append((record.recordName, false))
+            }
+            for name in deletingRecordNames {
+                records.removeValue(forKey: name)
+                changeLog.append((name, true))
+            }
+            modifyCalls.append(
+                ModifyCall(
+                    saved: saving.map(\.recordName),
+                    deleted: deletingRecordNames
+                )
             )
-        )
+        }
     }
 
     func fetchChanges(since token: String?) async throws -> CloudFetchedChanges {
-        lock.lock()
-        defer { lock.unlock() }
-        guard zoneExists else { throw CloudDatabaseError.zoneNotFound }
-        // A token from an earlier zone incarnation is expired — CloudKit
-        // reports this as changeTokenExpired, surfaced as zone loss.
-        var start = 0
-        if let token {
-            let parts = token.split(separator: ":").map(String.init)
-            guard parts.count == 2,
-                  Int(parts[0]) == zoneGeneration,
-                  let index = Int(parts[1]) else {
-                throw CloudDatabaseError.zoneNotFound
+        try lock.withLock {
+            guard zoneExists else { throw CloudDatabaseError.zoneNotFound }
+            // A token from an earlier zone incarnation is expired — CloudKit
+            // reports this as changeTokenExpired, surfaced as zone loss.
+            var start = 0
+            if let token {
+                let parts = token.split(separator: ":").map(String.init)
+                guard parts.count == 2,
+                      Int(parts[0]) == zoneGeneration,
+                      let index = Int(parts[1]) else {
+                    throw CloudDatabaseError.zoneNotFound
+                }
+                start = index
             }
-            start = index
-        }
-        let slice = start < changeLog.count
-            ? Array(changeLog[start...])
-            : []
+            let slice = start < changeLog.count
+                ? Array(changeLog[start...])
+                : []
 
-        var changedNames: [String] = []
-        var deletedNames: [String] = []
-        for entry in slice {
-            if entry.deleted {
-                deletedNames.append(entry.name)
-            } else if records[entry.name] != nil {
-                changedNames.append(entry.name)
+            var changedNames: [String] = []
+            var deletedNames: [String] = []
+            for entry in slice {
+                if entry.deleted {
+                    deletedNames.append(entry.name)
+                } else if records[entry.name] != nil {
+                    changedNames.append(entry.name)
+                }
             }
+            return CloudFetchedChanges(
+                changedRecords: changedNames.uniqued().compactMap { records[$0] },
+                deletedRecordNames: deletedNames.uniqued(),
+                changeToken: "\(zoneGeneration):\(changeLog.count)"
+            )
         }
-        return CloudFetchedChanges(
-            changedRecords: changedNames.uniqued().compactMap { records[$0] },
-            deletedRecordNames: deletedNames.uniqued(),
-            changeToken: "\(zoneGeneration):\(changeLog.count)"
-        )
     }
 
     func fetchRecord(recordName: String) async throws -> CloudRecord? {
-        lock.lock()
-        defer { lock.unlock() }
-        return records[recordName]
+        lock.withLock {
+            return records[recordName]
+        }
     }
 
     func saveIfAbsent(_ record: CloudRecord) async throws -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        guard records[record.recordName] == nil else { return false }
-        records[record.recordName] = record
-        changeLog.append((record.recordName, false))
-        return true
+        lock.withLock {
+            guard records[record.recordName] == nil else { return false }
+            records[record.recordName] = record
+            changeLog.append((record.recordName, false))
+            return true
+        }
     }
 
     func seedRecord(_ record: CloudRecord) {
@@ -208,6 +208,33 @@ final class CloudSyncEngineTests: XCTestCase {
             harness.database.modifyCalls.count, callsAfterFirst,
             "a no-change sync issues no modify call"
         )
+    }
+
+    func testLocalEditsWithoutAReviewUpload() async throws {
+        // Models mark the shared store, so this engine reads that one.
+        let container = try makeInMemoryContainer()
+        let engine = CloudSyncEngine(modelContainer: container, stateStore: .shared)
+        let database = FakeCloudDatabase()
+        let context = ModelContext(container)
+        let profile = UserProfile.resolveActiveProfile(modelContext: context)
+        let state = UserWordState(userId: profile.userId, lemma: "ephemeral", status: .learning)
+        context.insert(state)
+        try context.save()
+        _ = await engine.performSync(using: database)
+        let callsBeforeEdit = database.modifyCalls.count
+
+        state.status = .ignored
+        profile.markIgnored("ephemeral")
+        try context.save()
+        _ = await engine.performSync(using: database)
+
+        XCTAssertGreaterThan(database.modifyCalls.count, callsBeforeEdit, "the edit alone triggers an upload")
+        let stateName = CloudRecordCodec.wordStateRecordName(userId: profile.userId, lemma: "ephemeral")
+        let uploadedState = database.records[stateName].flatMap(CloudRecordCodec.wordState(from:))
+        XCTAssertEqual(uploadedState?.statusRawValue, UserWordStatus.ignored.rawValue)
+        let profileName = CloudRecordCodec.profileRecordName(userId: profile.userId)
+        let uploadedProfile = database.records[profileName].flatMap(CloudRecordCodec.profile(from:))
+        XCTAssertEqual(uploadedProfile?.ignoredWords, ["ephemeral"])
     }
 
     func testDeletesBecomeRecordDeletionsAndTombstones() async throws {

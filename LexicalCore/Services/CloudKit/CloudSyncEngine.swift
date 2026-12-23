@@ -123,68 +123,6 @@ public actor CloudSyncEngine: ModelActor {
         try await apply(changes, userId: activeUserId())
     }
 
-    /// The records and deletions currently queued for upload.
-    public func queuedChanges() throws -> (records: [CloudRecord], deletions: [String]) {
-        let pending = try pendingChanges()
-        return (pending.records, pending.deletions)
-    }
-
-    /// Marks a queued upload as delivered.
-    public func confirmDelivered(
-        recordNames: [String],
-        deletedRecordNames: [String]
-    ) {
-        let delivered = Set(recordNames)
-        let deleted = Set(deletedRecordNames)
-        guard !delivered.isEmpty || !deleted.isEmpty else { return }
-
-        let state = stateStore.snapshot
-        var pushedEventIds: Set<String> = []
-        var pushedStateKeys: Set<String> = []
-        var pushedProfileIds: Set<String> = []
-        var pushedTombstones: Set<String> = []
-
-        for eventId in state.dirtyReviewEventIds where delivered.contains(
-            CloudRecordCodec.reviewEventRecordName(eventId: eventId)
-        ) {
-            pushedEventIds.insert(eventId)
-        }
-        for key in state.dirtyWordStateKeys {
-            let components = key.split(separator: "|", maxSplits: 1).map(String.init)
-            guard components.count == 2 else { continue }
-            if delivered.contains(
-                CloudRecordCodec.wordStateRecordName(
-                    userId: components[0], lemma: components[1]
-                )
-            ) {
-                pushedStateKeys.insert(key)
-            }
-        }
-        for userId in state.dirtyProfileUserIds where delivered.contains(
-            CloudRecordCodec.profileRecordName(userId: userId)
-        ) {
-            pushedProfileIds.insert(userId)
-        }
-        for key in state.tombstonedWordStateKeys {
-            let components = key.split(separator: "|", maxSplits: 1).map(String.init)
-            guard components.count == 2 else { continue }
-            if deleted.contains(
-                CloudRecordCodec.wordStateRecordName(
-                    userId: components[0], lemma: components[1]
-                )
-            ) {
-                pushedTombstones.insert(key)
-            }
-        }
-
-        stateStore.mutate { state in
-            state.dirtyReviewEventIds.subtract(pushedEventIds)
-            state.dirtyWordStateKeys.subtract(pushedStateKeys)
-            state.dirtyProfileUserIds.subtract(pushedProfileIds)
-            state.pushedTombstoneKeys.formUnion(pushedTombstones)
-        }
-    }
-
     /// Rebuilds server state after zone loss (called by the push adapter).
     public func recoverFromZoneLoss() throws {
         stateStore.mutate { $0.changeToken = nil }
