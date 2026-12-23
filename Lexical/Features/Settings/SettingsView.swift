@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UserNotifications
 import LexicalCore
 
 /// Settings screen with native iOS controls and semantic token usage.
@@ -7,19 +8,43 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var interestProfiles: [InterestProfile]
 
-    @AppStorage("dailyGoal") private var dailyGoal: Int = 5
-    @AppStorage("darkModeEnabled") private var darkModeEnabled: Bool = false
+    @AppStorage(AppPreferences.dailyGoalKey, store: AppPreferences.sharedDefaults)
+    private var dailyGoal: Int = AppPreferences.fallbackDailyGoal
+    @AppStorage(AppPreferences.appearanceKey, store: AppPreferences.sharedDefaults)
+    private var appearanceRaw: String = AppearancePreference.system.rawValue
     @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
-    @AppStorage("userName") private var userName: String = "Learner"
+    @AppStorage(ReminderCadence.quietHoursStartKey) private var quietHoursStart = ReminderCadence().quietHoursStart
+    @AppStorage(ReminderCadence.quietHoursEndKey) private var quietHoursEnd = ReminderCadence().quietHoursEnd
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @State private var authorizationStatus: UNAuthorizationStatus = .notDetermined
+    @AppStorage("userName") private var userName: String = String(localized: "Learner")
     @AppStorage(OnboardingStorageKeys.completed) private var hasCompletedOnboarding = false
     @AppStorage(OnboardingStorageKeys.currentStep) private var onboardingStep = 0
 
     @State private var restorePurchasesMessage: String?
+    @State private var isConfirmingOnboardingReplay = false
+    @State private var cloudSyncStatus: CloudSyncStatus?
+    @StateObject private var accountSession = SettingsView.makeAccountSession()
     @State private var isRestoringPurchases = false
     @State private var showingPremiumOffer = false
 
-    private static let minimumDailyGoal = 1
-    private static let maximumDailyGoal = 10
+    private static let minimumDailyGoal = AppPreferences.dailyGoalRange.lowerBound
+    private static let maximumDailyGoal = AppPreferences.dailyGoalRange.upperBound
+    private static let isServiceConfigured = (try? ArticleServiceConfiguration.production()) != nil
+
+    private static func makeAccountSession() -> AccountSession {
+        let store = KeychainBackendSessionStore()
+        let api = (try? ArticleServiceConfiguration.production()).map { HTTPArticleBackendAPI(configuration: $0) }
+        return AccountSession(sessionStore: store, api: api)
+    }
+
+    private var appearance: Binding<AppearancePreference> {
+        Binding(
+            get: { AppearancePreference(rawValue: appearanceRaw) ?? .system },
+            set: { appearanceRaw = $0.rawValue }
+        )
+    }
 
     private var profile: InterestProfile? {
         interestProfiles.first
@@ -27,12 +52,7 @@ struct SettingsView: View {
 
     private var displayName: String {
         let trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Learner" : trimmed
-    }
-
-    private var displayEmail: String {
-        let base = displayName.lowercased().replacingOccurrences(of: " ", with: "")
-        return "\(base.isEmpty ? "learner" : base)@icloud.com"
+        return trimmed.isEmpty ? String(localized: "Learner") : trimmed
     }
 
     var body: some View {
@@ -43,10 +63,10 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: LayoutTokens.spacing24) {
                     headerView
 
-                    sectionHeader("PERSONAL")
+                    sectionHeader("Personal")
                     profileCard
 
-                    sectionHeader("PREFERENCES")
+                    sectionHeader("Preferences")
                     appearanceCard
                     dailyGoalCard
                     personalizationCard
@@ -54,8 +74,9 @@ struct SettingsView: View {
                     widgetsCard
                     acquiredWordsCard
 
-                    sectionHeader("ACCOUNT")
+                    sectionHeader("Account")
                     accountCard
+                    acknowledgementsCard
 
                     premiumButton
                         .padding(.top, LayoutTokens.spacing8)
@@ -64,18 +85,28 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, LayoutTokens.spacing16)
                 .padding(.top, LayoutTokens.spacing16)
+                .adaptiveWidth()
             }
             .scrollIndicators(.hidden)
         }
         .task {
             ensureInterestProfileExists()
             dailyGoal = clampedDailyGoal(dailyGoal)
+            authorizationStatus = await BanditScheduler.shared.notificationAuthorizationStatus()
+            await refreshCloudSyncStatus()
+        }
+        // Returning from the system Settings app must reflect a changed permission.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { @MainActor in authorizationStatus = await BanditScheduler.shared.notificationAuthorizationStatus() }
         }
         .onChange(of: notificationsEnabled) { _, isEnabled in
             Task { @MainActor in
                 await handleNotificationToggleChange(isEnabled)
             }
         }
+        .onChange(of: quietHoursStart) { _, _ in resyncReminders() }
+        .onChange(of: quietHoursEnd) { _, _ in resyncReminders() }
         .alert(
             "Restore Purchases",
             isPresented: Binding(
@@ -96,9 +127,28 @@ struct SettingsView: View {
                 productIDs: SubscriptionEntitlementService.configuredProductIDs()
             )
         }
-        .navigationDestination(for: InterestProfile.self) { profile in
-            ManageInterestsView(profile: profile)
+        .navigationDestination(for: SettingsDestination.self) { destination in
+            switch destination {
+            case .interests:
+                if let profile {
+                    ManageInterestsView(profile: profile)
+                } else {
+                    ContentUnavailableView("Interests are still loading", systemImage: "heart")
+                }
+            case .widgets:
+                WidgetHelpView()
+            case .library:
+                VocabularyLibraryView()
+            case .acknowledgements:
+                AcknowledgementsView()
+            }
         }
+    }
+
+    @MainActor
+    private func refreshCloudSyncStatus() async {
+        let report = await CloudKitSyncManager.shared.validateRuntimeEnvironment()
+        cloudSyncStatus = CloudSyncStatus.resolve(report: report, lastSummary: nil, isSyncing: false)
     }
 
     private var headerView: some View {
@@ -111,8 +161,9 @@ struct SettingsView: View {
         }
     }
 
-    private func sectionHeader(_ title: String) -> some View {
+    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
         Text(title)
+            .textCase(.uppercase)
             .font(.metricLabel)
             .tracking(Font.sectionHeaderTracking)
             .foregroundStyle(Color.uiTextSecondary)
@@ -129,7 +180,7 @@ struct SettingsView: View {
                     .stroke(Color.uiAccentDeep, lineWidth: 1.5)
                     .frame(width: 62, height: 62)
                 Text(String(displayName.prefix(1)).uppercased())
-                    .font(.display(size: 28, weight: .bold))
+                    .scaledSystemFont(size: 28, weight: .bold, design: .serif, relativeTo: .title)
                     .foregroundStyle(Color.uiAccentDeep)
             }
 
@@ -138,10 +189,11 @@ struct SettingsView: View {
                 .tracking(Font.screenTitleTracking)
                 .foregroundStyle(Color.uiTextPrimary)
 
-            Text(displayEmail)
+            Text("Local profile")
                 .font(.system(.caption, design: .default))
                 .tracking(Font.screenTitleTracking)
                 .foregroundStyle(Color.uiTextSecondary)
+                .accessibilityIdentifier("settings.profileKind")
         }
         .frame(maxWidth: .infinity)
         .padding(LayoutTokens.spacing20)
@@ -154,13 +206,7 @@ struct SettingsView: View {
                 .font(.sectionTitle)
                 .foregroundStyle(Color.uiTextPrimary)
 
-            Picker("Appearance", selection: $darkModeEnabled) {
-                Text("Light").tag(false)
-                Text("Dark").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .accessibilityLabel("Appearance")
-            .accessibilityValue(darkModeEnabled ? "Dark mode" : "Light mode")
+            AppearancePicker(selection: appearance)
         }
         .padding(LayoutTokens.spacing20)
         .appCardSurface()
@@ -190,6 +236,7 @@ struct SettingsView: View {
                     .foregroundStyle(Color.uiTextSecondary)
             }
             .tint(Color.uiAccentPrimary)
+            .accessibilityValue("\(dailyGoal) words per day")
 
             Slider(
                 value: Binding(
@@ -214,7 +261,7 @@ struct SettingsView: View {
                 .foregroundStyle(Color.uiTextPrimary)
 
             if let profile {
-                NavigationLink(value: profile) {
+                NavigationLink(value: SettingsDestination.interests) {
                     HStack(spacing: LayoutTokens.spacing8) {
                         Label("Interests", systemImage: "heart")
                             .font(.ui(.body, weight: .semibold))
@@ -231,9 +278,12 @@ struct SettingsView: View {
                             .foregroundStyle(Color.uiTextSecondary)
                     }
                     .frame(minHeight: AppButtonTokens.minimumHitTarget)
+                    // The whole row is the target, not just the text and chevron.
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens interest preferences")
+                .accessibilityIdentifier(SettingsDestination.interests.accessibilityIdentifier)
             } else {
                 Text("Loading interests")
                     .font(.captionText)
@@ -244,8 +294,13 @@ struct SettingsView: View {
         .appCardSurface()
     }
 
+    private var notificationToggleState: NotificationToggleState {
+        NotificationToggleState(preferenceEnabled: notificationsEnabled, authorizationStatus: authorizationStatus)
+    }
+
     private var notificationsCard: some View {
-        VStack(alignment: .leading, spacing: LayoutTokens.spacing16) {
+        let toggleState = notificationToggleState
+        return VStack(alignment: .leading, spacing: LayoutTokens.spacing16) {
             Text("Notifications")
                 .font(.sectionTitle)
                 .foregroundStyle(Color.uiTextPrimary)
@@ -257,51 +312,97 @@ struct SettingsView: View {
 
                 Spacer(minLength: 0)
 
-                Toggle("", isOn: $notificationsEnabled)
-                    .labelsHidden()
-                    .tint(Color.uiAccentPrimary)
+                // The preference is kept, but the switch never looks on while
+                // the system has denied delivery.
+                Toggle("Study Reminders", isOn: Binding(
+                    get: { toggleState.isOn },
+                    set: { notificationsEnabled = $0 }
+                ))
+                .labelsHidden()
+                .tint(Color.uiAccentPrimary)
+                .accessibilityLabel("Study reminders")
+                .accessibilityValue(toggleState.isOn ? Text("On") : Text("Off"))
+                .accessibilityIdentifier("settings.notificationsToggle")
+            }
+
+            if toggleState.isDeniedBySystem {
+                Text("Notifications are off in Settings")
+                    .font(.captionText)
+                    .foregroundStyle(Color.uiTextSecondary)
+                    .accessibilityIdentifier("settings.notificationsDenied")
+                Button("Open Settings") {
+                    if let url = Self.systemSettingsURL { openURL(url) }
+                }
+                .buttonStyle(.appSecondaryOutline)
+                .accessibilityIdentifier("settings.openSystemSettings")
+            } else if toggleState.isOn {
+                quietHoursRow
             }
         }
         .padding(LayoutTokens.spacing20)
         .appCardSurface()
     }
 
-    private var widgetsCard: some View {
-        Button {
-            // Reserved for widget management flow.
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
-                    Text("Widgets")
-                        .font(.sectionTitle)
-                        .foregroundStyle(Color.uiTextPrimary)
-
-                    Text("Manage your widgets")
-                        .font(.captionText)
-                        .foregroundStyle(Color.uiTextSecondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(Color.uiTextSecondary)
-            }
-            .frame(minHeight: AppButtonTokens.minimumHitTarget)
-            .padding(LayoutTokens.spacing20)
-            .appCardSurface()
+    private var quietHoursRow: some View {
+        HStack(spacing: LayoutTokens.spacing8) {
+            Text("Quiet hours")
+                .font(.captionText)
+                .foregroundStyle(Color.uiTextSecondary)
+            Spacer(minLength: 0)
+            hourPicker("Quiet hours start", selection: $quietHoursStart)
+            Text("to")
+                .font(.captionText)
+                .foregroundStyle(Color.uiTextSecondary)
+            hourPicker("Quiet hours end", selection: $quietHoursEnd)
         }
-        .buttonStyle(.plain)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func hourPicker(_ label: LocalizedStringKey, selection: Binding<Int>) -> some View {
+        Picker(label, selection: selection) {
+            ForEach(0..<24, id: \.self) { hour in
+                Text(Self.hourFormatter.string(from: Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: .now) ?? .now))
+                    .tag(hour)
+            }
+        }
+        .labelsHidden()
+        .tint(Color.uiAccentPrimary)
+        .accessibilityLabel(label)
+    }
+
+#if canImport(UIKit)
+    private static let systemSettingsURL = URL(string: UIApplication.openSettingsURLString)
+#else
+    private static let systemSettingsURL: URL? = nil
+#endif
+
+    private static let hourFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate("j")
+        return formatter
+    }()
+
+    private var widgetsCard: some View {
+        destinationCard(.widgets, subtitle: "How to add it and what it shows")
     }
 
     private var acquiredWordsCard: some View {
-        Button {
-            // Reserved for acquired words list flow.
-        } label: {
+        destinationCard(.library, subtitle: "Search, review, remove, or restore words")
+    }
+
+    private var acknowledgementsCard: some View {
+        destinationCard(.acknowledgements, subtitle: "Data sources and licenses")
+    }
+
+    private func destinationCard(_ destination: SettingsDestination, subtitle: LocalizedStringKey) -> some View {
+        NavigationLink(value: destination) {
             HStack {
                 VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
-                    Text("Acquired Words")
+                    Text(destination.title)
                         .font(.sectionTitle)
                         .foregroundStyle(Color.uiTextPrimary)
 
-                    Text("See all the words you learned")
+                    Text(subtitle)
                         .font(.captionText)
                         .foregroundStyle(Color.uiTextSecondary)
                 }
@@ -312,29 +413,63 @@ struct SettingsView: View {
             .frame(minHeight: AppButtonTokens.minimumHitTarget)
             .padding(LayoutTokens.spacing20)
             .appCardSurface()
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(destination.accessibilityIdentifier)
     }
 
     private var accountCard: some View {
+        VStack(alignment: .leading, spacing: LayoutTokens.spacing16) {
+            syncStatusRow
+            ArticleAccountSection(accountSession: accountSession, isConfigured: Self.isServiceConfigured)
+                .foregroundStyle(Color.uiTextSecondary)
+            accountMenu
+        }
+        .padding(LayoutTokens.spacing20)
+        .appCardSurface()
+    }
+
+    private var syncStatusRow: some View {
+        HStack(spacing: LayoutTokens.spacing8) {
+            Label("iCloud sync", systemImage: "icloud")
+                .font(.ui(.body, weight: .semibold))
+                .foregroundStyle(Color.uiTextPrimary)
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(cloudSyncStatus?.title ?? String(localized: "Checking…"))
+                    .font(.captionText)
+                    .foregroundStyle(Color.uiTextSecondary)
+                if let detail = cloudSyncStatus?.detail {
+                    Text(detail)
+                        .font(.captionText)
+                        .foregroundStyle(Color.uiTextTertiary)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settings.cloudSyncStatus")
+    }
+
+    private var accountMenu: some View {
         Menu {
             Button("Replay Onboarding") {
-                onboardingStep = 0
-                hasCompletedOnboarding = false
+                isConfirmingOnboardingReplay = true
             }
 
-            Button(isRestoringPurchases ? "Restoring..." : "Restore Purchases") {
+            Button(isRestoringPurchases ? "Restoring..." as LocalizedStringKey : "Restore Purchases") {
                 restorePurchases()
             }
             .disabled(isRestoringPurchases)
         } label: {
             HStack {
                 VStack(alignment: .leading, spacing: LayoutTokens.spacing8) {
-                    Text("Account")
+                    Text("More")
                         .font(.sectionTitle)
                         .foregroundStyle(Color.uiTextPrimary)
 
-                    Text("Manage your account settings")
+                    Text("Replay onboarding or restore purchases")
                         .font(.captionText)
                         .foregroundStyle(Color.uiTextSecondary)
                 }
@@ -343,10 +478,20 @@ struct SettingsView: View {
                     .foregroundStyle(Color.uiTextSecondary)
             }
             .frame(minHeight: AppButtonTokens.minimumHitTarget)
-            .padding(LayoutTokens.spacing20)
-            .appCardSurface()
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("settings.accountMenu")
+        // Replaying resets progress state; a stray menu tap must not do that.
+        // An alert (not a confirmationDialog) so Cancel is always a visible button.
+        .alert("Replay onboarding?", isPresented: $isConfirmingOnboardingReplay) {
+            Button("Replay", role: .destructive) {
+                onboardingStep = 0
+                hasCompletedOnboarding = false
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your name, interests, and reading style will be asked again. Your vocabulary and progress are kept.")
+        }
     }
 
     private var premiumButton: some View {
@@ -384,40 +529,36 @@ struct SettingsView: View {
                 )
 
                 if snapshot.tier == .premium {
-                    restorePurchasesMessage = "Premium access restored successfully."
+                    restorePurchasesMessage = String(localized: "Premium access restored successfully.")
                 } else {
-                    restorePurchasesMessage = "No active premium subscription was found for this Apple ID."
+                    restorePurchasesMessage = String(localized: "No active premium subscription was found for this Apple ID.")
                 }
             } catch {
-                restorePurchasesMessage = "Restore failed: \(error.localizedDescription)"
+                restorePurchasesMessage = String(localized: "Restore failed: \(error.localizedDescription)")
             }
         }
     }
 
     @MainActor
     private func handleNotificationToggleChange(_ isEnabled: Bool) async {
+        let scheduler = BanditScheduler.shared
         if !isEnabled {
-            BanditScheduler.shared.cancelOutOfAppReminderNotifications()
+            scheduler.cancelAppOwnedNotifications()
             return
         }
 
-        let scheduler = BanditScheduler.shared
-        let status = await scheduler.notificationAuthorizationStatus()
-        switch status {
-        case .authorized, .provisional:
-            scheduler.syncOutOfAppReminderNotifications(notificationsEnabled: true)
-        case .notDetermined:
-            let granted = await scheduler.requestNotificationAuthorization()
-            if granted {
-                scheduler.syncOutOfAppReminderNotifications(notificationsEnabled: true)
-            } else {
-                notificationsEnabled = false
-                scheduler.cancelOutOfAppReminderNotifications()
-            }
-        default:
-            notificationsEnabled = false
-            scheduler.cancelOutOfAppReminderNotifications()
+        if await scheduler.notificationAuthorizationStatus() == .notDetermined {
+            _ = await scheduler.requestNotificationAuthorization()
         }
+        // A denied status keeps the preference but renders the switch off and
+        // shows the recovery notice; nothing is scheduled until it is granted.
+        authorizationStatus = await scheduler.notificationAuthorizationStatus()
+        scheduler.syncOutOfAppReminderNotifications(notificationsEnabled: true)
+    }
+
+    private func resyncReminders() {
+        guard notificationToggleState.isOn else { return }
+        BanditScheduler.shared.syncOutOfAppReminderNotifications(notificationsEnabled: true)
     }
 }
 

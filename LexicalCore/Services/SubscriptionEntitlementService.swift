@@ -117,27 +117,32 @@ public enum SubscriptionEntitlementServiceError: LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .missingProductConfiguration:
-            return "No premium product identifiers are configured."
+            return String(localized: "No premium product identifiers are configured.", bundle: .lexicalCore)
         case .productIDNotConfigured(let productID):
-            return "Product ID is not configured for this app build: \(productID)."
+            return String(localized: "Product ID is not configured for this app build: \(productID).", bundle: .lexicalCore)
         case .productNotFound(let productID):
-            return "Unable to load product details for \(productID)."
+            return String(localized: "Unable to load product details for \(productID).", bundle: .lexicalCore)
         case .unverifiedTransaction(let details):
-            return "StoreKit returned an unverified transaction: \(details)"
+            return String(localized: "StoreKit returned an unverified transaction: \(details)", bundle: .lexicalCore)
         case .storeKitUnavailable:
-            return "StoreKit is unavailable in this runtime environment."
+            return String(localized: "StoreKit is unavailable in this runtime environment.", bundle: .lexicalCore)
         }
     }
 }
 
 @MainActor
 public protocol SubscriptionStoreKitClient: AnyObject {
+    func currentVerifiedTransactionJWS(for productIDs: Set<String>) async -> String?
     func purchase(productID: String) async throws -> SubscriptionStoreKitPurchaseOutcome
     func currentEntitlements(for productIDs: Set<String>) async -> [SubscriptionEntitlementRecord]
     func transactionUpdates(for productIDs: Set<String>) -> AsyncStream<SubscriptionEntitlementRecord>
     func renewalStatuses(for productIDs: Set<String>) async throws -> [SubscriptionRenewalStatusSnapshot]
     func finish(transactionID: UInt64) async
     func sync() async throws
+}
+
+public extension SubscriptionStoreKitClient {
+    func currentVerifiedTransactionJWS(for productIDs: Set<String>) async -> String? { nil }
 }
 
 @MainActor
@@ -176,6 +181,11 @@ public final class SubscriptionEntitlementService {
             }
         }
         return defaultPremiumProductIDs
+    }
+
+    /// Server independently verifies this proof; a local premium flag is never sent.
+    public func currentVerifiedTransactionJWS() async -> String? {
+        await storeKitClient.currentVerifiedTransactionJWS(for: configuredProductIDs)
     }
 
     public func configure(productIDs: Set<String>) {
@@ -519,6 +529,19 @@ public final class SubscriptionEntitlementService {
 #if canImport(StoreKit)
 @MainActor
 final class LiveSubscriptionStoreKitClient: SubscriptionStoreKitClient {
+    func currentVerifiedTransactionJWS(for productIDs: Set<String>) async -> String? {
+        var newest: (date: Date, jws: String)?
+        for await verification in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = verification,
+                  productIDs.contains(transaction.productID),
+                  transaction.revocationDate == nil,
+                  !transaction.isUpgraded else { continue }
+            if newest == nil || transaction.purchaseDate > newest!.date {
+                newest = (transaction.purchaseDate, verification.jwsRepresentation)
+            }
+        }
+        return newest?.jws
+    }
     private var cachedProducts: [String: Product] = [:]
     private var pendingTransactions: [UInt64: Transaction] = [:]
 

@@ -14,6 +14,7 @@ DerivedData/
 xcuserdata/
 *.xccheckout
 *.xcscheme
+!Lexical.xcodeproj/xcshareddata/xcschemes/*.xcscheme
 *.xcuserstate
 .swiftpm/
 .build/

@@ -2,15 +2,86 @@ import Foundation
 import UserNotifications
 import SwiftData
 
-public extension Notification.Name {
-    // Kept for compatibility with existing prompt-card flow outside notification scheduling.
-    static let lexicalOpenPromptCard = Notification.Name("LexicalOpenPromptCard")
-    static let lexicalOpenReviewSession = Notification.Name("LexicalOpenReviewSession")
-    static let lexicalOpenReadingTab = Notification.Name("LexicalOpenReadingTab")
+/// Stable action identifiers registered on the notification categories.
+public enum NotificationAction {
+    public static let reviewNow = "LEXICAL_REVIEW_NOW"
+    public static let revealWord = "LEXICAL_REVEAL_WORD"
+    public static let addToDeck = "LEXICAL_ADD_TO_DECK"
+    public static let ignoreWord = "LEXICAL_IGNORE_WORD"
+    public static let readArticle = "LEXICAL_READ_ARTICLE"
+}
+
+/// What a notification tap or action asks the app to do.
+public enum NotificationOutcome: Equatable {
+    case route(AppRoute)
+    case addToDeck(NotificationTriagePayload)
+    case ignoreWord(NotificationTriagePayload)
+}
+
+/// One reminder per day, at `reminderHour` unless that falls inside the
+/// user's quiet hours, in which case it moves to when quiet hours end.
+public struct ReminderCadence: Equatable, Sendable {
+    public static let reminderHourKey = "reminderHour"
+    public static let quietHoursStartKey = "quietHoursStart"
+    public static let quietHoursEndKey = "quietHoursEnd"
+
+    public var reminderHour: Int
+    public var quietHoursStart: Int
+    public var quietHoursEnd: Int
+
+    public init(reminderHour: Int = 20, quietHoursStart: Int = 22, quietHoursEnd: Int = 8) {
+        self.reminderHour = Self.clampHour(reminderHour)
+        self.quietHoursStart = Self.clampHour(quietHoursStart)
+        self.quietHoursEnd = Self.clampHour(quietHoursEnd)
+    }
+
+    public init(defaults: UserDefaults) {
+        let fallback = ReminderCadence()
+        self.init(
+            reminderHour: defaults.object(forKey: Self.reminderHourKey) as? Int ?? fallback.reminderHour,
+            quietHoursStart: defaults.object(forKey: Self.quietHoursStartKey) as? Int ?? fallback.quietHoursStart,
+            quietHoursEnd: defaults.object(forKey: Self.quietHoursEndKey) as? Int ?? fallback.quietHoursEnd
+        )
+    }
+
+    public var deliveryHour: Int {
+        isQuiet(hour: reminderHour) ? quietHoursEnd : reminderHour
+    }
+
+    func isQuiet(hour: Int) -> Bool {
+        if quietHoursStart == quietHoursEnd { return false }
+        if quietHoursStart < quietHoursEnd { return (quietHoursStart..<quietHoursEnd).contains(hour) }
+        return hour >= quietHoursStart || hour < quietHoursEnd // wraps past midnight
+    }
+
+    private static func clampHour(_ hour: Int) -> Int { min(23, max(0, hour)) }
+}
+
+/// How the Settings toggle must render: a preference cannot look enabled
+/// while the system has denied delivery.
+public struct NotificationToggleState: Equatable {
+    public let isOn: Bool
+    public let isDeniedBySystem: Bool
+
+    public init(isOn: Bool, isDeniedBySystem: Bool) {
+        self.isOn = isOn
+        self.isDeniedBySystem = isDeniedBySystem
+    }
+
+    public init(preferenceEnabled: Bool, authorizationStatus: UNAuthorizationStatus) {
+        let denied = authorizationStatus == .denied
+        self.init(isOn: preferenceEnabled && !denied, isDeniedBySystem: denied)
+    }
 }
 
 public final class BanditScheduler: NSObject, ObservableObject {
     public static let shared = BanditScheduler()
+
+    /// UI-test seam: forces the authorization status the app observes.
+    nonisolated(unsafe) public static var authorizationStatusOverrideForUITests: UNAuthorizationStatus?
+
+    public static let reminderIdentifierPrefix = "LEXICAL_REMINDER_"
+    public static let articleReadyIdentifierPrefix = "LEXICAL_ARTICLE_READY_"
 
     public static let reminderCategoryIdentifier = "LEXICAL_REMINDER_CATEGORY"
     public static let suggestionCategoryIdentifier = "LEXICAL_SUGGESTION_CATEGORY"
@@ -26,8 +97,7 @@ public final class BanditScheduler: NSObject, ObservableObject {
         articleReadyCategoryIdentifier
     ]
 
-    private let reminderIdentifierPrefix = "LEXICAL_REMINDER_"
-    private let pendingRouteKey = "lexical.pending_notification_route"
+    private let pendingRoutes: PendingRouteStore?
     private let testReminderIDsKey = "bandit_test_reminder_ids_v1"
     private let testArticleReadyIDsKey = "bandit_test_article_ready_ids_v1"
 
@@ -36,39 +106,19 @@ public final class BanditScheduler: NSObject, ObservableObject {
         case reviewReminder
     }
 
-    enum ReminderSlot: String, CaseIterable {
-        case nineAM = "0900"
-        case twoPM = "1400"
-        case eightPM = "2000"
-
-        var hour: Int {
-            switch self {
-            case .nineAM: return 9
-            case .twoPM: return 14
-            case .eightPM: return 20
-            }
-        }
-
-        var minute: Int { 0 }
-
-        var deliveryKind: ReminderDeliveryKind {
-            switch self {
-            case .nineAM, .twoPM:
-                return .suggestion
-            case .eightPM:
-                return .reviewReminder
-            }
-        }
-    }
-
     struct ReminderRequestPlan: Equatable {
         let identifier: String
         let dateComponents: DateComponents
-        let slot: ReminderSlot
         let deliveryKind: ReminderDeliveryKind
+        let dueCount: Int
     }
 
-    public override init() {
+    public convenience override init() {
+        self.init(pendingRoutes: .appGroup())
+    }
+
+    public init(pendingRoutes: PendingRouteStore?) {
+        self.pendingRoutes = pendingRoutes
         super.init()
         setupNotifications()
     }
@@ -78,26 +128,57 @@ public final class BanditScheduler: NSObject, ObservableObject {
             return
         }
 
-        let center = UNUserNotificationCenter.current()
-        let reminderCategory = UNNotificationCategory(
-            identifier: Self.reminderCategoryIdentifier,
-            actions: [],
+        UNUserNotificationCenter.current().setNotificationCategories(Self.notificationCategories())
+    }
+
+    public static func notificationCategories() -> Set<UNNotificationCategory> {
+        let reminder = UNNotificationCategory(
+            identifier: reminderCategoryIdentifier,
+            actions: [
+                UNNotificationAction(
+                    identifier: NotificationAction.reviewNow,
+                    title: String(localized: "Review now", bundle: .lexicalCore),
+                    options: [.foreground]
+                )
+            ],
             intentIdentifiers: [],
             options: []
         )
-        let suggestionCategory = UNNotificationCategory(
-            identifier: Self.suggestionCategoryIdentifier,
-            actions: [],
+        let suggestion = UNNotificationCategory(
+            identifier: suggestionCategoryIdentifier,
+            actions: [
+                UNNotificationAction(
+                    identifier: NotificationAction.revealWord,
+                    title: String(localized: "Reveal word", bundle: .lexicalCore),
+                    options: [.foreground]
+                ),
+                UNNotificationAction(
+                    identifier: NotificationAction.addToDeck,
+                    title: String(localized: "Add to deck", bundle: .lexicalCore),
+                    options: []
+                ),
+                UNNotificationAction(
+                    identifier: NotificationAction.ignoreWord,
+                    title: String(localized: "Ignore word", bundle: .lexicalCore),
+                    options: [.destructive]
+                )
+            ],
             intentIdentifiers: [],
             options: []
         )
-        let articleReadyCategory = UNNotificationCategory(
-            identifier: Self.articleReadyCategoryIdentifier,
-            actions: [],
+        let articleReady = UNNotificationCategory(
+            identifier: articleReadyCategoryIdentifier,
+            actions: [
+                UNNotificationAction(
+                    identifier: NotificationAction.readArticle,
+                    title: String(localized: "Read article", bundle: .lexicalCore),
+                    options: [.foreground]
+                )
+            ],
             intentIdentifiers: [],
             options: []
         )
-        center.setNotificationCategories([reminderCategory, suggestionCategory, articleReadyCategory])
+        return [reminder, suggestion, articleReady]
     }
 
     private var isRunningTests: Bool {
@@ -125,7 +206,8 @@ public final class BanditScheduler: NSObject, ObservableObject {
     }
 
     public func notificationAuthorizationStatus() async -> UNAuthorizationStatus {
-        await withCheckedContinuation { continuation in
+        if let override = Self.authorizationStatusOverrideForUITests { return override }
+        return await withCheckedContinuation { continuation in
             UNUserNotificationCenter.current().getNotificationSettings { settings in
                 continuation.resume(returning: settings.authorizationStatus)
             }
@@ -154,14 +236,26 @@ public final class BanditScheduler: NSObject, ObservableObject {
         }
     }
 
+    /// Cancels every pending and delivered app-owned notification (reminders,
+    /// suggestions, article-ready) and drops routes staged by any of them.
     @MainActor
-    public func cancelOutOfAppReminderNotifications() {
+    public func cancelAppOwnedNotifications() {
+        pendingRoutes?.discardAll()
         if isRunningTests {
             UserDefaults.standard.removeObject(forKey: testReminderIDsKey)
+            UserDefaults.standard.removeObject(forKey: testArticleReadyIDsKey)
             return
         }
 
-        removeAppOwnedReminderRequests()
+        // The center isn't Sendable, so each callback fetches it rather than capturing it.
+        UNUserNotificationCenter.current().getPendingNotificationRequests { requests in
+            let ids = requests.filter(Self.isAppOwnedRequest).map(\.identifier)
+            if !ids.isEmpty { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids) }
+        }
+        UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
+            let ids = delivered.map(\.request).filter(Self.isAppOwnedRequest).map(\.identifier)
+            if !ids.isEmpty { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids) }
+        }
     }
 
     @MainActor
@@ -171,60 +265,54 @@ public final class BanditScheduler: NSObject, ObservableObject {
         nowOverride: Date? = nil,
         lastInteractiveDateOverride: Date? = nil,
         interactiveReviewDatesOverride: [Date]? = nil,
+        dueReviewDatesOverride: [Date]? = nil,
         calendar: Calendar = .current
     ) {
         let referenceDate = nowOverride ?? Date()
+        let cadence = ReminderCadence(defaults: .standard)
 
         if isRunningTests {
             let status = authorizationStatusOverride ?? .authorized
             if notificationsEnabled && authorizationAllowsDelivery(status) {
-                let reviewedInteractiveDays = normalizedDaySet(
-                    from: interactiveReviewDatesOverride ?? [],
-                    calendar: calendar
-                )
                 let plans = buildReminderPlan(
                     now: referenceDate,
                     lastInteractiveDate: lastInteractiveDateOverride,
-                    reviewedInteractiveDays: reviewedInteractiveDays,
+                    reviewedInteractiveDays: normalizedDaySet(from: interactiveReviewDatesOverride ?? [], calendar: calendar),
+                    dueReviewDates: dueReviewDatesOverride ?? [],
+                    cadence: cadence,
                     horizonDays: 14,
                     calendar: calendar
                 )
                 UserDefaults.standard.set(plans.map(\.identifier), forKey: testReminderIDsKey)
             } else {
-                UserDefaults.standard.removeObject(forKey: testReminderIDsKey)
+                cancelAppOwnedNotifications()
             }
             return
         }
 
-        guard notificationsEnabled else {
-            cancelOutOfAppReminderNotifications()
-            return
-        }
-
         let status = authorizationStatusOverride ?? .notDetermined
-        guard authorizationAllowsDelivery(status) else {
-            cancelOutOfAppReminderNotifications()
+        guard notificationsEnabled, authorizationAllowsDelivery(status) else {
+            cancelAppOwnedNotifications()
             return
         }
 
         let modelContext = ModelContext(Persistence.sharedModelContainer)
         let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
-        let lastInteractiveDate = lastInteractiveDateOverride ?? latestInteractiveReviewDate(
-            userId: activeProfile.userId,
-            modelContext: modelContext
-        )
+        let userId = activeProfile.userId
+        let lastInteractiveDate = lastInteractiveDateOverride
+            ?? latestInteractiveReviewDate(userId: userId, modelContext: modelContext)
         let reviewedInteractiveDays = normalizedDaySet(
-            from: interactiveReviewDatesOverride ?? interactiveReviewDates(
-                userId: activeProfile.userId,
-                modelContext: modelContext
-            ),
+            from: interactiveReviewDatesOverride ?? interactiveReviewDates(userId: userId, modelContext: modelContext),
             calendar: calendar
         )
+        let dueReviewDates = dueReviewDatesOverride ?? dueReviewDates(userId: userId, modelContext: modelContext)
 
         let plans = buildReminderPlan(
             now: referenceDate,
             lastInteractiveDate: lastInteractiveDate,
             reviewedInteractiveDays: reviewedInteractiveDays,
+            dueReviewDates: dueReviewDates,
+            cadence: cadence,
             horizonDays: 14,
             calendar: calendar
         )
@@ -235,7 +323,8 @@ public final class BanditScheduler: NSObject, ObservableObject {
         )
         scheduleReminderPlans(
             plans,
-            suggestionPayloadByIdentifier: suggestionPayloadByIdentifier
+            suggestionPayloadByIdentifier: suggestionPayloadByIdentifier,
+            dailyGoal: AppPreferences.shared.dailyGoal
         )
     }
 
@@ -286,7 +375,7 @@ public final class BanditScheduler: NSObject, ObservableObject {
         let status = authorizationStatusOverride ?? .notDetermined
         guard authorizationAllowsDelivery(status) else { return }
 
-        let identifier = "LEXICAL_ARTICLE_READY_\(normalizedArticleId)"
+        let identifier = Self.articleReadyIdentifierPrefix + normalizedArticleId
 
         if isRunningTests {
             var ids = debugArticleReadyIdentifiersForTesting()
@@ -299,8 +388,10 @@ public final class BanditScheduler: NSObject, ObservableObject {
 
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let content = UNMutableNotificationContent()
-        content.title = "New article is ready"
-        content.body = trimmedTitle.isEmpty ? "Your latest reading article is ready." : trimmedTitle
+        content.title = String(localized: "New article is ready", bundle: .lexicalCore)
+        content.body = trimmedTitle.isEmpty
+            ? String(localized: "Your latest reading article is ready.", bundle: .lexicalCore)
+            : trimmedTitle
         content.sound = .default
         content.categoryIdentifier = Self.articleReadyCategoryIdentifier
         content.userInfo = [
@@ -325,131 +416,112 @@ public final class BanditScheduler: NSObject, ObservableObject {
         UserDefaults.standard.stringArray(forKey: testArticleReadyIDsKey) ?? []
     }
 
-    public func consumePendingNotificationRoute() -> String? {
-        let defaults = UserDefaults.standard
-        guard let route = defaults.string(forKey: pendingRouteKey) else {
+    /// Applies a tapped notification or action: foreground outcomes stage an
+    /// `AppRoute` that `AppRouter` consumes; deck actions write immediately.
+    @MainActor
+    public func handleNotificationResponse(_ response: UNNotificationResponse, modelContext: ModelContext? = nil) {
+        let userInfo = response.notification.request.content.userInfo
+        guard let outcome = Self.notificationOutcome(actionIdentifier: response.actionIdentifier, userInfo: userInfo) else {
+            return
+        }
+        do {
+            switch outcome {
+            case .route(let route):
+                try pendingRoutes?.stage(route)
+            case .addToDeck(let payload):
+                let context = modelContext ?? ModelContext(Persistence.sharedModelContainer)
+                try NotificationTriageService().addToDeck(payload, modelContext: context)
+            case .ignoreWord(let payload):
+                let context = modelContext ?? ModelContext(Persistence.sharedModelContainer)
+                try NotificationTriageService().ignoreWord(payload, modelContext: context)
+            }
+        } catch {
+            print("BanditScheduler: notification action failed: \(error)")
+        }
+    }
+
+    public static func notificationOutcome(actionIdentifier: String, userInfo: [AnyHashable: Any]) -> NotificationOutcome? {
+        let payload = NotificationTriageService().payload(from: userInfo)
+        switch actionIdentifier {
+        case NotificationAction.addToDeck:
+            return payload.normalizedLemma == nil ? nil : .addToDeck(payload)
+        case NotificationAction.ignoreWord:
+            return payload.normalizedLemma == nil ? nil : .ignoreWord(payload)
+        case UNNotificationDefaultActionIdentifier,
+             NotificationAction.reviewNow, NotificationAction.revealWord, NotificationAction.readArticle:
+            return appRoute(from: userInfo, payload: payload).map(NotificationOutcome.route)
+        default:
             return nil
         }
-        defaults.removeObject(forKey: pendingRouteKey)
-        return route
     }
 
-    public func handleNotificationResponse(_ response: UNNotificationResponse) {
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else {
-            return
-        }
-
-        let userInfo = response.notification.request.content.userInfo
-        let route = userInfo["route"] as? String
-
-        if route == Self.routeReviewSession {
-            stageRoute(Self.routeReviewSession, event: .lexicalOpenReviewSession)
-            return
-        }
-
-        if route == Self.routePromptCard {
-            let triageService = NotificationTriageService()
-            let payload = triageService.payload(from: userInfo)
-            triageService.stagePromptRoute(payload)
-            return
-        }
-
-        if route == Self.routeReadingTab {
-            stageRoute(Self.routeReadingTab, event: .lexicalOpenReadingTab)
+    private static func appRoute(from userInfo: [AnyHashable: Any], payload: NotificationTriagePayload) -> AppRoute? {
+        switch userInfo["route"] as? String {
+        case Self.routeReviewSession:
+            return .reviewSession
+        case Self.routePromptCard:
+            guard let lemma = payload.normalizedLemma else { return nil }
+            return .promptCard(lemma: lemma, definition: payload.definition)
+        case Self.routeReadingTab:
+            if let raw = userInfo["article_id"] as? String, let id = UUID(uuidString: raw) {
+                return .article(id: id)
+            }
+            return .readingTab
+        default:
+            return nil
         }
     }
 
-    func reminderSlots(forInactiveDay inactiveDay: Int) -> [ReminderSlot] {
-        if inactiveDay <= 1 {
-            return [.nineAM, .twoPM, .eightPM]
-        }
-        if inactiveDay <= 4 {
-            return [.twoPM, .eightPM]
-        }
-        if inactiveDay <= 10 {
-            return [.eightPM]
-        }
-        return []
-    }
+    /// Reminders resume weekly once the learner has been inactive this long.
+    static let extendedInactivityDays = 11
 
-    func shouldScheduleWeeklyNudge(
-        forDate date: Date,
-        calendar: Calendar = .current
-    ) -> Bool {
-        let weekday = calendar.component(.weekday, from: date)
-        return weekday == 3 || weekday == 5 || weekday == 1
-    }
-
+    /// One reminder per day: a review reminder when cards are due that day,
+    /// otherwise a new-word suggestion. Nothing on a day already reviewed.
+    /// After extended inactivity only a weekly nudge remains.
     func buildReminderPlan(
         now: Date = Date(),
         lastInteractiveDate: Date?,
         reviewedInteractiveDays: Set<Date> = [],
+        dueReviewDates: [Date] = [],
+        cadence: ReminderCadence = ReminderCadence(),
         horizonDays: Int = 14,
         calendar: Calendar = .current
     ) -> [ReminderRequestPlan] {
-        let effectiveHorizon = max(0, horizonDays)
-        guard effectiveHorizon > 0 else { return [] }
-
         let startOfToday = calendar.startOfDay(for: now)
         let lastInteractiveDay = lastInteractiveDate.map { calendar.startOfDay(for: $0) } ?? startOfToday
+        let sortedDue = dueReviewDates.sorted()
 
         var plans: [ReminderRequestPlan] = []
-        for dayOffset in 0..<effectiveHorizon {
-            guard let dayDate = calendar.date(byAdding: .day, value: dayOffset, to: startOfToday) else {
+        for dayOffset in 0..<max(0, horizonDays) {
+            guard let day = calendar.date(byAdding: .day, value: dayOffset, to: startOfToday),
+                  let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { continue }
+
+            let inactiveDay = inactiveDayCount(for: day, lastInteractiveDay: lastInteractiveDay, calendar: calendar)
+            if inactiveDay >= Self.extendedInactivityDays, (inactiveDay - Self.extendedInactivityDays) % 7 != 0 {
                 continue
             }
+            if reviewedInteractiveDays.contains(day) { continue }
 
-            let inactiveDay = inactiveDayCount(
-                for: dayDate,
-                lastInteractiveDay: lastInteractiveDay,
-                calendar: calendar
+            var components = calendar.dateComponents([.year, .month, .day], from: day)
+            components.hour = cadence.deliveryHour
+            components.minute = 0
+            components.second = 0
+            guard let fireDate = calendar.date(from: components), fireDate > now else { continue }
+
+            let dueCount = sortedDue.prefix { $0 < nextDay }.count
+            plans.append(
+                ReminderRequestPlan(
+                    identifier: String(
+                        format: "%@%04d%02d%02d_%02d00",
+                        Self.reminderIdentifierPrefix,
+                        components.year ?? 0, components.month ?? 0, components.day ?? 0, cadence.deliveryHour
+                    ),
+                    dateComponents: components,
+                    deliveryKind: dueCount > 0 ? .reviewReminder : .suggestion,
+                    dueCount: dueCount
+                )
             )
-
-            let slots: [ReminderSlot] = {
-                if inactiveDay >= 11 {
-                    return shouldScheduleWeeklyNudge(forDate: dayDate, calendar: calendar) ? [.eightPM] : []
-                }
-                return reminderSlots(forInactiveDay: inactiveDay)
-            }()
-
-            for slot in slots {
-                let dayStart = calendar.startOfDay(for: dayDate)
-                let deliveryKind = slot.deliveryKind
-                if deliveryKind == .reviewReminder && reviewedInteractiveDays.contains(dayStart) {
-                    continue
-                }
-
-                var components = calendar.dateComponents([.year, .month, .day], from: dayDate)
-                components.hour = slot.hour
-                components.minute = slot.minute
-                components.second = 0
-
-                guard let fireDate = calendar.date(from: components), fireDate > now else {
-                    continue
-                }
-
-                let year = components.year ?? 0
-                let month = components.month ?? 0
-                let day = components.day ?? 0
-                let identifier = String(
-                    format: "LEXICAL_REMINDER_%04d%02d%02d_%@",
-                    year,
-                    month,
-                    day,
-                    slot.rawValue
-                )
-
-                plans.append(
-                    ReminderRequestPlan(
-                        identifier: identifier,
-                        dateComponents: components,
-                        slot: slot,
-                        deliveryKind: deliveryKind
-                    )
-                )
-            }
         }
-
         return plans
     }
 
@@ -478,6 +550,15 @@ public final class BanditScheduler: NSObject, ObservableObject {
         return events
             .filter(isInteractiveReviewEvent)
             .map(\.reviewDate)
+    }
+
+    @MainActor
+    func dueReviewDates(userId: String, modelContext: ModelContext) -> [Date] {
+        let descriptor = FetchDescriptor<UserWordState>(
+            predicate: #Predicate { $0.userId == userId }
+        )
+        let states = (try? modelContext.fetch(descriptor)) ?? []
+        return states.filter { $0.status != .ignored }.compactMap(\.nextReviewDate)
     }
 
     private func inactiveDayCount(
@@ -525,10 +606,7 @@ public final class BanditScheduler: NSObject, ObservableObject {
         var assigned: [String: LexicalTargetCandidate] = [:]
         for day in sortedDays {
             guard var dayPlans = plansByDay[day] else { continue }
-            dayPlans.sort { lhs, rhs in
-                if lhs.slot.hour != rhs.slot.hour { return lhs.slot.hour < rhs.slot.hour }
-                return lhs.identifier < rhs.identifier
-            }
+            dayPlans.sort { $0.identifier < $1.identifier }
 
             var usedToday = Set<String>()
             for plan in dayPlans {
@@ -545,16 +623,14 @@ public final class BanditScheduler: NSObject, ObservableObject {
 
     private func scheduleReminderPlans(
         _ plans: [ReminderRequestPlan],
-        suggestionPayloadByIdentifier: [String: LexicalTargetCandidate]
+        suggestionPayloadByIdentifier: [String: LexicalTargetCandidate],
+        dailyGoal: Int
     ) {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { [plans, suggestionPayloadByIdentifier] requests in
-            let existingAppReminderIDs = requests.compactMap { request in
-                if self.isAppOwnedReminderRequest(request) {
-                    return request.identifier
-                }
-                return nil
-            }
+            let existingAppReminderIDs = requests
+                .filter { Self.isAppOwnedRequest($0) && !$0.identifier.hasPrefix(Self.articleReadyIdentifierPrefix) }
+                .map(\.identifier)
 
             if !existingAppReminderIDs.isEmpty {
                 center.removePendingNotificationRequests(withIdentifiers: existingAppReminderIDs)
@@ -567,8 +643,11 @@ public final class BanditScheduler: NSObject, ObservableObject {
 
                 switch plan.deliveryKind {
                 case .reviewReminder:
-                    content.title = "Time to practice"
-                    content.body = "Open Lexical and run a quick review session."
+                    let target = min(plan.dueCount, max(1, dailyGoal))
+                    content.title = String(localized: "Time to practice", bundle: .lexicalCore)
+                    content.body = plan.dueCount == 1
+                        ? String(localized: "1 card is due. A quick review keeps it fresh.", bundle: .lexicalCore)
+                        : String(localized: "\(plan.dueCount) cards are due. Review \(target) to meet today's goal.", bundle: .lexicalCore)
                     content.categoryIdentifier = Self.reminderCategoryIdentifier
                     content.userInfo = [
                         "route": Self.routeReviewSession,
@@ -583,9 +662,9 @@ public final class BanditScheduler: NSObject, ObservableObject {
                     let trimmedDefinition = payload.definition?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                     let titleLemma = payload.lemma.capitalized
 
-                    content.title = "New word suggestion"
+                    content.title = String(localized: "New word suggestion", bundle: .lexicalCore)
                     content.body = trimmedDefinition.isEmpty
-                        ? "Try \(titleLemma) now."
+                        ? String(localized: "Try \(titleLemma) now.", bundle: .lexicalCore)
                         : "\(titleLemma): \(trimmedDefinition)"
                     content.categoryIdentifier = Self.suggestionCategoryIdentifier
 
@@ -614,21 +693,6 @@ public final class BanditScheduler: NSObject, ObservableObject {
         }
     }
 
-    private func removeAppOwnedReminderRequests() {
-        let center = UNUserNotificationCenter.current()
-        center.getPendingNotificationRequests { requests in
-            let reminderIDs = requests.compactMap { request in
-                if self.isAppOwnedReminderRequest(request) {
-                    return request.identifier
-                }
-                return nil
-            }
-            guard !reminderIDs.isEmpty else { return }
-            center.removePendingNotificationRequests(withIdentifiers: reminderIDs)
-            center.removeDeliveredNotifications(withIdentifiers: reminderIDs)
-        }
-    }
-
     private func authorizationAllowsDelivery(_ status: UNAuthorizationStatus) -> Bool {
         status == .authorized || status == .provisional
     }
@@ -649,18 +713,9 @@ public final class BanditScheduler: NSObject, ObservableObject {
         calendar.date(from: plan.dateComponents)
     }
 
-    private func isAppOwnedReminderRequest(_ request: UNNotificationRequest) -> Bool {
-        if request.content.categoryIdentifier == Self.reminderCategoryIdentifier {
-            return true
-        }
-        if request.content.categoryIdentifier == Self.suggestionCategoryIdentifier {
-            return true
-        }
-        return request.identifier.hasPrefix(reminderIdentifierPrefix)
-    }
-
-    private func stageRoute(_ route: String, event: Notification.Name) {
-        UserDefaults.standard.set(route, forKey: pendingRouteKey)
-        NotificationCenter.default.post(name: event, object: nil)
+    private static func isAppOwnedRequest(_ request: UNNotificationRequest) -> Bool {
+        foregroundSuppressedCategories.contains(request.content.categoryIdentifier)
+            || request.identifier.hasPrefix(reminderIdentifierPrefix)
+            || request.identifier.hasPrefix(articleReadyIdentifierPrefix)
     }
 }

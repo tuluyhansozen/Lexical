@@ -118,7 +118,13 @@ public final class UserProfile {
         let normalized = lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !normalized.isEmpty, !ignoredWords.contains(normalized) else { return }
         ignoredWords.append(normalized)
+        touch()
+    }
+
+    /// Bumps the LWW clock and queues the profile for CloudKit upload.
+    public func touch() {
         stateUpdatedAt = Date()
+        CloudSyncStateStore.shared.markProfileDirty(userId: userId)
     }
 
     public func applySubscriptionTier(
@@ -144,7 +150,7 @@ public final class UserProfile {
         stateUpdatedAt = Date()
     }
     /// Resolves the active profile and creates a local fallback profile if none exists yet.
-    @MainActor
+    /// Safe on any SwiftData context; callers own the context's isolation.
     @discardableResult
     public static func resolveActiveProfile(modelContext: ModelContext) -> UserProfile {
         let defaults = UserDefaults(suiteName: Persistence.appGroupIdentifier) ?? .standard
@@ -174,7 +180,6 @@ public final class UserProfile {
         return fallbackProfile
     }
 
-    @MainActor
     private static func fetchProfile(userId: String, modelContext: ModelContext) -> UserProfile? {
         let descriptor = FetchDescriptor<UserProfile>(
             predicate: #Predicate { profile in

@@ -1,123 +1,226 @@
 import Foundation
 
-/// FSRS v4.5 Scheduler Implementation
-/// Handles the math for memory stability and next interval calculation.
+/// FSRS-4.5 scheduler. One internally consistent formula set matching the
+/// Open Spaced Repetition reference implementation (py-fsrs 2.2.0, commit
+/// 7f5a5d3eb5f0bcf8be5258627a5b698d9652211d); golden vectors in
+/// `LexicalCoreTests/Fixtures/fsrs45_golden_vectors.json` pin every branch.
 public actor FSRSV4Engine {
-    
-    public init() {}
+    public static let algorithmVersion = "4.5"
 
-    // FSRS Constants (Default parameters for optimized performance)
+    private static let decay = -0.5
+    private static let factor = 19.0 / 81.0
+
+    private static let stabilityRange = 0.01...36_500.0
+    private static let difficultyRange = 1.0...10.0
+
+    /// Official FSRS-4.5 17-parameter defaults.
     public static let defaultWeights: [Double] = [
-        0.40255, 1.18385, 3.173, 15.69105, 
-        7.19605, 0.5345, 1.4604, 0.0046, 
-        1.54575, 0.1192, 1.01925, 1.9395, 
-        0.09615, 0.3246, 1.37885, 0.03105, 
-        2.7068
+        0.4872, 1.4003, 3.7145, 13.8206,
+        5.1618, 1.2298, 0.8975, 0.031,
+        1.6474, 0.1367, 1.0461, 2.1072,
+        0.0793, 0.3246, 1.587, 0.2272, 2.8755
     ]
 
+    public init() {}
+
+    /// Exactly 17 weights are required; any other count falls back to the
+    /// defaults wholesale, and non-finite/non-positive entries fall back per
+    /// index.
     public nonisolated static func resolvedWeights(_ weights: [Double]?) -> [Double] {
-        guard let weights, weights.count >= defaultWeights.count else {
+        guard let weights, weights.count == defaultWeights.count else {
             return defaultWeights
         }
-
-        let candidate = Array(weights.prefix(defaultWeights.count))
-        return zip(candidate, defaultWeights).map { value, fallback in
+        return zip(weights, defaultWeights).map { value, fallback in
             guard value.isFinite, value > 0 else { return fallback }
             return value
         }
     }
-    
+
     public struct FSRSState: Sendable {
         public let stability: Double
         public let difficulty: Double
         public let retrievability: Double
     }
-    
-    /// Calculate the next state based on current parameters and grade
+
+    /// FSRS-4.5 forgetting curve: R = (1 + 19/81 · t/S)^(-0.5).
+    public nonisolated static func retrievability(
+        stability: Double,
+        elapsedDays: Double
+    ) -> Double {
+        let stability = max(stability, stabilityRange.lowerBound)
+        let elapsed = max(elapsedDays, 0)
+        return pow(1 + factor * elapsed / stability, decay)
+    }
+
+    public nonisolated static func initialStability(
+        rating: FSRSRating,
+        weights: [Double]? = nil
+    ) -> Double {
+        let resolved = resolvedWeights(weights)
+        return clampStability(max(resolved[rating.rawValue - 1], 0.1))
+    }
+
+    public nonisolated static func initialDifficulty(
+        rating: FSRSRating,
+        weights: [Double]? = nil
+    ) -> Double {
+        let resolved = resolvedWeights(weights)
+        return clampDifficulty(resolved[4] - resolved[5] * Double(rating.rawValue - 3))
+    }
+
+    public nonisolated static func meanReversion(
+        initial: Double,
+        current: Double,
+        weights: [Double]? = nil
+    ) -> Double {
+        let resolved = resolvedWeights(weights)
+        return resolved[7] * initial + (1 - resolved[7]) * current
+    }
+
+    public nonisolated static func nextDifficulty(
+        difficulty: Double,
+        rating: FSRSRating,
+        weights: [Double]? = nil
+    ) -> Double {
+        let resolved = resolvedWeights(weights)
+        let updated = difficulty - resolved[6] * Double(rating.rawValue - 3)
+        return clampDifficulty(
+            meanReversion(initial: resolved[4], current: updated, weights: resolved)
+        )
+    }
+
+    /// Successful review (Hard/Good/Easy). Uses the pre-update difficulty,
+    /// matching the reference scheduler.
+    public nonisolated static func recallStability(
+        stability: Double,
+        difficulty: Double,
+        retrievability: Double,
+        rating: FSRSRating,
+        weights: [Double]? = nil
+    ) -> Double {
+        let resolved = resolvedWeights(weights)
+        let stability = clampStability(stability)
+        let hardPenalty = rating == .hard ? resolved[15] : 1
+        let easyBonus = rating == .easy ? resolved[16] : 1
+        let growth = exp(resolved[8])
+            * (11 - difficulty)
+            * pow(stability, -resolved[9])
+            * (exp(resolved[10] * (1 - retrievability)) - 1)
+        return clampStability(
+            stability * (1 + growth * hardPenalty * easyBonus)
+        )
+    }
+
+    /// Lapse (Again). Uses the pre-update difficulty, matching the reference.
+    public nonisolated static func lapseStability(
+        stability: Double,
+        difficulty: Double,
+        retrievability: Double,
+        weights: [Double]? = nil
+    ) -> Double {
+        let resolved = resolvedWeights(weights)
+        let stability = clampStability(stability)
+        return clampStability(
+            resolved[11]
+                * pow(difficulty, -resolved[12])
+                * (pow(stability + 1, resolved[13]) - 1)
+                * exp(resolved[14] * (1 - retrievability))
+        )
+    }
+
     public func nextState(
-        currentStability: Double,
-        currentDifficulty: Double,
-        recalled: Bool,
-        grade: Int,
+        state: FSRSMemoryState,
+        rating: FSRSRating,
         daysElapsed: Double,
         weights: [Double]? = nil
     ) -> FSRSState {
-        let w = Self.resolvedWeights(weights)
-        
-        let retention = forgettingCurve(daysElapsed: daysElapsed, stability: currentStability)
-        
-        // 1. Update Difficulty
-        var nextD = currentDifficulty - w[6] * (Double(grade) - 3.0)
-        nextD = w[5] * currentDifficulty + (1 - w[5]) * nextD
-        // Mean reversion constraint
-        // Clamp 1..10
-        nextD = min(max(nextD, 1.0), 10.0)
-        
-        // 2. Update Stability
-        var nextS: Double = 0.0
-        
-        if recalled {
-            // Success (Grade 3 or 4)
-            // S' = S * (1 + exp(w8) * (11-D) * S^-w9 * (exp(w10 * (1-R)) - 1))
-            // Simplified reference impl:
-            // Standard FSRS 4.5:
-            // If grade >= 3
-            
-            let factor = exp(w[8]) * (11 - nextD) * pow(currentStability, -w[9]) * (exp(w[10] * (1 - retention)) - 1)
-            nextS = currentStability * (1 + factor)
-             
-            // Easy Bonus (Grade 4)
-            if grade == 4 {
-                nextS *= w[13] // hard_penalty is usually for 'Hard' pass, but standard FSRS 'Easy' might enforce boost
-                // Using simplified formula from skill file expectation if complex one is too risky?
-                // Skill file said: "S' = S * (1 + hard_penalty * stability_boost)"
-                // Let's stick to a robust standard implementation logic.
-            }
+        Self.transition(
+            state: state,
+            rating: rating,
+            daysElapsed: daysElapsed,
+            weights: weights
+        )
+    }
+
+    /// Pure, synchronous transition. Serialized writers use this directly so
+    /// their critical sections contain no suspension points.
+    public nonisolated static func transition(
+        state: FSRSMemoryState,
+        rating: FSRSRating,
+        daysElapsed: Double,
+        weights: [Double]? = nil
+    ) -> FSRSState {
+        let resolved = Self.resolvedWeights(weights)
+
+        if state.isFirstReview {
+            return FSRSState(
+                stability: Self.initialStability(rating: rating, weights: resolved),
+                difficulty: Self.initialDifficulty(rating: rating, weights: resolved),
+                retrievability: 1.0
+            )
+        }
+
+        let stability = Self.clampStability(state.stability)
+        let difficulty = Self.clampDifficulty(state.difficulty)
+        let retention = Self.retrievability(
+            stability: stability,
+            elapsedDays: daysElapsed
+        )
+
+        let nextStability: Double
+        if rating.isRecall {
+            nextStability = Self.recallStability(
+                stability: stability,
+                difficulty: difficulty,
+                retrievability: retention,
+                rating: rating,
+                weights: resolved
+            )
         } else {
-            // Fail (Grade 1 or 2 in this simplified logic, though Grade 2 is "Hard" pass usually. 
-            // In typical FSRS/Anki: 1=Again(Fail), 2=Hard(Pass), 3=Good(Pass), 4=Easy(Pass)
-            // Skill file says: "Brain Boost Trigger: Grade 1 or 2"
-            // So we treat 1 and 2 as "Reset" or "Short interval" logic, BUT
-            // FSRS math treats 2 as a PASS with high difficulty penalty?
-            // Actually, the user's implementation plan says 4 buttons: Again, Hard, Good, Easy.
-            // Standard FSRS: 1=Fail, 2,3,4=Pass.
-            // But Brain Boost wants to queue Re-Insert on Grade 2.
-            // Checks: "Trigger: Grade 1 (Again) or 2 (Hard)."
-            // "S' = min(S * retention_factor, max_fail_stability)" for Fail.
-            
-            // We will treat Grade 1 as TRUE FAIL. Grade 2 as PASS but with penalty?
-            // "Loop until Grade >= 3". So Grade 2 is treated as "Not graduated yet" for the sessions.
-            
-            // For Stability calculation purposes:
-            // Use standard FSRS logic:
-            if grade == 1 {
-                 // S_new = w11 * D^-w12 * ((S+1)^w13 - 1) * exp(w14 * (1-R))
-                 // Simplified:
-                 nextS = w[11] * pow(nextD, -w[12]) * (pow(currentStability + 1, w[13]) - 1) * exp(w[14] * (1 - retention))
-                 nextS = min(nextS, currentStability) // Constrain
-            } else {
-                // Grade 2 (Hard) is technically a pass in FSRS math usually, but we might want to penalize S growth.
-                // Re-using success formula with Hard penalty
-                 let factor = exp(w[8]) * (11 - nextD) * pow(currentStability, -w[9]) * (exp(w[10] * (1 - retention)) - 1)
-                 nextS = currentStability * (1 + factor * w[15]) // w15 is hard penalty
-            }
+            nextStability = Self.lapseStability(
+                stability: stability,
+                difficulty: difficulty,
+                retrievability: retention,
+                weights: resolved
+            )
         }
 
         return FSRSState(
-            stability: max(0.1, nextS),
-            difficulty: nextD,
+            stability: nextStability,
+            difficulty: Self.nextDifficulty(
+                difficulty: difficulty,
+                rating: rating,
+                weights: resolved
+            ),
             retrievability: retention
         )
     }
-    
-    /// Calculate days until retrievability drops to target r
-    public func nextInterval(stability: Double, requestRetention: Double = 0.9) -> Double {
-        // I = S/19 * (1/r - 1) doesn't match w-params often.
-        // Standard formula: I = S * 9 * (1/r - 1)
-        return stability * 9 * (1 / requestRetention - 1)
+
+    /// Exact inverse of the FSRS-4.5 forgetting curve:
+    /// I = S/factor · (r^(1/decay) − 1).
+    public func nextInterval(
+        stability: Double,
+        requestRetention: Double = 0.9
+    ) -> Double {
+        Self.interval(stability: stability, requestRetention: requestRetention)
     }
-    
-    private func forgettingCurve(daysElapsed: Double, stability: Double) -> Double {
-        return pow(1 + 19 * daysElapsed / stability, -1)
+
+    public nonisolated static func interval(
+        stability: Double,
+        requestRetention: Double = 0.9
+    ) -> Double {
+        let stability = clampStability(stability)
+        let retention = min(max(requestRetention, 0.5), 0.995)
+        return stability / factor * (pow(retention, 1 / decay) - 1)
+    }
+
+    private nonisolated static func clampStability(_ value: Double) -> Double {
+        guard value.isFinite else { return stabilityRange.lowerBound }
+        return min(max(value, stabilityRange.lowerBound), stabilityRange.upperBound)
+    }
+
+    private nonisolated static func clampDifficulty(_ value: Double) -> Double {
+        guard value.isFinite else { return difficultyRange.upperBound }
+        return min(max(value, difficultyRange.lowerBound), difficultyRange.upperBound)
     }
 }

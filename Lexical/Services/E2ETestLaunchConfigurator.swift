@@ -20,23 +20,7 @@ enum E2ETestLaunchConfigurator {
             resetPersistentState()
         }
 
-        if arguments.contains("--lexical-e2e-show-onboarding") {
-            setOnboardingCompleted(false)
-        }
-
-        if arguments.contains("--lexical-e2e-onboarding-premium-step") {
-            setOnboardingCompleted(false)
-            UserDefaults.standard.set(
-                OnboardingStep.premiumOffer.rawValue,
-                forKey: OnboardingStorageKeys.currentStep
-            )
-            UserDefaults.standard.set(3_000, forKey: OnboardingStorageKeys.calibrationRank)
-            UserDefaults.standard.set(0.72, forKey: OnboardingStorageKeys.calibrationConfidence)
-        }
-
-        if arguments.contains("--lexical-e2e-complete-onboarding") {
-            setOnboardingCompleted(true)
-        }
+        applyOnboardingFlags(arguments)
 
         if arguments.contains(regularUsageScenarioFlag) {
             applyRegularUsageScenario()
@@ -46,9 +30,62 @@ enum E2ETestLaunchConfigurator {
             applyReadingState(tier: .premium, generatedCountInWindow: 0)
         }
 
+        if arguments.contains("--lexical-e2e-explore-fixture") {
+            applyExploreFixture()
+        }
+
+        if arguments.contains("--lexical-e2e-notifications-denied") {
+            BanditScheduler.authorizationStatusOverrideForUITests = .denied
+        }
+
         if arguments.contains("--lexical-e2e-pending-prompt") {
-            UserDefaults.standard.set("spec", forKey: "lexical.pending_prompt_lemma")
-            UserDefaults.standard.set("to inspect carefully", forKey: "lexical.pending_prompt_definition")
+            _ = try? PendingRouteStore.appGroup()?.stage(.promptCard(lemma: "spec", definition: "to inspect carefully"))
+        }
+    }
+
+    /// One real root family so Explore renders resolver data without seeding.
+    private static func applyExploreFixture() {
+        let context = ModelContext(Persistence.sharedModelContainer)
+        deleteAll(MorphologicalRoot.self, in: context)
+        deleteAll(LexemeDefinition.self, in: context)
+        context.insert(MorphologicalRoot(
+            rootId: 1, root: "spec",
+            basicMeaning: "A morphological root tied to seeing, looking, and observation.",
+            wordIds: [1, 2, 3, 4]
+        ))
+        // "spectrolexis" is invented: it exists in no seed bundle, so its
+        // metadata stays missing and the unavailable states can be tested.
+        let members = [
+            "spectator": "A person who watches at a show, game, or other event.",
+            "retrospect": "A survey or review of a past course of events.",
+            "spectacle": "A visually striking performance or display.",
+            "spectrolexis": "A fixture-only word with no seed metadata."
+        ]
+        for (seedId, lemma) in ["spectator", "retrospect", "spectacle", "spectrolexis"].enumerated() {
+            context.insert(LexemeDefinition(lemma: lemma, seedId: seedId + 1, rank: 2_400, basicMeaning: members[lemma]))
+        }
+        try? context.save()
+    }
+
+    private static func applyOnboardingFlags(_ arguments: Set<String>) {
+        if arguments.contains("--lexical-e2e-show-onboarding") {
+            setOnboardingCompleted(false)
+        }
+
+        // Jump straight to a later step with calibration already done.
+        let stepFlags: [(flag: String, step: OnboardingStep)] = [
+            ("--lexical-e2e-onboarding-premium-step", .premiumOffer),
+            ("--lexical-e2e-onboarding-interests-step", .interests)
+        ]
+        for (flag, step) in stepFlags where arguments.contains(flag) {
+            setOnboardingCompleted(false)
+            UserDefaults.standard.set(step.rawValue, forKey: OnboardingStorageKeys.currentStep)
+            UserDefaults.standard.set(3_000, forKey: OnboardingStorageKeys.calibrationRank)
+            UserDefaults.standard.set(0.72, forKey: OnboardingStorageKeys.calibrationConfidence)
+        }
+
+        if arguments.contains("--lexical-e2e-complete-onboarding") {
+            setOnboardingCompleted(true)
         }
     }
 
@@ -62,11 +99,9 @@ enum E2ETestLaunchConfigurator {
             OnboardingStorageKeys.calibrationConfidence,
             OnboardingStorageKeys.flowVersion,
             "userName",
-            "lexical.pending_prompt_lemma",
-            "lexical.pending_prompt_definition",
-            "lexical.pending_notification_route",
             UserProfile.activeUserDefaultsKey
         ]
+        PendingRouteStore.appGroup()?.discardAll()
 
         let stores = [
             UserDefaults.standard,
@@ -100,6 +135,10 @@ enum E2ETestLaunchConfigurator {
         deleteAll(ReviewEvent.self, in: context)
         deleteAll(ReviewLog.self, in: context)
         deleteAll(DiscoveredLexeme.self, in: context)
+        // UI-test launches skip seeding, so vocabulary present here is fixture
+        // data from an earlier run; a reset must not let it leak across tests.
+        deleteAll(MorphologicalRoot.self, in: context)
+        deleteAll(LexemeDefinition.self, in: context)
 
         try? context.save()
     }

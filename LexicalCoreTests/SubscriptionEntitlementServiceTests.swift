@@ -5,6 +5,13 @@ import XCTest
 
 @MainActor
 final class SubscriptionEntitlementServiceTests: XCTestCase {
+    func testArticleProofUsesConfiguredStoreKitProducts() async {
+        let client = FakeSubscriptionStoreKitClient()
+        let service = SubscriptionEntitlementService(storeKitClient: client, productIDs: ["premium.test"])
+        let proof = await service.currentVerifiedTransactionJWS()
+        XCTAssertEqual(proof, "verified-test-jws")
+        XCTAssertEqual(client.proofProductIDs, ["premium.test"])
+    }
     private let activeUserDefaultsKey = UserProfile.activeUserDefaultsKey
 
     override func setUp() {
@@ -280,7 +287,7 @@ final class SubscriptionEntitlementServiceTests: XCTestCase {
 
     private func makeInMemoryContainer() throws -> ModelContainer {
         let schema = Schema(LexicalSchemaV6.models)
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
@@ -301,6 +308,11 @@ final class SubscriptionEntitlementServiceTests: XCTestCase {
 
 @MainActor
 private final class FakeSubscriptionStoreKitClient: SubscriptionStoreKitClient {
+    var proofProductIDs: Set<String> = []
+    func currentVerifiedTransactionJWS(for productIDs: Set<String>) async -> String? {
+        proofProductIDs = productIDs
+        return "verified-test-jws"
+    }
     var purchaseOutcome: SubscriptionStoreKitPurchaseOutcome = .userCancelled
     var currentEntitlementRecords: [SubscriptionEntitlementRecord] = []
     var renewalStatusSnapshots: [SubscriptionRenewalStatusSnapshot] = []

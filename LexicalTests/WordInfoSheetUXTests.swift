@@ -14,6 +14,51 @@ final class WordInfoSheetUXTests: XCTestCase {
         super.tearDown()
     }
 
+    func testMissingPartOfSpeechIsLabeledUnavailableNeverGuessed() {
+        XCTAssertEqual(WordDetailPresentation.partOfSpeechText(nil), "Part of speech unavailable")
+        XCTAssertEqual(WordDetailPresentation.partOfSpeechText("  "), "Part of speech unavailable")
+        XCTAssertEqual(WordDetailPresentation.partOfSpeechText("Verb"), "verb")
+        XCTAssertNotEqual(WordDetailPresentation.partOfSpeechText(nil), "noun")
+    }
+
+    func testIPAIsOmittedWhenAbsentAndSlashedWhenPresent() {
+        XCTAssertNil(WordDetailPresentation.ipaText(nil))
+        XCTAssertNil(WordDetailPresentation.ipaText(" "))
+        XCTAssertEqual(WordDetailPresentation.ipaText("spek"), "/spek/")
+        XCTAssertEqual(WordDetailPresentation.ipaText("/spek/"), "/spek/")
+        XCTAssertEqual(WordDetailPresentation.ipaText("[weɪ]"), "/weɪ/", "phonetic brackets are not wrapped in slashes")
+        XCTAssertEqual(WordDetailPresentation.ipaText("/rɪˈkruːt.mənt /"), "/rɪˈkruːt.mənt/")
+    }
+
+    func testExampleSpeechIsOnlyOfferedWithARealSentence() {
+        XCTAssertFalse(WordDetailPresentation.canReadExample([]))
+        XCTAssertFalse(WordDetailPresentation.canReadExample(["  "]))
+        XCTAssertTrue(WordDetailPresentation.canReadExample(["The spectator waited."]))
+    }
+
+    func testBuilderPreservesMissingMetadata() throws {
+        let card = ReviewCard(
+            lemma: "zzzunknownword", contextSentence: "", definition: nil, stability: 0, difficulty: 0.3,
+            lastReviewDate: nil, createdAt: Date(), status: .new
+        )
+        let container = try ModelContainer(
+            for: Schema(LexicalSchemaV6.models),
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)]
+        )
+        let data = WordDetailDataBuilder.build(for: card, modelContext: ModelContext(container), seedLookup: { _ in nil })
+        XCTAssertNil(data.partOfSpeech, "the builder must not invent a part of speech")
+        XCTAssertNil(data.ipa)
+
+        let placeholderCard = ReviewCard(
+            lemma: "zzzunknownword", contextSentence: ReviewCard.placeholderPrompt(for: "zzzunknownword"), definition: nil,
+            stability: 0, difficulty: 0.3, lastReviewDate: nil, createdAt: Date(), status: .new
+        )
+        let placeholderData = WordDetailDataBuilder.build(
+            for: placeholderCard, modelContext: ModelContext(container), seedLookup: { _ in nil }
+        )
+        XCTAssertTrue(placeholderData.sentences.isEmpty, "a prompt placeholder is not an example sentence")
+    }
+
     func testShortPayloadUsesDynamicFractionDetent() {
         let data = WordDetailData(
             lemma: "brief",
@@ -315,7 +360,7 @@ final class WordInfoSheetUXTests: XCTestCase {
 
     private func makeInMemoryContainer() throws -> ModelContainer {
         let schema = Schema(LexicalSchemaV6.models)
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(
             for: schema,
             migrationPlan: LexicalMigrationPlan.self,

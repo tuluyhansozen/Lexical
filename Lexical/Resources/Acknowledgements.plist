@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<array>
+	<dict>
+		<key>id</key>
+		<string>wiktionary</string>
+		<key>title</key>
+		<string>Wiktionary</string>
+		<key>notice</key>
+		<string>Definitions, pronunciations (IPA), parts of speech, and synonyms are derived from Wiktionary (https://en.wiktionary.org), by Wiktionary contributors, extracted with wiktextract and published by Kaikki.org (Tatu Ylonen). Changes: entries were selected, trimmed, and normalized. The derived word data is available under the same license.</string>
+		<key>license</key>
+		<string>Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)</string>
+		<key>licenseURL</key>
+		<string>https://creativecommons.org/licenses/by-sa/4.0/</string>
+	</dict>
+	<dict>
+		<key>id</key>
+		<string>tatoeba</string>
+		<key>title</key>
+		<string>Tatoeba</string>
+		<key>notice</key>
+		<string>Some example sentences come from the Tatoeba Project (https://tatoeba.org), by Tatoeba contributors. Changes: whitespace normalized and target words located.</string>
+		<key>license</key>
+		<string>Creative Commons Attribution 2.0 France (CC BY 2.0 FR)</string>
+		<key>licenseURL</key>
+		<string>https://creativecommons.org/licenses/by/2.0/fr/</string>
+	</dict>
+	<dict>
+		<key>id</key>
+		<string>norvig</string>
+		<key>title</key>
+		<string>Word frequency data</string>
+		<key>notice</key>
+		<string>Word frequency ranks are derived from the single-word counts published by Peter Norvig (https://norvig.com/ngrams/), computed from the Google Web Trillion Word Corpus.</string>
+		<key>license</key>
+		<string>As published at norvig.com/ngrams</string>
+		<key>licenseURL</key>
+		<string>https://norvig.com/ngrams/</string>
+	</dict>
+</array>
+</plist>

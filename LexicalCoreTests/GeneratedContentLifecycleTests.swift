@@ -1,10 +1,51 @@
 import Foundation
 import SwiftData
 import XCTest
+@testable import LexicalCore
 
 @MainActor
 final class GeneratedContentLifecycleTests: XCTestCase {
     private let ttlWindow: TimeInterval = 72 * 60 * 60
+
+    func testRealStoreKeepsNewestUnsavedUntilReplacementAndNeverExpiresBookmarks() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: GeneratedContent.self, configurations: configuration)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let store = ArticleStore(modelContainer: container, now: { now })
+        let old = GeneratedArticle(
+            title: "Last available article", content: "Still readable", targetWords: [], category: "Science",
+            generatedDate: now.addingTimeInterval(-10 * 86_400), difficultyScore: 0.5
+        )
+        var bookmark = old
+        bookmark.id = UUID()
+        bookmark.isSaved = true
+        try await store.save(old)
+        try await store.save(bookmark)
+        let initial = try await store.loadAll()
+        XCTAssertEqual(Set(initial.map(\.id)), [old.id, bookmark.id])
+
+        let replacement = GeneratedArticle(
+            title: "Replacement", content: "New reading", targetWords: [], category: "Science",
+            generatedDate: now, difficultyScore: 0.5
+        )
+        try await store.save(replacement)
+        let afterReplacement = try await store.loadAll()
+        XCTAssertEqual(Set(afterReplacement.map(\.id)), [replacement.id, bookmark.id])
+        let expired = try await store.load(id: old.id)
+        XCTAssertNil(expired)
+    }
+
+    func testIdempotentArticleSavePreservesUserBookmark() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: GeneratedContent.self, configurations: configuration)
+        let store = ArticleStore(modelContainer: container)
+        let article = GeneratedArticle(title: "Article", content: "Body", targetWords: [], category: "Science", difficultyScore: 0.5)
+        try await store.save(article)
+        try await store.setSaved(article.id)
+        try await store.save(article)
+        let restored = try await store.load(id: article.id)
+        XCTAssertTrue(try XCTUnwrap(restored).isSaved)
+    }
 
     func testCRUDGeneratedContentRecord() throws {
         let container = try makeInMemoryV4Container()
@@ -117,13 +158,13 @@ final class GeneratedContentLifecycleTests: XCTestCase {
 
     private func makeInMemoryV4Container() throws -> ModelContainer {
         let schema = Schema(GeneratedContentSchemaV4.models)
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
     private func makeMigratedV4Container(storeURL: URL) throws -> ModelContainer {
         let schema = Schema(GeneratedContentSchemaV4.models)
-        let configuration = ModelConfiguration(url: storeURL, allowsSave: true)
+        let configuration = ModelConfiguration(url: storeURL, allowsSave: true, cloudKitDatabase: .none)
         return try ModelContainer(
             for: schema,
             migrationPlan: GeneratedContentMigrationPlan.self,
@@ -133,7 +174,7 @@ final class GeneratedContentLifecycleTests: XCTestCase {
 
     private func seedV3Store(at storeURL: URL) throws {
         let schema = Schema(GeneratedContentSchemaV3.models)
-        let configuration = ModelConfiguration(url: storeURL, allowsSave: true)
+        let configuration = ModelConfiguration(url: storeURL, allowsSave: true, cloudKitDatabase: .none)
         let container = try ModelContainer(for: schema, configurations: [configuration])
         let context = container.mainContext
 

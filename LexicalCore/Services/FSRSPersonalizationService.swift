@@ -30,7 +30,6 @@ public struct FSRSPersonalizationService {
 
     public init() {}
 
-    @MainActor
     public func personalizedWeights(
         for profile: UserProfile,
         modelContext: ModelContext,

@@ -4,8 +4,10 @@ import LexicalCore
 
 struct ArticleCardView: View {
     let article: GeneratedArticle
+    var onOpen: (UUID) -> Void = { _ in }
     @Environment(\.modelContext) private var modelContext
-    @State private var showReader = false
+    @State private var bookmarkError: String?
+    @State private var isSaving = false
     @State private var wordStatuses: [String: UserWordStatus] = [:]
     @State private var isSavedOverride: Bool?
     private let articleStore = ArticleStore()
@@ -25,9 +27,9 @@ struct ArticleCardView: View {
 
                 HStack(spacing: 4) {
                     Image(systemName: "clock")
-                        .font(.system(size: 9, weight: .regular))
+                        .scaledSystemFont(size: 9, weight: .regular)
                     Text(estimatedReadTimeLabel)
-                        .font(.system(size: 12, weight: .regular))
+                        .scaledSystemFont(size: 12, weight: .regular)
                         .tracking(0.62)
                 }
                 .foregroundStyle(Color.uiTextSecondary)
@@ -48,7 +50,7 @@ struct ArticleCardView: View {
 
             // Excerpt with highlighted words
             Text(highlightedExcerpt)
-                .font(.system(size: 14, weight: .regular))
+                .scaledSystemFont(size: 14, weight: .regular)
                 .tracking(-0.15)
                 .lineSpacing(22.75 - 14) // line-height 22.75
                 .foregroundStyle(Color.uiTextSecondary)
@@ -60,7 +62,7 @@ struct ArticleCardView: View {
             // Continue Reading link + bookmark
             HStack(alignment: .center) {
                 Text("Continue Reading \u{2192}")
-                    .font(.system(size: 14, weight: .medium))
+                    .scaledSystemFont(size: 14, weight: .medium)
                     .foregroundStyle(Color.uiAccentPrimary.opacity(0.71))
                     .accessibilityLabel("Continue reading \(article.title)")
                     .accessibilityHint("Opens the full article reader.")
@@ -71,13 +73,14 @@ struct ArticleCardView: View {
                     toggleSaved()
                 } label: {
                     Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledSystemFont(size: 14, weight: .semibold)
                         .foregroundStyle(isSaved ? Color.uiAccentPrimary : Color.uiTextTertiary)
                         .frame(width: AppButtonTokens.minimumHitTarget, height: AppButtonTokens.minimumHitTarget, alignment: .trailing)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(isSaved ? "Remove bookmark" : "Bookmark article")
+                .disabled(isSaving)
+                .accessibilityLabel(isSaved ? Text("Remove bookmark") : Text("Bookmark article"))
                 .accessibilityHint("Bookmarked articles stay in your feed and never expire.")
                 .accessibilityIdentifier("home.articleCard.bookmark")
             }
@@ -91,34 +94,21 @@ struct ArticleCardView: View {
             openReader()
         }
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("reading.article.\(article.id.uuidString)")
         .accessibilityAction(named: Text("Open article")) {
             openReader()
         }
         .task {
             loadWordStatuses()
         }
-        #if os(iOS)
-        .fullScreenCover(isPresented: $showReader) {
-            NavigationStack {
-                ReaderView(
-                    title: article.title,
-                    content: article.content,
-                    focusLemmas: article.targetWords
-                )
-                .navigationBarTitleDisplayMode(.inline)
-            }
+        .alert("Bookmark could not be saved", isPresented: Binding(
+            get: { bookmarkError != nil }, set: { if !$0 { bookmarkError = nil } }
+        )) {
+            Button("Retry") { toggleSaved() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(bookmarkError ?? "")
         }
-        #else
-        .sheet(isPresented: $showReader) {
-            NavigationStack {
-                ReaderView(
-                    title: article.title,
-                    content: article.content,
-                    focusLemmas: article.targetWords
-                )
-            }
-        }
-        #endif
     }
 
     private var highlightedExcerpt: AttributedString {
@@ -136,10 +126,18 @@ struct ArticleCardView: View {
 
     private func toggleSaved() {
         let newValue = !isSaved
-        isSavedOverride = newValue
+        guard !isSaving else { return }
+        isSaving = true
         let articleID = article.id
         Task {
-            await articleStore.setSaved(articleID, isSaved: newValue)
+            defer { isSaving = false }
+            do {
+                try await articleStore.setSaved(articleID, isSaved: newValue)
+                isSavedOverride = newValue
+                bookmarkError = nil
+            } catch {
+                bookmarkError = String(localized: "The bookmark was not changed. Please retry.")
+            }
         }
     }
 
@@ -148,7 +146,7 @@ struct ArticleCardView: View {
         do {
             let activeUserId = UserProfile.resolveActiveProfile(modelContext: modelContext).userId
             let states = try modelContext.fetch(FetchDescriptor<UserWordState>())
-            
+
             var statuses: [String: UserWordStatus] = [:]
             for state in states {
                 if state.userId == activeUserId, lemmas.contains(state.lemma) {
@@ -182,9 +180,9 @@ struct ArticleCardView: View {
         let fastMinutes = max(1, Int(ceil(Double(wordCount) / 140.0)))
         let slowMinutes = max(fastMinutes, Int(ceil(Double(wordCount) / 110.0)))
         if fastMinutes == slowMinutes {
-            return "\(fastMinutes) min read"
+            return String(localized: "\(fastMinutes) min read")
         }
-        return "\(fastMinutes)-\(slowMinutes) min read"
+        return String(localized: "\(fastMinutes)-\(slowMinutes) min read")
     }
 
     private func highlight(word: String, in text: inout AttributedString) {
@@ -199,38 +197,7 @@ struct ArticleCardView: View {
             .trimmingCharacters(in: .punctuationCharacters.union(.whitespacesAndNewlines))
     }
 
-    @MainActor
-    private func recordArticleExposure() {
-        Task {
-            await articleStore.markViewed(article.id)
-        }
-
-        let uniqueLemmas = Array(
-            Set(
-                article.targetWords
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
-                    .filter { !$0.isEmpty }
-            )
-        )
-
-        guard !uniqueLemmas.isEmpty else { return }
-
-        for lemma in uniqueLemmas {
-            do {
-                _ = try ReviewWriteCoordinator.submitImplicitExposure(
-                    lemma: lemma,
-                    modelContext: modelContext
-                )
-            } catch {
-                print("ArticleCardView: failed implicit exposure write for '\(lemma)': \(error)")
-            }
-        }
-    }
-
-    private func openReader() {
-        recordArticleExposure()
-        showReader = true
-    }
+    private func openReader() { onOpen(article.id) }
 }
 
 #Preview {
@@ -246,12 +213,12 @@ struct ArticleCardView: View {
         isSaved: false
     )
 
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
-        for: UserProfile.self, 
-             UserWordState.self, 
-             ReviewEvent.self, 
-             UsageLedger.self, 
+        for: UserProfile.self,
+             UserWordState.self,
+             ReviewEvent.self,
+             UsageLedger.self,
              LexemeDefinition.self,
              InterestProfile.self,
              GeneratedContent.self,

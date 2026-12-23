@@ -14,7 +14,7 @@ struct ManageInterestsView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(profile.selectedTags, id: \.self) { tag in
-                        Text(tag)
+                        Text(InterestCatalog.displayTitle(for: tag))
                     }
                     .onDelete { indexSet in
                         profile.selectedTags = profile.selectedTags.enumerated().compactMap { pair in
@@ -24,7 +24,7 @@ struct ManageInterestsView: View {
                     }
                 }
             }
-            
+
             Section("Add Interest") {
                 HStack {
                     TextField("New Interest", text: $newTag)

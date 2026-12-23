@@ -27,12 +27,12 @@ extension Color {
     public static var uiAccentDeep: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "5E8A6C") : UIColor(hex: "3B5646")
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "4F7A5C") : UIColor(hex: "3B5646")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "5E8A6C") : NSColor(hex: "3B5646")
+            return isDark ? NSColor(hex: "4F7A5C") : NSColor(hex: "3B5646")
         })
 #else
         Color(hex: "3B5646")
@@ -106,12 +106,12 @@ extension Color {
     public static var uiTextSecondary: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "9B9890") : UIColor(hex: "6B7280")
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "A3A099") : UIColor(hex: "6B7280")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "9B9890") : NSColor(hex: "6B7280")
+            return isDark ? NSColor(hex: "A3A099") : NSColor(hex: "6B7280")
         })
 #else
         Color(hex: "6B7280")
@@ -121,15 +121,15 @@ extension Color {
     public static var uiTextTertiary: Color {
 #if canImport(UIKit)
         Color(uiColor: UIColor { traitCollection in
-            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "6B685F") : UIColor(hex: "9CA3AF")
+            traitCollection.userInterfaceStyle == .dark ? UIColor(hex: "9C9F97") : UIColor(hex: "5F6E75")
         })
 #elseif canImport(AppKit)
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            return isDark ? NSColor(hex: "6B685F") : NSColor(hex: "9CA3AF")
+            return isDark ? NSColor(hex: "9C9F97") : NSColor(hex: "5F6E75")
         })
 #else
-        Color(hex: "9CA3AF")
+        Color(hex: "5F6E75")
 #endif
     }
 
@@ -226,11 +226,28 @@ extension Color {
     /// Hard separator for tab bar border, sheet handle — Figma #3E433E
     public static var uiSeparatorHard: Color { Color(hex: "3E433E") }
 
-    /// Article reader body text — Figma #364153
-    public static var readerBodyText: Color { Color(hex: "364153") }
+    /// Label on the translucent grade fills (recall buttons): near-black
+    /// in Light, white in Dark; both clear 4.5:1 on every grade.
+    public static var onGradeFill: Color { .adaptive(light: "1A1A1A", dark: "FFFFFF") }
 
-    /// Vocabulary highlight text — Figma #4F735C (accent-tinted word highlight)
-    public static var vocabHighlight: Color { Color(hex: "4F735C") }
+    /// Destructive label on a red-tinted surface; adaptive so it clears
+    /// 4.5:1 in both schemes.
+    public static var destructiveText: Color { .adaptive(light: "B42828", dark: "F07070") }
+
+    /// Boundary of a form control (text field, custom toggle). Meets the
+    /// 3:1 non-text minimum on every surface in both schemes, unlike the
+    /// decorative hairline `uiSeparator`.
+    public static var uiControlBorder: Color { .adaptive(light: "767C83", dark: "7C837C") }
+
+    /// Article reader body text — Figma #364153 in Light; adaptive in Dark.
+    public static var readerBodyText: Color {
+        .adaptive(light: ReaderPalette.bodyTextLight, dark: ReaderPalette.bodyTextDark)
+    }
+
+    /// Vocabulary highlight text — Figma #4F735C in Light; adaptive in Dark.
+    public static var vocabHighlight: Color {
+        .adaptive(light: ReaderPalette.highlightLight, dark: ReaderPalette.highlightDark)
+    }
 
     /// Dark content on colored node backgrounds — Figma #242824
     public static var nodeContentDark: Color { Color(hex: "242824") }
@@ -246,6 +263,16 @@ extension Color {
 
     /// Soft emboss shadow on explore matrix nodes
     public static var nodeEmboss: Color { Color(hex: "B3B3B3").opacity(0.53) }
+}
+
+/// Reader colours as hex per scheme so contrast is assertable in tests.
+public enum ReaderPalette {
+    public static let backgroundLight = "FAF8F5"
+    public static let backgroundDark = "1A1D1B"
+    public static let bodyTextLight = "364153"
+    public static let bodyTextDark = "D7DCD6"
+    public static let highlightLight = "4F735C"
+    public static let highlightDark = "8FC2A0"
 }
 
 extension Color {
@@ -264,7 +291,7 @@ extension Color {
         default:
             (a, r, g, b) = (1, 1, 1, 0)
         }
-        
+
         self.init(
             .sRGB,
             red: Double(r) / 255,
@@ -293,7 +320,7 @@ extension UIColor {
         default:
             (a, r, g, b) = (1, 1, 1, 0)
         }
-        
+
         self.init(
             red: CGFloat(r) / 255,
             green: CGFloat(g) / 255,

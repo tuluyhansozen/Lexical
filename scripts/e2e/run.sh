@@ -2,11 +2,10 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-SIM_ID="${SIM_ID:-98FACCED-3F83-4A94-8D7B-F8905AAF08D1}"
 BUNDLE_ID="${BUNDLE_ID:-com.lexical.Lexical}"
 SCHEME="${SCHEME:-Lexical}"
 DERIVED_DATA_PATH="${DERIVED_DATA_PATH:-$ROOT_DIR/build/derived_data}"
-APP_BUNDLE_DIR="/tmp/Lexical.app"
+APP_BUNDLE_DIR=""
 RUN_ID="$(date +%Y%m%d-%H%M%S)"
 ARTIFACT_DIR="${ARTIFACT_DIR:-$ROOT_DIR/build/e2e_artifacts/$RUN_ID}"
 BUILD_LOG="$ARTIFACT_DIR/build.log"
@@ -22,6 +21,19 @@ fail() {
   echo "[E2E][FAIL] $*" | tee -a "$REPORT_FILE"
   exit 1
 }
+
+select_simulator() {
+  if [[ -n "${SIM_ID:-}" ]]; then
+    printf '%s\n' "$SIM_ID"
+    return
+  fi
+
+  xcrun simctl list devices available |
+    awk -F '[()]' '/iPhone/ && $2 ~ /^[0-9A-F-]+$/ { print $2; exit }'
+}
+
+SIM_ID="$(select_simulator)"
+[[ -n "$SIM_ID" ]] || fail "No available iPhone simulator was found. Set SIM_ID to override."
 
 assert_eq() {
   local expected="$1"
@@ -54,8 +66,8 @@ build_app() {
   (
     cd "$ROOT_DIR"
     xcodebuild \
+      -project "$ROOT_DIR/Lexical.xcodeproj" \
       -scheme "$SCHEME" \
-      -sdk iphonesimulator \
       -destination "platform=iOS Simulator,id=$SIM_ID" \
       -derivedDataPath "$DERIVED_DATA_PATH" \
       build
@@ -67,22 +79,30 @@ build_app() {
 }
 
 package_app_bundle() {
-  local binary="$DERIVED_DATA_PATH/Build/Products/Debug-iphonesimulator/Lexical"
-  local resource_bundle="$DERIVED_DATA_PATH/Build/Products/Debug-iphonesimulator/Lexical_LexicalCore.bundle"
-  local info_plist="$ROOT_DIR/Lexical/Info.plist"
+  local build_settings
+  local target_build_dir
+  local wrapper_name
 
-  [[ -f "$binary" ]] || fail "Missing app binary at $binary"
-  [[ -f "$info_plist" ]] || fail "Missing Info.plist at $info_plist"
-  [[ -d "$resource_bundle" ]] || fail "Missing resource bundle at $resource_bundle"
+  build_settings="$(
+    cd "$ROOT_DIR"
+    xcodebuild \
+      -project "$ROOT_DIR/Lexical.xcodeproj" \
+      -scheme "$SCHEME" \
+      -configuration Debug \
+      -destination "platform=iOS Simulator,id=$SIM_ID" \
+      -derivedDataPath "$DERIVED_DATA_PATH" \
+      -showBuildSettings
+  )"
+  target_build_dir="$(
+    awk -F ' = ' '/^[[:space:]]*TARGET_BUILD_DIR = / { print $2; exit }' <<<"$build_settings"
+  )"
+  wrapper_name="$(
+    awk -F ' = ' '/^[[:space:]]*WRAPPER_NAME = / { print $2; exit }' <<<"$build_settings"
+  )"
+  APP_BUNDLE_DIR="$target_build_dir/$wrapper_name"
 
-  rm -rf "$APP_BUNDLE_DIR"
-  mkdir -p "$APP_BUNDLE_DIR"
-  cp "$binary" "$APP_BUNDLE_DIR/Lexical"
-  cp "$info_plist" "$APP_BUNDLE_DIR/Info.plist"
-  cp -R "$resource_bundle" "$APP_BUNDLE_DIR/Lexical_LexicalCore.bundle"
-  echo "APPL????" > "$APP_BUNDLE_DIR/PkgInfo"
-  codesign --force --sign - --timestamp=none "$APP_BUNDLE_DIR" >/dev/null
-  log "[PASS] Packaged app bundle at $APP_BUNDLE_DIR"
+  [[ -d "$APP_BUNDLE_DIR" ]] || fail "Missing built app at $APP_BUNDLE_DIR"
+  log "[PASS] Using built app bundle at $APP_BUNDLE_DIR"
 }
 
 install_fresh() {
@@ -118,16 +138,32 @@ data_dir() {
   xcrun simctl get_app_container "$SIM_ID" "$BUNDLE_ID" data
 }
 
+# The store lives in the app-group container (Persistence.storeURL); the
+# app's Documents directory is only the fallback when the group is missing.
 db_path() {
-  local d
-  d="$(data_dir)"
-  echo "$d/Documents/Lexical.sqlite"
+  local group
+  group="$(app_group_dir)"
+  if [[ -n "$group" && -f "$group/Lexical.sqlite" ]]; then
+    echo "$group/Lexical.sqlite"
+  else
+    echo "$(data_dir)/Documents/Lexical.sqlite"
+  fi
 }
 
 prefs_plist_path() {
   local d
   d="$(data_dir)"
   echo "$d/Library/Preferences/${BUNDLE_ID}.plist"
+}
+
+app_group_dir() {
+  xcrun simctl get_app_container "$SIM_ID" "$BUNDLE_ID" groups | awk -F'\t' '$1=="group.com.lexical.Lexical"{print $2}'
+}
+
+pending_route_count() {
+  local d
+  d="$(app_group_dir)/pending-routes"
+  find "$d" -name '*.json' 2>/dev/null | wc -l | tr -d ' '
 }
 
 sqlite_query() {
@@ -142,29 +178,17 @@ plist_read_key() {
   /usr/libexec/PlistBuddy -c "Print :$key" "$plist" 2>/dev/null || true
 }
 
-plist_set_bool() {
+# cfprefsd flushes an exited app's defaults asynchronously; poll the plist.
+wait_for_pref() {
   local key="$1"
-  local value="$2"
-  local plist
-  plist="$(prefs_plist_path)"
-  /usr/libexec/PlistBuddy -c "Set :$key $value" "$plist" >/dev/null 2>&1 || \
-    /usr/libexec/PlistBuddy -c "Add :$key bool $value" "$plist" >/dev/null
-}
-
-plist_set_string() {
-  local key="$1"
-  local value="$2"
-  local plist
-  plist="$(prefs_plist_path)"
-  /usr/libexec/PlistBuddy -c "Set :$key $value" "$plist" >/dev/null 2>&1 || \
-    /usr/libexec/PlistBuddy -c "Add :$key string $value" "$plist" >/dev/null
-}
-
-plist_delete_key() {
-  local key="$1"
-  local plist
-  plist="$(prefs_plist_path)"
-  /usr/libexec/PlistBuddy -c "Delete :$key" "$plist" >/dev/null 2>&1 || true
+  local expected="$2"
+  local value=""
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    value="$(plist_read_key "$key")"
+    [[ "$value" == "$expected" ]] && break
+    sleep 0.5
+  done
+  printf '%s' "$value"
 }
 
 apple_epoch_now_sql() {
@@ -210,10 +234,11 @@ ensure_profile_and_ledger_exist() {
   fi
 }
 
+# Preferences are written by the app (E2E launch flags), never by editing the
+# plist on disk: the simulator's cfprefsd caches the domain and overwrites
+# out-of-process edits.
 prepare_main_app_state() {
-  plist_set_bool "lexical.onboarding.completed.v1" true
-  plist_set_bool "lexical.onboarding.notification_prompted.v1" false
-  launch_app
+  launch_app --lexical-e2e-complete-onboarding
   sleep 3
   terminate_app
   ensure_app_data_files
@@ -235,15 +260,17 @@ test_onboarding_gate() {
   fi
   log "[PASS] Fresh install starts with onboarding incomplete"
 
-  plist_set_bool "lexical.onboarding.completed.v1" true
+  terminate_app
+  launch_app --lexical-e2e-complete-onboarding
+  sleep 3
   terminate_app
   launch_app
   sleep 3
   screenshot "02_main_after_onboarding_completed"
-
-  onboarding_state="$(plist_read_key "lexical.onboarding.completed.v1")"
-  assert_eq "true" "$onboarding_state" "Onboarding completion persisted"
   terminate_app
+
+  onboarding_state="$(wait_for_pref "lexical.onboarding.completed.v1" true)"
+  assert_eq "true" "$onboarding_state" "Onboarding completion persisted"
 }
 
 test_free_and_premium_gate_state() {
@@ -297,12 +324,7 @@ test_pending_prompt_route_consumption() {
   screenshot "05_prompt_route_consumed"
   terminate_app
 
-  local remaining_lemma
-  local remaining_definition
-  remaining_lemma="$(plist_read_key "lexical.pending_prompt_lemma")"
-  remaining_definition="$(plist_read_key "lexical.pending_prompt_definition")"
-  assert_empty "$remaining_lemma" "Pending prompt lemma consumed"
-  assert_empty "$remaining_definition" "Pending prompt definition consumed"
+  assert_eq "0" "$(pending_route_count)" "Staged prompt route consumed exactly once"
 }
 
 test_regular_usage_day28_burst_perspective() {

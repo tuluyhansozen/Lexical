@@ -203,8 +203,10 @@ public enum LexicalMigrationPlan: SchemaMigrationPlan {
             state.nextReviewDate = item.nextReviewDate
             state.lastReviewDate = item.lastReviewedAt
             state.reviewCount = item.reviewCount
-            state.status = statusFor(item)
-            state.touch()
+            // Raw writes: `status`/`touch()` persist the sync queue per call,
+            // which is O(n²) disk writes across a large legacy library.
+            state.statusRawValue = statusFor(item).rawValue
+            state.stateUpdatedAt = Date()
         }
 
         let legacyLogs = try modelContext.fetch(FetchDescriptor<ReviewLog>())

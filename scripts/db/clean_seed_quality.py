@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
 """Clean Lexical seed_data.json for safety and baseline quality.
 
-What this script does:
+What this script does (deterministic; it never writes new content):
 - Removes explicitly blocked unsafe lemmas.
+- Removes entries without IPA (fixed product decision 12) and normalizes IPA
+  to the production schema (/phonemic/, no brackets or padding).
+- Normalizes part-of-speech spellings.
 - Cleans synonyms (offensive/markup/garbage/duplicates/very short items).
-- Cleans sentences and repairs cloze_index alignment.
-- Ensures each remaining row has exactly 3 usable example sentences.
+- Drops example sentences that are unsafe, templated, out of length bounds,
+  duplicated, or missing the target word, then recomputes cloze_index from the
+  final sentence. Entries may end with fewer than three examples (or none);
+  the app shows an honest "no example" state instead of a template.
+  Dictionary quotations (elided quotes, verse, non-Latin script, dialogue
+  labels) are dropped too.
+- Prunes roots.json references to removed entries.
 
 Usage:
   python scripts/db/clean_seed_quality.py \
-    --seed-path Lexical/Resources/Seeds/seed_data.json
+    --seed-path Lexical/Resources/Seeds/seed_data.json \
+    --roots-path Lexical/Resources/Seeds/roots.json
 """
 
 from __future__ import annotations
@@ -21,14 +30,30 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from import_extra_words import generate_sentence_pack
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from validate_seed import (  # noqa: E402
+    MAX_EXAMPLE_TOKENS,
+    MAX_EXAMPLES,
+    MIN_EXAMPLE_TOKENS,
+    find_cloze_index as target_index,
+    REVIEW_REJECTED_EXAMPLES,
+    ipa_is_valid,
+    is_quotation_artifact,
+    is_template_sentence,
+    template_skeletons,
+)
+from validate_seed_safety import BLOCKED_PATTERNS, CONTENT_PATTERNS  # noqa: E402
 
 UNSAFE_LEMMA_SET = {
     "rape",
     "suicide",
     "terrorist",
+    "sexy",
 }
+
+POS_SPELLINGS = {"adjective": "adj", "prep_phrase": "phrase"}
 
 UNSAFE_PATTERNS = [
     r"\bfuck(?:ed|ing|s)?\b",
@@ -87,15 +112,29 @@ def parse_args() -> argparse.Namespace:
         default=Path("Lexical/Resources/Seeds/seed_data.json"),
     )
     parser.add_argument(
+        "--roots-path",
+        type=Path,
+        default=Path("Lexical/Resources/Seeds/roots.json"),
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Report cleanup stats without writing the file.",
+        help="Report cleanup stats without writing the files.",
     )
     return parser.parse_args()
 
 
 def compile_unsafe_regexes() -> list[re.Pattern[str]]:
-    return [re.compile(pattern, re.IGNORECASE) for pattern in UNSAFE_PATTERNS]
+    patterns = UNSAFE_PATTERNS + BLOCKED_PATTERNS + CONTENT_PATTERNS
+    return [re.compile(pattern, re.IGNORECASE) for pattern in patterns]
+
+
+def normalize_ipa(value: Any) -> str:
+    """/x/ for [x] or /x / style values; empty when there is no IPA."""
+    text = str(value or "").strip()
+    if len(text) >= 2 and text[0] in "/[" and text[-1] in "/]":
+        text = text[1:-1].strip()
+    return f"/{text}/" if text else ""
 
 
 def normalize_whitespace(value: str) -> str:
@@ -142,28 +181,6 @@ def find_cloze_index(tokens: list[str], lemma: str) -> int | None:
                 return idx
 
     return None
-
-
-def fallback_sentences(
-    lemma: str,
-    pos: str,
-    definition: str,
-    cefr: str,
-) -> list[dict[str, Any]]:
-    generated = generate_sentence_pack(
-        lemma=lemma,
-        pos=pos,
-        definition=definition,
-        cefr=cefr,
-    )
-    return [
-        {
-            "text": normalize_whitespace(str(entry.get("text", ""))),
-            "cloze_index": int(entry.get("cloze_index", 0)),
-        }
-        for entry in generated
-        if str(entry.get("text", "")).strip()
-    ]
 
 
 def is_valid_synonym(candidate: str, lemma: str, blocked: list[re.Pattern[str]]) -> bool:
@@ -213,6 +230,7 @@ def clean_seed_rows(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], C
     blocked = compile_unsafe_regexes()
     stats: Counter[str] = Counter()
     cleaned: list[dict[str, Any]] = []
+    templates = template_skeletons(rows)
 
     for row in rows:
         lemma = normalize_whitespace(str(row.get("lemma", "")).lower())
@@ -222,7 +240,23 @@ def clean_seed_rows(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], C
             stats["removed_unsafe_lemma"] += 1
             continue
 
+        ipa = normalize_ipa(row.get("ipa"))
+        if not ipa:
+            stats["removed_missing_ipa"] += 1
+            continue
+        if not ipa_is_valid(ipa):
+            stats["removed_malformed_ipa"] += 1
+            continue
+        if ipa != row.get("ipa"):
+            stats["ipa_normalized"] += 1
+        row["ipa"] = ipa
+
         row["lemma"] = lemma
+        pos = str(row.get("pos", "")).strip().lower()
+        if pos in POS_SPELLINGS:
+            pos = POS_SPELLINGS[pos]
+            stats["pos_normalized"] += 1
+        row["pos"] = pos
 
         # Synonym cleanup
         new_synonyms: list[str] = []
@@ -242,8 +276,7 @@ def clean_seed_rows(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], C
             new_synonyms.append(synonym_text)
         row["synonym"] = new_synonyms[:8]
 
-        # Sentence cleanup + cloze repair
-        pos = str(row.get("pos", "")).strip().lower()
+        # Sentence cleanup; cloze_index always comes from the final sentence.
         kept_sentences: list[dict[str, Any]] = []
         seen_sentence_text: set[str] = set()
 
@@ -257,56 +290,59 @@ def clean_seed_rows(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], C
                 stats["sentence_removed_unsafe_or_placeholder"] += 1
                 continue
 
+            if is_template_sentence(lemma, text, templates):
+                stats["sentence_removed_template"] += 1
+                continue
+
+            if is_quotation_artifact(text):
+                stats["sentence_removed_quotation"] += 1
+                continue
+
+            if text in REVIEW_REJECTED_EXAMPLES:
+                stats["sentence_removed_in_review"] += 1
+                continue
+
             tokens = WORD_RE.findall(text)
-            if len(tokens) < 6 or len(tokens) > 35:
+            if not MIN_EXAMPLE_TOKENS <= len(tokens) <= MAX_EXAMPLE_TOKENS:
                 stats["sentence_removed_length"] += 1
                 continue
 
-            cloze_index = sentence.get("cloze_index")
-            cloze_valid = (
-                isinstance(cloze_index, int)
-                and 0 <= cloze_index < len(tokens)
-                and token_matches_lemma(tokens[cloze_index], lemma)
-            )
-
-            if not cloze_valid:
-                repaired = find_cloze_index(tokens, lemma)
-                if repaired is None:
-                    stats["sentence_removed_no_target"] += 1
-                    continue
-                cloze_index = repaired
+            cloze_index = target_index(lemma, text)
+            if cloze_index is None:
+                stats["sentence_removed_no_target"] += 1
+                continue
+            if cloze_index != sentence.get("cloze_index"):
                 stats["sentence_cloze_repaired"] += 1
 
-            lowered_text = text.lower()
+            lowered_text = " ".join(tokens).lower()
             if lowered_text in seen_sentence_text:
                 stats["sentence_removed_duplicate"] += 1
                 continue
 
             seen_sentence_text.add(lowered_text)
             kept_sentences.append({"text": text, "cloze_index": cloze_index})
-            if len(kept_sentences) == 3:
+            if len(kept_sentences) == MAX_EXAMPLES:
                 break
 
-        if len(kept_sentences) < 3:
-            for fallback in fallback_sentences(
-                lemma=lemma,
-                pos=pos,
-                definition=str(row.get("definition", "")),
-                cefr=str(row.get("cefr", "")),
-            ):
-                lowered_text = fallback["text"].lower()
-                if lowered_text in seen_sentence_text:
-                    continue
-                kept_sentences.append(fallback)
-                seen_sentence_text.add(lowered_text)
-                stats["sentence_added_fallback"] += 1
-                if len(kept_sentences) == 3:
-                    break
-
-        row["sentences"] = kept_sentences[:3]
+        if not kept_sentences:
+            stats["entries_left_without_examples"] += 1
+        row["sentences"] = kept_sentences
         cleaned.append(row)
 
     return cleaned, stats
+
+
+def prune_roots(roots: list[dict[str, Any]], seed_ids: set[Any]) -> tuple[list[dict[str, Any]], Counter[str]]:
+    stats: Counter[str] = Counter()
+    kept: list[dict[str, Any]] = []
+    for root in roots:
+        word_ids = [word_id for word_id in root.get("word_ids", []) if word_id in seed_ids]
+        stats["root_references_removed"] += len(root.get("word_ids", [])) - len(word_ids)
+        if not word_ids:
+            stats["roots_removed_empty"] += 1
+            continue
+        kept.append({**root, "word_ids": word_ids})
+    return kept, stats
 
 
 def verify_no_unsafe(rows: list[dict[str, Any]]) -> int:
@@ -328,12 +364,16 @@ def verify_no_unsafe(rows: list[dict[str, Any]]) -> int:
 def main() -> int:
     args = parse_args()
     rows = json.loads(args.seed_path.read_text(encoding="utf-8"))
+    roots = json.loads(args.roots_path.read_text(encoding="utf-8")) if args.roots_path.exists() else []
 
     cleaned, stats = clean_seed_rows(rows)
+    cleaned_roots, root_stats = prune_roots(roots, {row.get("id") for row in cleaned})
+    stats.update(root_stats)
     unsafe_after = verify_no_unsafe(cleaned)
 
     print(f"Input rows: {len(rows)}")
     print(f"Output rows: {len(cleaned)}")
+    print(f"Roots: {len(roots)} -> {len(cleaned_roots)}")
     print(f"Unsafe text residues: {unsafe_after}")
     print("Stats:")
     for key, value in sorted(stats.items()):
@@ -349,6 +389,12 @@ def main() -> int:
             encoding="utf-8",
         )
         print(f"Wrote cleaned seed to {args.seed_path}")
+        if roots:
+            args.roots_path.write_text(
+                json.dumps(cleaned_roots, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            print(f"Wrote pruned roots to {args.roots_path}")
 
     return 0
 

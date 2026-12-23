@@ -6,49 +6,49 @@ import SwiftData
 public final class VocabularyItem {
     /// The lemma (dictionary form) of the word
     @Attribute(.unique) public var lemma: String
-    
+
     /// The original form as captured
     public var originalWord: String
-    
+
     /// The context sentence where the word was captured
     public var contextSentence: String
-    
+
     /// User-added definition (optional)
     public var definition: String?
-    
+
     // MARK: - FSRS Parameters
-    
+
     /// Memory stability (higher = more stable memory)
     public var stability: Double
-    
+
     /// Item difficulty (0-1, higher = harder)
     public var difficulty: Double
-    
+
     /// Current retrievability (probability of recall)
     public var retrievability: Double
-    
+
     /// Next scheduled review date
     public var nextReviewDate: Date?
-    
+
     /// Number of times this item has been reviewed
     public var reviewCount: Int
-    
+
     /// Date when the word was first captured
     public var createdAt: Date
-    
+
     /// Date of last review
     public var lastReviewedAt: Date?
-    
+
     // MARK: - Relationships
-    
+
     /// Review history for this item
     @Relationship(deleteRule: .cascade, inverse: \ReviewLog.vocabularyItem)
     public var reviewLogs: [ReviewLog]
-    
+
     /// Connected words (Matrix Graph)
     @Relationship
     public var collocations: [VocabularyItem]
-    
+
     public init(
         lemma: String,
         originalWord: String? = nil,
@@ -60,7 +60,7 @@ public final class VocabularyItem {
         self.contextSentence = contextSentence
         self.definition = definition
         self.collocations = []
-        
+
         // FSRS initial values
         self.stability = 0.0
         self.difficulty = 0.3  // Default starting difficulty
@@ -71,5 +71,5 @@ public final class VocabularyItem {
         self.lastReviewedAt = nil
         self.reviewLogs = []
     }
-    
+
 }

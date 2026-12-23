@@ -6,6 +6,7 @@ let packageRootPath = URL(fileURLWithPath: #filePath).deletingLastPathComponent(
 
 let package = Package(
     name: "Lexical",
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v17),
         .macOS(.v14)
@@ -19,6 +20,9 @@ let package = Package(
             path: "LexicalCore",
             exclude: [
                 "DesignSystem/LiquidGlassShader.metal"
+            ],
+            resources: [
+                .process("Resources/Localizable.xcstrings")
             ]
         ),
         .executableTarget(
@@ -26,16 +30,21 @@ let package = Package(
             dependencies: ["LexicalCore"],
             path: "Lexical",
             exclude: [
+                "Assets.xcassets",
                 "Info.plist",
-                "PrivacyInfo.xcprivacy"
+                "Lexical.entitlements",
+                "Lexical.Release.entitlements",
+                "Resources/StoreKit/Lexical.storekit"
             ],
             resources: [
+                .process("PrivacyInfo.xcprivacy"),
                 .process("Resources/ArticleTemplateBank.json"),
                 .process("Resources/Seeds/seed_data.json"),
                 .process("Resources/Seeds/roots.json"),
-                .process("Resources/StoreKit/Lexical.storekit"),
                 .process("Resources/Icons/Tab"),
-                .process("Resources/Icons/Settings")
+                .process("Resources/Icons/Settings"),
+                .process("Resources/Localizable.xcstrings"),
+                .process("Resources/Acknowledgements.plist")
             ],
             linkerSettings: [
                 .unsafeFlags([
@@ -51,7 +60,12 @@ let package = Package(
             dependencies: ["LexicalCore"],
             path: "LexicalWidget",
             exclude: [
-                "Info.plist"
+                "Info.plist",
+                "LexicalWidget.entitlements"
+            ],
+            resources: [
+                .process("PrivacyInfo.xcprivacy"),
+                .process("Localizable.xcstrings")
             ],
             linkerSettings: [
                 .unsafeFlags([
@@ -66,7 +80,9 @@ let package = Package(
         .testTarget(
             name: "LexicalCoreTests",
             dependencies: ["LexicalCore"],
-            path: "LexicalCoreTests"
+            path: "LexicalCoreTests",
+            // Read by path (#filePath) so the iOS-hosted test bundle shares it.
+            exclude: ["Fixtures/fsrs45_golden_vectors.json"]
         ),
         .testTarget(
             name: "LexicalTests",
