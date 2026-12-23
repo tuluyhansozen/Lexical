@@ -12,7 +12,7 @@ struct ReaderView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
-    @State private var tokenHighlights: [TokenHighlight] = []
+    @State private var readerTokens: [ReaderToken] = []
     @State private var lemmaStates: [String: VocabularyState] = [:]
     @State private var isLoading = true
     @State private var selectedWord: SelectedWord?
@@ -31,18 +31,18 @@ struct ReaderView: View {
                 .filter { !$0.isEmpty }
         )
     }
-    
+
     struct SelectedWord: Identifiable {
         let id = UUID()
         let sentence: String
     }
-    
+
     var body: some View {
         ZStack {
             // Background
             Color.uiBackground
                 .ignoresSafeArea()
-            
+
             if isLoading {
                 ProgressView("Analyzing text...")
                     .progressViewStyle(.circular)
@@ -52,7 +52,7 @@ struct ReaderView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         // Article Header
                         Text(title)
-                            .font(.display(size: 28, weight: .bold))
+                            .scaledSystemFont(size: 28, weight: .bold, design: .serif, relativeTo: .title)
                             .tracking(Font.cardTitleTracking)
                             .lineSpacing(8)
                             .foregroundStyle(Color.uiTextPrimary)
@@ -89,17 +89,17 @@ struct ReaderView: View {
                         Divider()
                             .padding(.horizontal, 20)
 
-                        // Text Content with Highlighting
+                        // Native text sized to content; the ScrollView above is
+                        // the only scrolling container.
                         ReaderTextView(
                             text: content,
-                            tokenHighlights: tokenHighlights,
+                            tokens: readerTokens,
                             textScale: readerTextScale
-                        ) { word, sentence, range in
-                            handleWordTap(word: word, sentence: sentence, range: range)
+                        ) { token in
+                            handleWordTap(token)
                         }
-                        .frame(minHeight: 400)
-                        .accessibilityIdentifier("reader.text")
                     }
+                    .adaptiveWidth()
                 }
             }
         }
@@ -170,72 +170,57 @@ struct ReaderView: View {
             await analyzeText()
         }
     }
-    
+
     // MARK: - Analysis
-    
+
     private func analyzeText() async {
         isLoading = true
-        
+
         // Tokenize in background
         let tokens = await tokenizationActor.tokenize(content)
-        
+
         // Extract unique lemmas
         let lemmas = Set(tokens.map { $0.lemma })
-        
+
         // Resolve states on main thread
         let resolver = LemmaResolver(modelContext: modelContext)
         let rawStates = resolver.resolveStates(for: lemmas)
         let states = applyRankFiltering(to: rawStates)
         lemmaStates = states
-        
-        // Map tokens to highlights using their ORIGINAL RANGES
-        // This fixes the lemma-to-surface mismatch bug!
+
+        // Every lexical word is a token (selectable); focus only adds emphasis.
         let focusSet = normalizedFocusLemmaSet
-        tokenHighlights = tokens.compactMap { token in
-            if !focusSet.isEmpty, !focusSet.contains(token.lemma) {
-                return nil
-            }
-            guard states[token.lemma] != nil else { return nil }
-            return TokenHighlight(range: token.range)
+        readerTokens = tokens.map { token in
+            ReaderToken(
+                word: token.originalWord,
+                lemma: token.lemma,
+                nsRange: token.nsRange,
+                sentence: token.sentence,
+                state: states[token.lemma] ?? .unknown,
+                isFocus: focusSet.contains(token.lemma)
+            )
         }
-        
+
         isLoading = false
     }
-    
+
     // MARK: - Word Tap Handling
-    
-    private func handleWordTap(word: String, sentence: String, range: Range<String.Index>) {
+
+    private func handleWordTap(_ token: ReaderToken) {
+        selectedWord = SelectedWord(sentence: token.sentence)
+
+        let detailCard = makeReviewCardForDetail(lemma: token.lemma, sentence: token.sentence)
+        let normalizedLemma = detailCard.lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        infoCard = detailCard
+        infoData = WordDetailDataBuilder.build(for: detailCard, modelContext: modelContext)
+
         Task { @MainActor in
-            let tokens = await tokenizationActor.tokenize(word)
-            let lemma = tokens.first?.lemma ?? word.lowercased()
-
-            selectedWord = SelectedWord(
-                sentence: sentence
-            )
-
-            guard isHighlightedTap(lemma: lemma, range: range) else {
-                return
-            }
-
-            let detailCard = makeReviewCardForDetail(lemma: lemma, sentence: sentence)
-            let normalizedLemma = detailCard.lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            infoCard = detailCard
-            infoData = WordDetailDataBuilder.build(
-                for: detailCard,
-                modelContext: modelContext
-            )
-
-            Task { @MainActor in
-                let hydrated = await WordDetailDataBuilder.buildEnsuringSeedData(
-                    for: detailCard,
-                    modelContext: modelContext
-                )
-                guard infoData?.lemma == normalizedLemma else { return }
-                infoData = hydrated
-            }
+            let hydrated = await WordDetailDataBuilder.buildEnsuringSeedData(for: detailCard, modelContext: modelContext)
+            guard infoData?.lemma == normalizedLemma else { return }
+            infoData = hydrated
         }
     }
-    
+
     private func handleCapture(lemma: String, sentence: String) {
         let normalizedLemma = lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !normalizedLemma.isEmpty else { return }
@@ -283,25 +268,9 @@ struct ReaderView: View {
         }
 
         lemmaStates[normalizedLemma] = .learning
-    }
-
-    private func isHighlightedTap(
-        lemma: String,
-        range: Range<String.Index>
-    ) -> Bool {
-        let normalizedLemma = lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard let state = lemmaStates[normalizedLemma], state != .known else {
-            return false
+        for index in readerTokens.indices where readerTokens[index].lemma == normalizedLemma {
+            readerTokens[index].state = .learning
         }
-
-        guard tokenHighlights.contains(where: { $0.range.overlaps(range) }) else {
-            return false
-        }
-
-        if !normalizedFocusLemmaSet.isEmpty {
-            return normalizedFocusLemmaSet.contains(normalizedLemma)
-        }
-        return true
     }
 
     private func makeReviewCardForDetail(
@@ -391,13 +360,13 @@ struct ReaderView: View {
         )
         return discovered?.definition
     }
-    
+
     // MARK: - Stats
-    
+
     private func countWords() -> Int {
         content.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
     }
-    
+
     private func countNewWords() -> Int {
         let focusSet = normalizedFocusLemmaSet
         if focusSet.isEmpty {
@@ -405,7 +374,7 @@ struct ReaderView: View {
         }
         return focusSet.filter { lemmaStates[$0] == .new }.count
     }
-    
+
     private func countLearningWords() -> Int {
         let focusSet = normalizedFocusLemmaSet
         if focusSet.isEmpty {
@@ -419,17 +388,17 @@ struct ReaderView: View {
 
 struct StatBadge: View {
     let icon: String
-    let value: String
+    let value: LocalizedStringKey
     let color: Color
     var includeBorder: Bool = false
 
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .medium))
+                .scaledSystemFont(size: 11, weight: .medium)
                 .foregroundStyle(color)
             Text(value)
-                .font(.system(size: 11, weight: .medium))
+                .scaledSystemFont(size: 11, weight: .medium)
                 .fontWeight(.medium)
                 .foregroundStyle(Color.uiTextPrimary.opacity(0.8))
         }
@@ -450,7 +419,7 @@ struct StatBadge: View {
 // so word highlighting will NOT render in Xcode Canvas preview.
 // Build and run in the Simulator to see colored highlights.
 #Preview {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
         for: UserProfile.self,
              UserWordState.self,
@@ -489,7 +458,7 @@ struct StatBadge: View {
             Learning a new language is one of the most rewarding experiences a person can undertake. \
             The journey begins with simple vocabulary and gradually expands to encompass complex grammar \
             and nuanced expressions. Many learners find that immersion is the key to rapid progress.
-            
+
             Serendipity often plays a role in language acquisition. Unexpected encounters with native \
             speakers or stumbling upon compelling content can accelerate the learning process dramatically.
             """,
@@ -545,7 +514,7 @@ struct ReaderOptionsSheet: View {
                 }
 
                 Text("Sample reading text")
-                    .font(.system(size: 17 * textScale))
+                    .scaledSystemFont(size: 17 * textScale)
                     .foregroundStyle(Color.readerBodyText)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, LayoutTokens.spacing8)

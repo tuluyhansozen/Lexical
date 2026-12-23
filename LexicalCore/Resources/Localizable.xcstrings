@@ -1,0 +1,137 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@" : {},
+    "%@ is no longer due. Open Lexical to review." : {},
+    "%lld cards are due. Review %lld to meet today's goal." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld cards are due. Review %2$lld to meet today's goal."
+          }
+        }
+      }
+    },
+    "%lld/%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "1 card is due. A quick review keeps it fresh." : {},
+    "ALL CAUGHT UP" : {},
+    "Account deletion could not be confirmed. Your local learning data is unchanged. Please retry." : {},
+    "Add to deck" : {},
+    "An article is already being generated." : {},
+    "Article generation failed quality checks: %@" : {},
+    "Article service is misconfigured: %@" : {},
+    "Backup failed: %@" : {},
+    "Backup verification failed: %@" : {},
+    "Balanced" : {},
+    "Check Due Reviews" : {},
+    "Checks how many cards are due for review." : {},
+    "CloudKit sync is unavailable on Simulator builds." : {},
+    "Could not open database: %@" : {},
+    "Daily Dose" : {},
+    "Dark" : {},
+    "Declining" : {},
+    "Error" : {},
+    "Explain concepts deeply with evidence and structure." : {},
+    "Fresh Angle" : {},
+    "Fun" : {},
+    "Grade" : {},
+    "Grade Card" : {},
+    "Grades a specific card from a widget." : {},
+    "Ignore word" : {},
+    "Ignored" : {},
+    "Informative" : {},
+    "Known" : {},
+    "Learning" : {},
+    "Lemma" : {},
+    "Lexical could not open your on-device data safely. Your original data was left untouched." : {},
+    "Light" : {},
+    "Mark %@ as recalled" : {},
+    "Marked %@ as recalled. Lexical will save it." : {},
+    "Mix insight, clarity, and practical takeaways." : {},
+    "Month" : {},
+    "NEXT UP" : {},
+    "New" : {},
+    "New article is ready" : {},
+    "New word suggestion" : {},
+    "No premium product identifiers are configured." : {},
+    "No reviews due" : {},
+    "No store exists at %@." : {},
+    "Open Practice" : {},
+    "Opens the app and starts a review session." : {},
+    "Prioritize new perspectives and unexpected contrasts." : {},
+    "Product ID is not configured for this app build: %@." : {},
+    "Read article" : {},
+    "Reveal word" : {},
+    "Review now" : {},
+    "Rising" : {},
+    "Sign in again to delete your article-service account." : {},
+    "Sign in with Apple to generate new articles." : {},
+    "Signed out of iCloud" : {},
+    "Spectator" : {},
+    "Stable" : {},
+    "Start Review Session" : {},
+    "StoreKit is unavailable in this runtime environment." : {},
+    "StoreKit returned an unverified transaction: %@" : {},
+    "Sync completed." : {},
+    "Sync failed: %@" : {},
+    "Sync skipped: %@" : {},
+    "Synced" : {},
+    "Syncing" : {},
+    "System" : {},
+    "Tap to review this card." : {},
+    "The article service is not configured: %@" : {},
+    "The article service is temporarily unavailable." : {},
+    "This card can't be graded." : {},
+    "This device could not be verified. Try again later." : {},
+    "Time to practice" : {},
+    "Too many requests right now. Try again in a moment." : {},
+    "Try %@ now." : {},
+    "Unable to load product details for %@." : {},
+    "Unavailable" : {},
+    "Use vivid examples, storytelling, and engaging tone." : {},
+    "Vocabulary Item" : {},
+    "Vocabulary data could not be prepared." : {},
+    "Week" : {},
+    "Words Learned" : {},
+    "Year" : {},
+    "You appear to be offline. Check your connection." : {},
+    "You have %lld cards due for review." : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You have %lld card due for review."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You have %lld cards due for review."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "You've used this period's article generations." : {},
+    "Your latest reading article is ready." : {},
+    "Zone recovery failed: %@" : {},
+    "root" : {},
+    "spec" : {}
+  },
+  "version" : "1.0"
+}

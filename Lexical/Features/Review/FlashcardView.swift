@@ -8,13 +8,15 @@ struct FlashcardView: View {
     let scale: CGFloat
     let item: ReviewCard
     let onFlip: () -> Void
-    
+
     @Binding var isFlipped: Bool
-    
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     @ViewBuilder
-    private func cardTitle(_ text: String) -> some View {
+    private func cardTitle(_ text: LocalizedStringKey) -> some View {
         Text(text)
-            .font(.system(size: spec.sectionLabelFontSize * scale, weight: .semibold, design: .rounded))
+            .textCase(.uppercase)
+            .scaledSystemFont(size: spec.sectionLabelFontSize * scale, weight: .semibold, design: .rounded)
             .foregroundStyle(Color(white: colorScheme == .dark ? 0.7 : 0.4))
             .tracking(0.8)
             .accessibilityAddTraits(.isHeader)
@@ -23,23 +25,22 @@ struct FlashcardView: View {
     @ViewBuilder
     private var backContentView: some View {
         VStack(alignment: .center, spacing: 12 * scale) {
-            cardTitle("ANSWER")
+            cardTitle("Answer")
             Spacer(minLength: 8 * scale)
             VStack(alignment: .center, spacing: 16 * scale) {
                 Text(displayWord(item.lemma))
-                    .font(.system(size: spec.answerWordFontSize * scale, weight: .semibold, design: .serif))
+                    .scaledSystemFont(size: spec.answerWordFontSize * scale, weight: .semibold, design: .serif)
                     .tracking(0.07)
                     .foregroundStyle(spec.titleColor(for: colorScheme))
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
+                    .multilineTextAlignment(.center)
 
                 Rectangle()
                     .fill(Color.cardDivider)
                     .frame(height: 0.68)
-                
+
                 let answerSentence = generateAnswerSentence(sentence: item.contextSentence, targetResult: item.lemma)
                 Text(answerSentence)
-                    .font(.system(size: spec.supportingFontSize * scale, weight: .regular))
+                    .scaledSystemFont(size: spec.supportingFontSize * scale, weight: .regular)
                     .tracking(-0.23)
                     .foregroundStyle(spec.titleColor(for: colorScheme))
                     .lineSpacing(4 * scale)
@@ -50,15 +51,15 @@ struct FlashcardView: View {
             Spacer(minLength: 8 * scale)
         }
     }
-    
+
     @ViewBuilder
     private var frontContentView: some View {
         VStack(alignment: .center, spacing: 12 * scale) {
-            cardTitle("COMPLETE THE SENTENCE")
+            cardTitle("Complete the sentence")
             Spacer(minLength: 8 * scale)
             VStack(alignment: .center, spacing: 12 * scale) {
                 Text(maskedSentence(item.contextSentence, lemma: item.lemma))
-                    .font(.system(size: spec.sentenceFontSize * scale, weight: .regular, design: .default))
+                    .scaledSystemFont(size: spec.sentenceFontSize * scale, weight: .regular, design: .default)
                     .tracking(-0.23)
                     .foregroundStyle(spec.titleColor(for: colorScheme))
                     .lineSpacing(4 * scale)
@@ -89,7 +90,7 @@ struct FlashcardView: View {
                 axis: (x: 0.0, y: 1.0, z: 0.0)
             )
             .opacity(isFlipped ? 1 : 0)
-            
+
             // FRONT (Question)
             CardFace(
                 spec: spec,
@@ -119,27 +120,28 @@ struct FlashcardView: View {
             flipCard()
         }
     }
-    
+
     private func generateAnswerSentence(sentence: String, targetResult: String) -> AttributedString {
         var str = AttributedString(sentence)
         let pattern = "(?i)\\b\(NSRegularExpression.escapedPattern(for: targetResult))\\b"
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return str }
-        
+
         // Find matches and bold them
         let nsString = sentence as NSString
         let results = regex.matches(in: sentence, range: NSRange(location: 0, length: nsString.length))
-        
+
         for result in results {
             if let range = Range(result.range, in: sentence),
                let attrRange = str.range(of: String(sentence[range])) {
-                str[attrRange].font = .system(size: spec.supportingFontSize * scale, weight: .bold)
+                // Emphasis keeps the surrounding Dynamic Type size; a fixed bold font would not.
+                str[attrRange].inlinePresentationIntent = .stronglyEmphasized
             }
         }
         return str
     }
 
     private func flipCard() {
-        withAnimation(.easeInOut(duration: MotionTokens.emphasis)) {
+        withAnimation(MotionTokens.animation(MotionTokens.emphasis, reduceMotion: reduceMotion)) {
             isFlipped.toggle()
             if isFlipped { onFlip() }
         }
@@ -152,14 +154,14 @@ struct CardFace<Content: View>: View {
     let colorScheme: ColorScheme
     let scale: CGFloat
     let content: Content
-    
+
     init(spec: RecallFigmaSpec, colorScheme: ColorScheme, scale: CGFloat, @ViewBuilder content: () -> Content) {
         self.spec = spec
         self.colorScheme = colorScheme
         self.scale = scale
         self.content = content()
     }
-    
+
     var body: some View {
         GlassEffectContainer(material: colorScheme == .dark ? .ultraThin : .regular) {
             content
@@ -198,7 +200,7 @@ struct CardFace<Content: View>: View {
                 createdAt: Date(),
                 status: .learning
             )
-            
+
             FlashcardView(
                 spec: RecallFigmaSpec(),
                 colorScheme: colorScheme,

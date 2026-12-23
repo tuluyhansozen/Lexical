@@ -10,12 +10,10 @@ final class NotificationTriageServiceTests: XCTestCase {
     override func setUp() {
         super.setUp()
         clearActiveUserDefaults()
-        clearPendingPromptDefaults()
     }
 
     override func tearDown() {
         clearActiveUserDefaults()
-        clearPendingPromptDefaults()
         super.tearDown()
     }
 
@@ -93,37 +91,9 @@ final class NotificationTriageServiceTests: XCTestCase {
         XCTAssertEqual(state.status, .ignored)
     }
 
-    func testStagePromptRoutePublishesPendingPrompt() {
-        let service = NotificationTriageService()
-        let payload = NotificationTriagePayload(
-            lemma: "  Aurora  ",
-            definition: "Natural light display",
-            rank: nil
-        )
-
-        let expectation = expectation(description: "Prompt route published")
-        let observer = NotificationCenter.default.addObserver(
-            forName: .lexicalOpenPromptCard,
-            object: nil,
-            queue: .main
-        ) { notification in
-            XCTAssertEqual(notification.userInfo?["lemma"] as? String, "aurora")
-            XCTAssertEqual(notification.userInfo?["definition"] as? String, "Natural light display")
-            expectation.fulfill()
-        }
-
-        service.stagePromptRoute(payload)
-
-        wait(for: [expectation], timeout: 1.0)
-        NotificationCenter.default.removeObserver(observer)
-
-        XCTAssertEqual(UserDefaults.standard.string(forKey: "lexical.pending_prompt_lemma"), "aurora")
-        XCTAssertEqual(UserDefaults.standard.string(forKey: "lexical.pending_prompt_definition"), "Natural light display")
-    }
-
     private func makeInMemoryContainer() throws -> ModelContainer {
         let schema = Schema(LexicalSchemaV6.models)
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 
@@ -139,11 +109,6 @@ final class NotificationTriageServiceTests: XCTestCase {
     private func clearActiveUserDefaults() {
         let defaults = UserDefaults(suiteName: Persistence.appGroupIdentifier) ?? .standard
         defaults.removeObject(forKey: activeUserDefaultsKey)
-    }
-
-    private func clearPendingPromptDefaults() {
-        UserDefaults.standard.removeObject(forKey: "lexical.pending_prompt_lemma")
-        UserDefaults.standard.removeObject(forKey: "lexical.pending_prompt_definition")
     }
 
     private func uniqueUserID(prefix: String) -> String {

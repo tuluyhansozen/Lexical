@@ -2,18 +2,33 @@ import Foundation
 
 struct InterestOption: Hashable, Identifiable {
     let emoji: String
+    /// Stable English tag: stored in `InterestProfile` and sent to the article
+    /// service, so it never changes with the interface language.
     let title: String
+    let displayTitle: String
+
+    init(emoji: String, title: LocalizedStringResource) {
+        self.emoji = emoji
+        self.title = title.key
+        self.displayTitle = String(localized: title)
+    }
 
     var id: String { title }
-    var chipLabel: String { "\(emoji) \(title)" }
+    var chipLabel: String { "\(emoji) \(displayTitle)" }
 }
 
 struct InterestGroup: Hashable, Identifiable {
+    let id: String
     let title: String
     let subtitle: String
     let options: [InterestOption]
 
-    var id: String { title }
+    init(title: LocalizedStringResource, subtitle: LocalizedStringResource, options: [InterestOption]) {
+        self.id = title.key
+        self.title = String(localized: title)
+        self.subtitle = String(localized: subtitle)
+        self.options = options
+    }
 }
 
 enum InterestCatalog {
@@ -174,4 +189,9 @@ enum InterestCatalog {
     ]
 
     static let all: [InterestOption] = groups.flatMap(\.options)
+
+    /// The learner-facing name for a stored tag; custom tags show as typed.
+    static func displayTitle(for tag: String) -> String {
+        all.first { $0.title == tag }?.displayTitle ?? tag
+    }
 }

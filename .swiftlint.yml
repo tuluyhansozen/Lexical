@@ -1,0 +1,44 @@
+included:
+  - Lexical
+  - LexicalCore
+  - LexicalWidget
+  - LexicalTests
+  - LexicalCoreTests
+  - LexicalUITests
+
+excluded:
+  - .build
+  - build
+  - .worktrees
+
+reporter: xcode
+check_for_updates: false
+
+line_length:
+  warning: 140
+  error: 180
+  ignores_comments: true
+  ignores_urls: true
+
+file_length:
+  warning: 900
+  error: 1400
+
+function_body_length:
+  warning: 100
+  error: 180
+
+type_body_length:
+  warning: 600
+  error: 1000
+
+identifier_name:
+  min_length:
+    warning: 2
+  excluded:
+    - id
+    - x
+    - y
+
+disabled_rules:
+  - todo

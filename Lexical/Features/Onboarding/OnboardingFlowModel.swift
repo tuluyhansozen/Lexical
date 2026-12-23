@@ -31,13 +31,13 @@ enum OnboardingFlowModel {
     static func primaryButtonTitle(for step: OnboardingStep) -> String {
         switch step {
         case .welcome:
-            return "Get Started"
+            return String(localized: "Get Started")
         case .premiumOffer:
-            return "Continue with Free"
+            return String(localized: "Continue with Free")
         case .completion:
-            return "Start Learning"
+            return String(localized: "Start Learning")
         default:
-            return "Continue"
+            return String(localized: "Continue")
         }
     }
 
@@ -68,7 +68,35 @@ enum OnboardingFlowModel {
     }
 }
 
+/// The completion facts a step needs before the primary action may advance.
+struct OnboardingStepState: Equatable {
+    var hasName: Bool
+    var hasPlayedCurveDemo: Bool
+    var calibrationAnswered: Int
+    var calibrationTotal: Int
+    var interestCount: Int
+}
+
 enum OnboardingProgressGate {
+    static let minimumInterests = 2
+
+    /// Primary/Skip/Back are the only navigation entry points; this decides
+    /// whether Primary is allowed to move forward from `step`.
+    static func canAdvance(from step: OnboardingStep, state: OnboardingStepState) -> Bool {
+        switch step {
+        case .welcome:
+            return state.hasName
+        case .fsrsPrimer:
+            return state.hasPlayedCurveDemo
+        case .rankCalibration:
+            return state.calibrationTotal > 0 && state.calibrationAnswered >= state.calibrationTotal
+        case .interests:
+            return state.interestCount >= minimumInterests
+        case .articleStyle, .readingPrimer, .notifications, .premiumOffer, .completion:
+            return true
+        }
+    }
+
     static func normalizeSelectedStep(
         _ selectedStep: Int,
         completionStep: Int,

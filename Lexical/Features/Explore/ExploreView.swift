@@ -20,6 +20,9 @@ struct ExploreView: View {
     @State private var infoCard: ReviewCard?
     @State private var actionMessage: ExploreActionMessage?
     @State private var showGraphHint = false
+    @State private var graphTransform = ExploreGraphTransform()
+    @GestureState private var pinchScale: CGFloat = 1
+    @GestureState private var dragTranslation: CGSize = .zero
     @AppStorage(OnboardingStorageKeys.exploreGraphHintSeen) private var hasSeenGraphHint = false
 
     private let dailyRootResolver = DailyRootResolver()
@@ -44,18 +47,22 @@ struct ExploreView: View {
                 matrixBackground(in: geometry.size).ignoresSafeArea()
 
                 VStack(spacing: 0) {
-                    headerView(layoutWidth: layoutWidth)
+                    headerView(layoutWidth: min(layoutWidth, AdaptiveLayout.readableWidth))
+                        .adaptiveWidth()
 
-                    if accessibilityMode == .graph {
+                    if nodes.isEmpty {
+                        emptyState
+                    } else if accessibilityMode == .graph {
                         graphStage(in: geometry.size)
                     } else {
                         fallbackListView
                     }
                 }
 
-                if showGraphHint && accessibilityMode == .graph {
+                if showGraphHint && accessibilityMode == .graph && !nodes.isEmpty {
                     graphHintOverlay
                         .padding(.horizontal, LayoutTokens.spacing16)
+                        .adaptiveWidth()
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
             }
@@ -64,7 +71,7 @@ struct ExploreView: View {
         .onAppear {
             buildMatrix()
             if !hasSeenGraphHint {
-                withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+                withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
                     showGraphHint = true
                 }
             }
@@ -78,14 +85,13 @@ struct ExploreView: View {
         .sheet(item: $infoData, onDismiss: {
             infoCard = nil
         }) { detail in
+            // The policy travels on the item: sheet content can read stale @State.
             WordDetailSheet(
                 data: detail,
-                onAddToDeck: {
-                    addToDeck(lemma: detail.lemma, definition: detail.definition)
-                }
+                onAddToDeck: detail.allowsAddToDeck ? { addToDeck(lemma: detail.lemma, definition: detail.definition) } : nil
             )
             .presentationDetents(
-                WordInfoSheetPresentation.detents(for: detail, includesPrimaryAction: true)
+                WordInfoSheetPresentation.detents(for: detail, includesPrimaryAction: detail.allowsAddToDeck)
             )
             .presentationContentInteraction(.scrolls)
         }
@@ -105,7 +111,7 @@ struct ExploreView: View {
 
         return VStack(alignment: .leading, spacing: 6 * scale) {
             Text(visualSpec.titleText)
-                .font(.system(size: visualSpec.titleFontSize * scale, weight: .bold, design: .default))
+                .scaledSystemFont(size: visualSpec.titleFontSize * scale, weight: .bold, design: .default)
                 .kerning(visualSpec.titleKerning * scale)
                 .tracking(0.4)
                 .foregroundStyle(titleColor)
@@ -115,7 +121,7 @@ struct ExploreView: View {
                 .accessibilityIdentifier("explore.headerTitle")
 
             Text(visualSpec.subtitleText)
-                .font(.system(size: visualSpec.subtitleFontSize * scale, weight: .medium, design: .default))
+                .scaledSystemFont(size: visualSpec.subtitleFontSize * scale, weight: .medium, design: .default)
                 .kerning(visualSpec.subtitleKerning * scale)
                 .foregroundStyle(subtitleColor)
                 .minimumScaleFactor(0.85)
@@ -132,10 +138,66 @@ struct ExploreView: View {
         GeometryReader { proxy in
             let canvasSize = fittedCanvasSize(for: proxy.size)
             let scale = canvasSize.width / visualSpec.designCanvasSize.width
+            // Live gesture values apply on top of the committed transform and
+            // are clamped so the graph can never be pushed off screen.
+            let live = ExploreGraphTransform.clamped(
+                scale: graphTransform.scale * pinchScale,
+                offset: CGSize(
+                    width: graphTransform.offset.width + dragTranslation.width,
+                    height: graphTransform.offset.height + dragTranslation.height
+                ),
+                canvas: canvasSize
+            )
 
             matrixView(canvasSize: canvasSize, scale: scale)
+                .scaleEffect(live.scale)
+                .offset(live.offset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .contentShape(Rectangle())
+                .gesture(graphGestures(canvas: canvasSize))
+                .onTapGesture(count: 2) { resetGraphTransform() }
+                .animation(MotionTokens.animation(reduceMotion: reduceMotion), value: graphTransform)
+                // No identifier on the stage: SwiftUI would push it onto every node.
+                .accessibilityAction(named: "Reset graph position") { resetGraphTransform() }
         }
+    }
+
+    private func graphGestures(canvas: CGSize) -> some Gesture {
+        let magnify = MagnifyGesture()
+            .updating($pinchScale) { value, state, _ in state = value.magnification }
+            .onEnded { value in
+                graphTransform = ExploreGraphTransform.clamped(
+                    scale: graphTransform.scale * value.magnification,
+                    offset: graphTransform.offset,
+                    canvas: canvas
+                )
+            }
+        let drag = DragGesture(minimumDistance: 8)
+            .updating($dragTranslation) { value, state, _ in state = value.translation }
+            .onEnded { value in
+                graphTransform = ExploreGraphTransform.clamped(
+                    scale: graphTransform.scale,
+                    offset: CGSize(
+                        width: graphTransform.offset.width + value.translation.width,
+                        height: graphTransform.offset.height + value.translation.height
+                    ),
+                    canvas: canvas
+                )
+            }
+        return magnify.simultaneously(with: drag)
+    }
+
+    private func resetGraphTransform() {
+        graphTransform = ExploreGraphTransform()
+    }
+
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label("No word family today", systemImage: "circle.hexagongrid")
+        } description: {
+            Text("Word families appear once your vocabulary has finished loading.")
+        }
+        .accessibilityIdentifier("explore.emptyState")
     }
 
     private func matrixView(canvasSize: CGSize, scale: CGFloat) -> some View {
@@ -165,13 +227,13 @@ struct ExploreView: View {
                 )
         }
         .buttonStyle(.plain)
-        .scaleEffect(selectedNodeID == node.id ? 1.08 : 1.0)
+        .scaleEffect(selectedNodeID == node.id && !reduceMotion ? 1.08 : 1.0)
         .position(position(for: node, in: size))
         .accessibilityIdentifier(node.accessibilityID)
         .accessibilityLabel(ExploreNodeLabelPolicy.accessibilityLabel(for: node.label))
         .accessibilityHint(node.role == .root ? rootMeaning : "Double tap for details")
         .accessibilityValue(node.role == .leaf ? statusSummary(for: node) : "Root")
-        .animation(.easeInOut(duration: MotionTokens.standard), value: selectedNodeID)
+        .animation(MotionTokens.animation(reduceMotion: reduceMotion), value: selectedNodeID)
     }
 
     @ViewBuilder
@@ -179,11 +241,11 @@ struct ExploreView: View {
         if node.role == .root {
             VStack(spacing: 2 * scale) {
                 Text(node.label.lowercased())
-                    .font(.system(size: visualSpec.rootPrimaryFontSize * scale, weight: .bold, design: .serif))
+                    .scaledSystemFont(size: visualSpec.rootPrimaryFontSize * scale, weight: .bold, design: .serif)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                 Text("root")
-                    .font(.system(size: visualSpec.rootSecondaryFontSize * scale, weight: .regular, design: .default))
+                    .scaledSystemFont(size: visualSpec.rootSecondaryFontSize * scale, weight: .regular, design: .default)
                     .foregroundStyle(visualSpec.rootSubtitleColor)
                     .lineLimit(1)
             }
@@ -194,7 +256,7 @@ struct ExploreView: View {
                     dynamicTypeSize: dynamicTypeSize
                 )
             )
-            .font(.system(size: visualSpec.leafFontSize * scale, weight: .regular, design: .default))
+            .scaledSystemFont(size: visualSpec.leafFontSize * scale, weight: .regular, design: .default)
             .multilineTextAlignment(.center)
             .lineLimit(2)
             .minimumScaleFactor(0.65)
@@ -222,10 +284,15 @@ struct ExploreView: View {
     }
 
     private func fallbackListRow(for node: ExploreMatrixNode) -> some View {
-        Button {
+        // At accessibility sizes the row stacks vertically so the full word,
+        // status, and action stay visible without clipping.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return Button {
             openDetail(for: node)
         } label: {
-            HStack(spacing: 12) {
+            layout {
                 Circle()
                     .fill(node.role == .root ? rootListColor : leafListColor)
                     .frame(width: 12, height: 12)
@@ -238,15 +305,16 @@ struct ExploreView: View {
                     Text(node.role == .root ? rootMeaning : statusSummary(for: node))
                         .font(.display(.caption, weight: .regular))
                         .foregroundStyle(Color.uiTextSecondary)
-                        .lineLimit(2)
                 }
+                .fixedSize(horizontal: false, vertical: true)
 
                 Spacer(minLength: 0)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .scaledSystemFont(size: 12, weight: .semibold)
                     .foregroundStyle(Color.uiTextSecondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
             .background(Color.uiSurfaceElevated.opacity(0.9))
@@ -261,19 +329,25 @@ struct ExploreView: View {
     }
 
     private func statusSummary(for node: ExploreMatrixNode) -> String {
-        guard let status = nodeStatusByID[node.id] else { return "New" }
+        guard let status = nodeStatusByID[node.id] else { return String(localized: "New") }
         switch status {
-        case .known: return "Known"
-        case .learning: return "Learning"
-        case .new: return "New"
-        case .ignored: return "Unknown"
+        case .known: return String(localized: "Known")
+        case .learning: return String(localized: "Learning")
+        case .new: return String(localized: "New")
+        case .ignored: return String(localized: "Unknown")
         }
     }
 
     private func openDetail(for node: ExploreMatrixNode) {
+        selectedNodeID = node.id
+        guard node.role == .leaf else {
+            infoCard = nil
+            infoData = ExploreNodeDetail.rootDetail(root: node.label.lowercased(), meaning: rootMeaning)
+            return
+        }
+
         let card = reviewCard(for: node)
         let lemma = card.lemma.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        selectedNodeID = node.id
         infoCard = card
         infoData = WordDetailDataBuilder.build(for: card, modelContext: modelContext)
 
@@ -378,7 +452,12 @@ struct ExploreView: View {
             profile: profile,
             highlightedLemma: nil
         ) else {
-            renderFallbackMatrix()
+            // No seeded roots yet: show a non-actionable empty state rather
+            // than the Figma sample words as tappable buttons.
+            nodes = []
+            selectedNodeID = nil
+            rootMeaning = ""
+            nodeStatusByID = [:]
             return
         }
 
@@ -395,11 +474,10 @@ struct ExploreView: View {
         ]
 
         var statusMap: [String: UserWordStatus] = [:]
-        let satellites = Array(resolution.satellites.prefix(visualSpec.leafSlots.count))
-
-        for (index, slot) in visualSpec.leafSlots.enumerated() {
-            let satellite = satellites[safe: index]
-            let title = satellite.map { displayLabel($0.lemma) } ?? slot.label
+        // Slots without a real family member stay empty.
+        for (index, satellite) in zip(visualSpec.leafSlots.indices, resolution.satellites) {
+            let slot = visualSpec.leafSlots[index]
+            let title = displayLabel(satellite.lemma)
             let nodeID = "leaf:\(title.lowercased()):\(index)"
 
             matrixNodes.append(
@@ -413,7 +491,7 @@ struct ExploreView: View {
                 )
             )
 
-            if let status = satellite?.status {
+            if let status = satellite.status {
                 statusMap[nodeID] = status
             }
         }
@@ -424,38 +502,6 @@ struct ExploreView: View {
         } ?? rootID
         rootMeaning = resolution.rootMeaning.isEmpty ? visualSpec.rootMeaning : resolution.rootMeaning
         nodeStatusByID = statusMap
-    }
-
-    private func renderFallbackMatrix() {
-        let rootID = "root:\(visualSpec.rootLabel)"
-        var matrixNodes: [ExploreMatrixNode] = [
-            ExploreMatrixNode(
-                id: rootID,
-                accessibilityID: "explore.node.root",
-                label: visualSpec.rootLabel,
-                role: .root,
-                position: visualSpec.rootPosition,
-                diameter: visualSpec.rootDiameter
-            )
-        ]
-
-        for (index, leaf) in visualSpec.leafSlots.enumerated() {
-            matrixNodes.append(
-                ExploreMatrixNode(
-                    id: "leaf:\(leaf.label.lowercased()):\(index)",
-                    accessibilityID: "explore.node.leaf.\(index)",
-                    label: leaf.label,
-                    role: .leaf,
-                    position: leaf.position,
-                    diameter: leaf.diameter
-                )
-            )
-        }
-
-        nodes = matrixNodes
-        selectedNodeID = rootID
-        rootMeaning = visualSpec.rootMeaning
-        nodeStatusByID = [:]
     }
 
     private func displayLabel(_ lemma: String) -> String {
@@ -476,7 +522,7 @@ struct ExploreView: View {
 
         return ReviewCard(
             lemma: normalizedLemma,
-            contextSentence: lexeme?.sampleSentence ?? "Use '\(normalizedLemma)' in a sentence.",
+            contextSentence: lexeme?.sampleSentence ?? ReviewCard.placeholderPrompt(for: normalizedLemma),
             definition: lexeme?.basicMeaning,
             stability: state?.stability ?? 0.2,
             difficulty: state?.difficulty ?? 0.3,
@@ -503,13 +549,13 @@ struct ExploreView: View {
             buildMatrix()
             infoData = nil
             actionMessage = ExploreActionMessage(
-                title: "Added to Deck",
-                body: "\(displayLabel(normalizedLemma)) is ready for review."
+                title: String(localized: "Added to Deck"),
+                body: String(localized: "\(displayLabel(normalizedLemma)) is ready for review.")
             )
         } catch {
             actionMessage = ExploreActionMessage(
-                title: "Couldn’t Add",
-                body: "Try again in a moment."
+                title: String(localized: "Couldn’t Add"),
+                body: String(localized: "Try again in a moment.")
             )
         }
     }
@@ -522,14 +568,14 @@ private extension ExploreView {
                 .font(.display(.subheadline, weight: .semibold))
                 .foregroundStyle(Color.uiTextPrimary)
 
-            Text("Tap a node for details. Drag to explore the map. Pinch to zoom.")
-                .font(.system(size: 13, weight: .regular))
+            Text("Tap a node for details. Drag to move the map, pinch to zoom, and double-tap to reset.")
+                .scaledSystemFont(size: 13, weight: .regular)
                 .foregroundStyle(Color.uiTextSecondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             Button("Got it") {
                 hasSeenGraphHint = true
-                withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+                withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
                     showGraphHint = false
                 }
             }
@@ -540,20 +586,6 @@ private extension ExploreView {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .padding(.bottom, LayoutTokens.spacing32)
     }
-}
-
-private struct ExploreMatrixNode: Identifiable {
-    enum Role {
-        case root
-        case leaf
-    }
-
-    let id: String
-    let accessibilityID: String
-    let label: String
-    let role: Role
-    let position: CGPoint
-    let diameter: CGFloat
 }
 
 private struct ExploreActionMessage: Identifiable {
@@ -609,10 +641,12 @@ private struct ExploreNodeSurface: ViewModifier {
                 }
             }
             .overlay {
+                // A stroked emboss only; a filled Circle here would paint its
+                // default foreground over the label.
                 if !isRoot {
                     Circle()
-                        .shadow(color: Color.nodeEmboss, radius: 6, x: -12, y: -12)
-                        .clipShape(Circle())
+                        .strokeBorder(Color.nodeEmboss, lineWidth: visualSpec.leafEmbossLineWidth)
+                        .blur(radius: 1.2)
                 }
             }
             .clipShape(Circle())
@@ -682,18 +716,11 @@ private struct ExploreNodeSurface: ViewModifier {
     }
 }
 
-private extension Array {
-    subscript(safe index: Int) -> Element? {
-        guard indices.contains(index) else { return nil }
-        return self[index]
-    }
-}
-
 // Comparable.clamped(to:) is provided by LexicalCore (MotionService.swift).
 
 @MainActor
 private func explorePreviewContainer() -> ModelContainer {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
         for: MorphologicalRoot.self,
         LexemeDefinition.self,

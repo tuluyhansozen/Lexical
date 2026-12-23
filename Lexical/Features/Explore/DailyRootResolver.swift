@@ -21,13 +21,17 @@ struct DailyRootResolver {
         self.calibrationEngine = calibrationEngine
     }
 
+    /// Picks the day's root by the learner's local calendar day and returns
+    /// only that root's real members (at most six). Missing members are
+    /// absent, never backfilled with unrelated words.
     func resolve(
         roots: [MorphologicalRoot],
         lexemes: [LexemeDefinition],
         userStates: [UserWordState],
         profile: UserProfile,
         highlightedLemma: String?,
-        date: Date = Date()
+        date: Date = Date(),
+        calendar: Calendar = .current
     ) -> Resolution? {
         let sortedRoots = roots.sorted { $0.rootId < $1.rootId }
         guard !sortedRoots.isEmpty else { return nil }
@@ -47,7 +51,8 @@ struct DailyRootResolver {
             lexemeByLemma[lexeme.lemma] = lexeme
         }
 
-        let dayID = Int(floor(date.timeIntervalSince1970 / 86_400))
+        let epochDay = calendar.startOfDay(for: Date(timeIntervalSince1970: 0))
+        let dayID = calendar.dateComponents([.day], from: epochDay, to: calendar.startOfDay(for: date)).day ?? 0
         let rootIndex = ((dayID % sortedRoots.count) + sortedRoots.count) % sortedRoots.count
 
         let normalizedHighlight = highlightedLemma?
@@ -95,46 +100,14 @@ struct DailyRootResolver {
             return lhsScore.lemma < rhsScore.lemma
         }
 
-    var satellites: [Satellite] = sortedDirect.prefix(6).map { lexeme in
-            Satellite(
-                lemma: lexeme.lemma,
-                status: statusByLemma[lexeme.lemma]
-            )
-        }
-
-        var selectedLemmas = Set(satellites.map(\.lemma))
-        selectedLemmas.insert(centerLemma)
-
-        if satellites.count < 6 {
-            let needed = 6 - satellites.count
-            let fallbackCandidates = lexemes
-                .filter { lexeme in
-                    !selectedLemmas.contains(lexeme.lemma) &&
-                    !ignored.contains(lexeme.lemma)
-                }
-                .sorted { lhs, rhs in
-                    let lhsScore = score(lhs)
-                    let rhsScore = score(rhs)
-                    if lhsScore.inRange != rhsScore.inRange { return lhsScore.inRange && !rhsScore.inRange }
-                    if lhsScore.distance != rhsScore.distance { return lhsScore.distance < rhsScore.distance }
-                    return lhsScore.lemma < rhsScore.lemma
-                }
-                .prefix(needed)
-
-            for lexeme in fallbackCandidates {
-                satellites.append(
-                    Satellite(
-                        lemma: lexeme.lemma,
-                        status: statusByLemma[lexeme.lemma]
-                    )
-                )
-            }
+        let satellites = sortedDirect.prefix(6).map { lexeme in
+            Satellite(lemma: lexeme.lemma, status: statusByLemma[lexeme.lemma])
         }
 
         return Resolution(
             centerLemma: centerLemma,
             rootMeaning: selectedRoot.basicMeaning,
-            satellites: Array(satellites.prefix(6))
+            satellites: Array(satellites)
         )
     }
 }

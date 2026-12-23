@@ -31,8 +31,9 @@ public struct LiquidGlassButton<Content: View>: View {
 
     // Environment
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var isPressed = false
-    
+
     public init(
         style: LiquidGlassStyle = .leaf,
         action: @escaping () -> Void,
@@ -58,7 +59,7 @@ public struct LiquidGlassButton<Content: View>: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .scaleEffect(isPressed ? 0.96 : 1.0)
+        .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1.0)
         .shadow(
             color: style == .leaf
                 ? .black.opacity(colorScheme == .dark ? 0.24 : 0.16)
@@ -73,7 +74,7 @@ public struct LiquidGlassButton<Content: View>: View {
                     state = true
                 }
         )
-        .animation(.spring(response: 0.22, dampingFraction: 0.80), value: isPressed)
+        .animation(MotionTokens.spring(response: 0.22, dampingFraction: 0.80, reduceMotion: reduceMotion), value: isPressed)
     }
 
     // MARK: - Styles (Moved from ExploreView)
@@ -175,7 +176,6 @@ public struct LiquidGlassButton<Content: View>: View {
         )
     }
 
-
     private var leafGlassBase: some View {
         ZStack {
             Circle()
@@ -253,9 +253,9 @@ public struct LiquidGlassButton<Content: View>: View {
             } label: {
                 VStack(spacing: 4) {
                     Text("spec")
-                        .font(.system(size: 16, weight: .bold))
+                        .scaledSystemFont(size: 16, weight: .bold)
                     Text("root")
-                        .font(.system(size: 10, weight: .regular))
+                        .scaledSystemFont(size: 10, weight: .regular)
                 }
                 .foregroundColor(.white)
             }
@@ -265,7 +265,7 @@ public struct LiquidGlassButton<Content: View>: View {
                 print("Leaf tapped")
             } label: {
                 Text("Spectator")
-                    .font(.system(size: 10, weight: .regular))
+                    .scaledSystemFont(size: 10, weight: .regular)
                     .foregroundColor(.white)
             }
             .frame(width: 80, height: 80)

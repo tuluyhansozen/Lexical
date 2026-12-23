@@ -10,6 +10,7 @@ struct SingleCardPromptView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var card: ReviewCard?
     @State private var revealAnswer = false
@@ -18,73 +19,88 @@ struct SingleCardPromptView: View {
     @State private var infoData: WordDetailData?
     @State private var infoCard: ReviewCard?
     @State private var promptInput: String = ""
+    @State private var answerResult: RecallAnswerResult?
+    @State private var acceptedAnswers: [String] = []
+    @State private var loadedAt = Date()
+    @State private var isConfirmingRemoval = false
+    @State private var removalUndo: ReviewRemovalUndoToken?
+    @FocusState private var isAnswerFieldFocused: Bool
 
     private let spec = RecallFigmaSpec()
 
     var body: some View {
         GeometryReader { geometry in
-            let scale = spec.scale(for: geometry.size.width)
+            let scale = spec.scale(for: min(geometry.size.width, AdaptiveLayout.readableWidth))
 
             ZStack {
                 spec.backgroundColor(for: colorScheme).ignoresSafeArea()
 
                 if let completionText {
                     completionView(message: completionText, scale: scale)
+                } else if let removalUndo {
+                    removedView(token: removalUndo, scale: scale)
                 } else if isLoading {
                     ProgressView("Loading card...")
                 } else if let card {
-                    VStack(spacing: 0) {
-                        RecallHeaderView(
-                            spec: spec,
-                            colorScheme: colorScheme,
-                            scale: scale,
-                            title: "Prompt Card",
-                            subtitle: "Single-card recall check"
-                        )
-                        .accessibilityIdentifier("prompt.title")
-                        .padding(.top, spec.headerTopPadding * scale)
-                        .padding(.bottom, spec.headerBottomPadding * scale)
-                        .padding(.horizontal, spec.horizontalPadding * scale)
-
-                        RecallProgressTrackView(
-                            spec: spec,
-                            colorScheme: colorScheme,
-                            value: revealAnswer ? 1 : 0,
-                            total: 1
-                        )
-                        .padding(.horizontal, spec.horizontalPadding * scale)
-                        .padding(.bottom, spec.contentTopSpacing * scale)
-
-                        Spacer(minLength: 8 * scale)
-
-                        FlashcardView(
-                            spec: spec,
-                            colorScheme: colorScheme,
-                            scale: scale,
-                            item: card,
-                            onFlip: {
-                                revealAnswer = true
-                            },
-                            isFlipped: Binding(
-                                get: { revealAnswer },
-                                set: { if $0 { revealAnswer = true } }
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            RecallHeaderView(
+                                spec: spec,
+                                colorScheme: colorScheme,
+                                scale: scale,
+                                title: String(localized: "Prompt Card"),
+                                subtitle: String(localized: "Single-card recall check")
                             )
-                        )
-                        .padding(.horizontal, spec.horizontalPadding * scale)
+                            .accessibilityIdentifier("prompt.title")
+                            .padding(.top, spec.headerTopPadding * scale)
+                            .padding(.bottom, spec.headerBottomPadding * scale)
+                            .padding(.horizontal, spec.horizontalPadding * scale)
 
-                        if !revealAnswer {
-                            promptInputRow(scale: scale)
-                                .padding(.horizontal, spec.horizontalPadding * scale)
-                                .padding(.top, 12 * scale)
+                            RecallProgressTrackView(
+                                spec: spec,
+                                colorScheme: colorScheme,
+                                value: revealAnswer ? 1 : 0,
+                                total: 1
+                            )
+                            .padding(.horizontal, spec.horizontalPadding * scale)
+                            .padding(.bottom, spec.contentTopSpacing * scale)
+
+                            Spacer(minLength: 8 * scale)
+
+                            FlashcardView(
+                                spec: spec,
+                                colorScheme: colorScheme,
+                                scale: scale,
+                                item: card,
+                                onFlip: {
+                                    revealAnswer = true
+                                },
+                                isFlipped: Binding(
+                                    get: { revealAnswer },
+                                    set: { if $0 { revealAnswer = true } }
+                                )
+                            )
+                            .frame(maxHeight: AdaptiveLayout.recallCardMaxHeight)
+                            .padding(.horizontal, spec.horizontalPadding * scale)
+
+                            if !revealAnswer {
+                                promptInputRow(scale: scale)
+                                    .padding(.horizontal, spec.horizontalPadding * scale)
+                                    .padding(.top, 12 * scale)
+                            }
+
+                            Spacer(minLength: 16 * scale)
+
+                            answerActions(card: card, scale: scale)
+                                .opacity(revealAnswer ? 1 : 0)
+                                .disabled(!revealAnswer)
+                                .accessibilityHidden(!revealAnswer)
+                            Spacer(minLength: 8 * scale)
                         }
-
-                        Spacer(minLength: 16 * scale)
-
-                        answerActions(card: card, scale: scale)
-                            .opacity(revealAnswer ? 1 : 0)
-                            .disabled(!revealAnswer)
-                        Spacer(minLength: 8 * scale)
+                        .adaptiveWidth()
+                        .frame(minHeight: geometry.size.height)
                     }
+                    .scrollBounceBehavior(.basedOnSize)
                 } else {
                     VStack(spacing: 12) {
                         Text("Unable to load card.")
@@ -107,6 +123,38 @@ struct SingleCardPromptView: View {
                 .presentationDetents(WordInfoSheetPresentation.detents(for: detail))
                 .presentationContentInteraction(.scrolls)
         }
+        .alert("Remove this word?", isPresented: $isConfirmingRemoval) {
+            Button("Remove", role: .destructive) {
+                if let card { removeFromDeck(card) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It leaves your deck and stops appearing in reviews. You can undo right after.")
+        }
+    }
+
+    private func removedView(token: ReviewRemovalUndoToken, scale: CGFloat) -> some View {
+        VStack(spacing: 16 * scale) {
+            RecallCardSurface(spec: spec, colorScheme: colorScheme, scale: scale) {
+                VStack(alignment: .leading, spacing: 12 * scale) {
+                    Text("Removed")
+                        .scaledSystemFont(size: 30 * scale, weight: .semibold, design: .rounded)
+                        .foregroundStyle(spec.titleColor(for: colorScheme))
+                    Text("\(token.card.lemma) will not appear in reviews.")
+                        .scaledSystemFont(size: 16 * scale, weight: .regular)
+                        .foregroundStyle(spec.subtitleColor(for: colorScheme))
+                }
+            }
+            .accessibilityIdentifier("prompt.removedCard")
+
+            Button("Undo") { undoRemoval(token) }
+                .buttonStyle(.appSecondaryOutline)
+                .accessibilityIdentifier("prompt.undoButton")
+
+            RecallPrimaryActionButton(title: String(localized: "Done")) { dismiss() }
+                .accessibilityIdentifier("prompt.doneButton")
+        }
+        .padding(.horizontal, spec.horizontalPadding * scale)
     }
 
     private func completionView(message: String, scale: CGFloat) -> some View {
@@ -114,16 +162,16 @@ struct SingleCardPromptView: View {
             RecallCardSurface(spec: spec, colorScheme: colorScheme, scale: scale) {
                 VStack(alignment: .leading, spacing: 12 * scale) {
                     Text("Saved")
-                        .font(.system(size: 30 * scale, weight: .semibold, design: .rounded))
+                        .scaledSystemFont(size: 30 * scale, weight: .semibold, design: .rounded)
                         .foregroundStyle(spec.titleColor(for: colorScheme))
                     Text(message)
-                        .font(.system(size: 16 * scale, weight: .regular))
+                        .scaledSystemFont(size: 16 * scale, weight: .regular)
                         .foregroundStyle(spec.subtitleColor(for: colorScheme))
                 }
             }
 
             RecallPrimaryActionButton(
-                title: "Done"
+                title: String(localized: "Done")
             ) {
                 dismiss()
             }
@@ -135,7 +183,7 @@ struct SingleCardPromptView: View {
     private func answerActions(card: ReviewCard, scale: CGFloat) -> some View {
         VStack(spacing: 24 * scale) {
             // Contextual Actions
-            HStack(spacing: 12 * scale) {
+            AdaptiveHStack(spacing: 12 * scale) {
                 Button {
                     infoCard = card
                     infoData = WordDetailDataBuilder.build(
@@ -154,7 +202,7 @@ struct SingleCardPromptView: View {
                     }
                 } label: {
                     Text("Info")
-                        .font(.system(size: 13 * scale, weight: .medium))
+                        .scaledSystemFont(size: 13 * scale, weight: .medium)
                         .foregroundStyle(spec.titleColor(for: colorScheme))
                         .frame(maxWidth: .infinity, minHeight: spec.figmaActionButtonHeight * scale)
                         .background(spec.figmaInfoButtonBackground)
@@ -162,12 +210,12 @@ struct SingleCardPromptView: View {
                 }
                 .accessibilityIdentifier("prompt.infoButton")
                 .accessibilityLabel("Word info")
-                
+
                 Button {
-                    removeFromDeck(card)
+                    isConfirmingRemoval = true
                 } label: {
                     Text("Remove")
-                        .font(.system(size: 13 * scale, weight: .medium))
+                        .scaledSystemFont(size: 13 * scale, weight: .medium)
                         .foregroundStyle(spec.figmaRemoveButtonText)
                         .frame(maxWidth: .infinity, minHeight: spec.figmaActionButtonHeight * scale)
                         .background(spec.figmaRemoveButtonBackground)
@@ -178,13 +226,13 @@ struct SingleCardPromptView: View {
             .buttonStyle(.plain)
 
             // Grading Toolbar
-            HStack(spacing: 16 * scale) {
+            AdaptiveHStack(spacing: 16 * scale) {
                 RecallGradeActionButton(
                     spec: spec,
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 1,
-                    title: "Again"
+                    title: RecallFigmaSpec.gradeTitle(1)
                 ) { submit(1) }
                 .accessibilityIdentifier("prompt.gradeAgain")
 
@@ -193,7 +241,7 @@ struct SingleCardPromptView: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 2,
-                    title: "Hard"
+                    title: RecallFigmaSpec.gradeTitle(2)
                 ) { submit(2) }
                 .accessibilityIdentifier("prompt.gradeHard")
 
@@ -202,7 +250,7 @@ struct SingleCardPromptView: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 3,
-                    title: "Good"
+                    title: RecallFigmaSpec.gradeTitle(3)
                 ) { submit(3) }
                 .accessibilityIdentifier("prompt.gradeGood")
 
@@ -211,7 +259,7 @@ struct SingleCardPromptView: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 4,
-                    title: "Easy"
+                    title: RecallFigmaSpec.gradeTitle(4)
                 ) { submit(4) }
                 .accessibilityIdentifier("prompt.gradeEasy")
             }
@@ -227,23 +275,55 @@ struct SingleCardPromptView: View {
                 .textInputAutocapitalization(.never)
 #endif
                 .autocorrectionDisabled(true)
+                .focused($isAnswerFieldFocused)
+                .submitLabel(.done)
+                .onSubmit { checkAnswer() }
                 .padding(.horizontal, 12)
-                .frame(height: 44)
+                .frame(minHeight: 44)
                 .background(Color.uiSurfaceElevated)
                 .clipShape(RoundedRectangle(cornerRadius: LayoutTokens.controlRadius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: LayoutTokens.controlRadius, style: .continuous)
-                        .stroke(Color.uiSeparator, lineWidth: 1)
+                        .stroke(Color.uiControlBorder, lineWidth: 1)
                 )
                 .accessibilityIdentifier("prompt.input")
 
-            Button("Check") {
-                withAnimation(.easeInOut(duration: spec.revealDuration)) {
-                    revealAnswer = true
-                }
+            if let answerResult {
+                Text(Self.feedback(for: answerResult))
+                    .scaledSystemFont(size: 14 * scale, weight: .medium)
+                    .foregroundStyle(answerResult == .correct ? Color.uiAccentPrimary : spec.subtitleColor(for: colorScheme))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("prompt.answerFeedback")
             }
-            .buttonStyle(.appPrimaryFilled)
-            .accessibilityIdentifier("prompt.checkButton")
+
+            AdaptiveHStack(spacing: 10 * scale) {
+                Button("Check") { checkAnswer() }
+                    .buttonStyle(.appPrimaryFilled)
+                    .accessibilityIdentifier("prompt.checkButton")
+
+                // Revealing is a separate choice from checking.
+                Button("Reveal answer") {
+                    withAnimation(MotionTokens.animation(spec.revealDuration, reduceMotion: reduceMotion)) { revealAnswer = true }
+                }
+                .buttonStyle(.appSecondaryOutline)
+                .accessibilityIdentifier("prompt.revealButton")
+            }
+        }
+    }
+
+    private func checkAnswer() {
+        isAnswerFieldFocused = false
+        let result = RecallAnswerEvaluator.evaluate(promptInput, accepting: acceptedAnswers)
+        answerResult = result
+        AccessibilityNotification.Announcement(Self.feedback(for: result)).post()
+    }
+
+    static func feedback(for result: RecallAnswerResult) -> String {
+        switch result {
+        case .empty: return String(localized: "Type an answer first.")
+        case .incorrect: return String(localized: "Not quite. Try again or reveal the answer.")
+        case .close: return String(localized: "Close — check the spelling.")
+        case .correct: return String(localized: "Correct!")
         }
     }
 
@@ -264,10 +344,10 @@ struct SingleCardPromptView: View {
         var lexeme = try? modelContext.fetch(lexemeDescriptor).first
 
         if lexeme == nil, let presetDefinition, !presetDefinition.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            // A prompt placeholder is not an example sentence; leave it nil.
             let createdLexeme = LexemeDefinition(
                 lemma: normalizedLemma,
-                basicMeaning: presetDefinition,
-                sampleSentence: "Use '\(normalizedLemma)' in a sentence."
+                basicMeaning: presetDefinition
             )
             modelContext.insert(createdLexeme)
             lexeme = createdLexeme
@@ -285,6 +365,7 @@ struct SingleCardPromptView: View {
                 nextReviewDate: Date()
             )
             modelContext.insert(created)
+            created.touch()
             return created
         }()
 
@@ -294,9 +375,9 @@ struct SingleCardPromptView: View {
             print("SingleCardPromptView: failed to save card bootstrap: \(error)")
         }
 
-        card = ReviewCard(
+        let loaded = ReviewCard(
             lemma: normalizedLemma,
-            contextSentence: lexeme?.sampleSentence ?? "Use '\(normalizedLemma)' in a sentence.",
+            contextSentence: lexeme?.sampleSentence ?? ReviewCard.placeholderPrompt(for: normalizedLemma),
             definition: presetDefinition ?? lexeme?.basicMeaning,
             stability: state.stability,
             difficulty: state.difficulty,
@@ -304,18 +385,21 @@ struct SingleCardPromptView: View {
             createdAt: state.createdAt,
             status: state.status
         )
+        card = loaded
+        acceptedAnswers = [normalizedLemma] + WordDetailDataBuilder.build(for: loaded, modelContext: modelContext).synonyms
+        loadedAt = Date()
     }
 
     private func submit(_ grade: Int) {
         guard let card else { return }
+        let durationMs = Int(Date().timeIntervalSince(loadedAt) * 1000)
 
         Task { @MainActor in
             do {
                 _ = try await ReviewWriteCoordinator.submitExplicitReview(
                     grade: grade,
                     lemma: card.lemma,
-                    durationMs: 0,
-                    modelContext: modelContext
+                    durationMs: durationMs
                 )
 
                 if let refreshed = fetchCardSnapshot(for: card.lemma) {
@@ -331,6 +415,7 @@ struct SingleCardPromptView: View {
     @MainActor
     private func removeFromDeck(_ card: ReviewCard) {
         let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
+        let wasIgnored = activeProfile.ignoredWords.contains(card.lemma)
         activeProfile.markIgnored(card.lemma)
 
         let key = UserWordState.makeKey(userId: activeProfile.userId, lemma: card.lemma)
@@ -342,16 +427,45 @@ struct SingleCardPromptView: View {
             modelContext.insert(created)
             return created
         }()
+        let token = ReviewRemovalUndoToken(
+            card: card,
+            queueIndex: 0,
+            previousStatus: state.status,
+            previousNextReviewDate: state.nextReviewDate,
+            wasIgnoredInProfile: wasIgnored
+        )
 
         state.status = .ignored
         state.touch()
 
         do {
             try modelContext.save()
-            dismiss()
+            removalUndo = token
         } catch {
             print("SingleCardPromptView: failed to ignore card: \(error)")
         }
+    }
+
+    @MainActor
+    private func undoRemoval(_ token: ReviewRemovalUndoToken) {
+        let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
+        if !token.wasIgnoredInProfile {
+            activeProfile.ignoredWords.removeAll { $0 == token.card.lemma }
+            activeProfile.touch()
+        }
+        let key = UserWordState.makeKey(userId: activeProfile.userId, lemma: token.card.lemma)
+        let descriptor = FetchDescriptor<UserWordState>(predicate: #Predicate { $0.userLemmaKey == key })
+        if let state = try? modelContext.fetch(descriptor).first {
+            state.status = token.previousStatus
+            state.nextReviewDate = token.previousNextReviewDate
+            state.touch()
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            print("SingleCardPromptView: failed to undo removal: \(error)")
+        }
+        removalUndo = nil
     }
 
     @MainActor
@@ -372,7 +486,7 @@ struct SingleCardPromptView: View {
 
         return ReviewCard(
             lemma: normalizedLemma,
-            contextSentence: lexeme?.sampleSentence ?? "Use '\(normalizedLemma)' in a sentence.",
+            contextSentence: lexeme?.sampleSentence ?? ReviewCard.placeholderPrompt(for: normalizedLemma),
             definition: lexeme?.basicMeaning,
             stability: state.stability,
             difficulty: state.difficulty,
@@ -384,12 +498,12 @@ struct SingleCardPromptView: View {
 }
 
 #Preview {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
-        for: UserProfile.self, 
-             UserWordState.self, 
-             ReviewEvent.self, 
-             UsageLedger.self, 
+        for: UserProfile.self,
+             UserWordState.self,
+             ReviewEvent.self,
+             UsageLedger.self,
              LexemeDefinition.self,
              InterestProfile.self,
              GeneratedContent.self,
@@ -400,7 +514,7 @@ struct SingleCardPromptView: View {
 
     let profile = InterestProfile()
     container.mainContext.insert(profile)
-    
+
     let userProfile = UserProfile(userId: UserProfile.fallbackLocalUserID)
     container.mainContext.insert(userProfile)
 
@@ -410,7 +524,7 @@ struct SingleCardPromptView: View {
     lexeme.basicMeaning = "lasting for a very short time"
     lexeme.sampleSentence = "The autumn colors were beautiful but so ephemeral."
     container.mainContext.insert(lexeme)
-    
+
     let state = UserWordState(userId: userProfile.userId, lemma: lemma)
     state.status = .learning
     state.nextReviewDate = Date().addingTimeInterval(-86400) // Due yesterday

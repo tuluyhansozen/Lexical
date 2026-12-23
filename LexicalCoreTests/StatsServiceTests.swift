@@ -221,9 +221,16 @@ final class StatsServiceTests: XCTestCase {
         try context.save()
 
         let service = StatsService(modelContext: context)
-        let curve = service.historicalRetentionCurve(period: .week)
+        XCTAssertTrue(service.historicalRetentionCurve(period: .week).isEmpty, "no reviews, no curve")
 
+        context.insert(ReviewEvent(
+            userId: userId, lemma: "stability", grade: 3, reviewDate: Date(), durationMs: 1, scheduledDays: 1,
+            reviewState: ReviewEvent.reviewState(for: 3)
+        ))
+        try context.save()
+        let curve = service.historicalRetentionCurve(period: .week)
         XCTAssertEqual(curve.count, 7)
+        XCTAssertEqual(try XCTUnwrap(curve.last?.1), 100, accuracy: 0.001, "today's single Good review is 100% retention")
     }
 
     func testScenarioDailyRoutineThirtyDaysSnapshot() throws {
@@ -303,7 +310,7 @@ final class StatsServiceTests: XCTestCase {
         try context.save()
 
         let service = StatsService(modelContext: context)
-        let snapshot = service.loadSnapshot(period: .month)
+        let snapshot = try service.loadSnapshot(period: .month)
 
         // 30 days * 3 durable explicit successes/day
         XCTAssertEqual(snapshot.acquiredCount, 90)
@@ -327,9 +334,62 @@ final class StatsServiceTests: XCTestCase {
         )
     }
 
+    func testNoEventsProducesAnEmptySnapshotNotASyntheticCurve() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let userId = uniqueUserID(prefix: "stats.empty")
+        context.insert(UserProfile(userId: userId))
+        try context.save()
+        setActiveUser(userId)
+
+        let snapshot = try StatsService(modelContext: context).loadSnapshot(period: .week)
+        XCTAssertTrue(snapshot.curvePoints.isEmpty, "no upward trend is invented")
+        XCTAssertEqual(snapshot.acquiredCount, 0)
+        XCTAssertEqual(snapshot.retentionRate, 0)
+        XCTAssertTrue(snapshot.isEmpty)
+        XCTAssertEqual(snapshot.heatmap.count, StatsPeriod.week.days)
+    }
+
+    func testFetchFailureThrowsInsteadOfFabricating() throws {
+        struct Boom: Error {}
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let userId = uniqueUserID(prefix: "stats.failure")
+        context.insert(UserProfile(userId: userId))
+        try context.save()
+        setActiveUser(userId)
+
+        let service = StatsService(modelContext: context, eventSource: { _ in throw Boom() })
+        XCTAssertThrowsError(try service.loadSnapshot(period: .week)) { error in
+            XCTAssertEqual(error as? StatsServiceError, .fetchFailed("Boom"))
+        }
+        XCTAssertTrue(service.historicalRetentionCurve(period: .week).isEmpty, "legacy accessor degrades to empty, not a fake curve")
+    }
+
+    func testTotalAcquiredUsesTheSharedAcquisitionRule() throws {
+        let container = try makeInMemoryContainer()
+        let context = ModelContext(container)
+        let userId = uniqueUserID(prefix: "stats.rule")
+        let profile = UserProfile(userId: userId)
+        profile.markIgnored("dropped")
+        context.insert(profile)
+        // A state with reviews but only Hard grades is not acquired.
+        context.insert(UserWordState(userId: userId, lemma: "hardonly", status: .learning, reviewCount: 3))
+        for (lemma, grade) in [("hardonly", 2), ("dropped", 4), ("kept", 3)] {
+            context.insert(ReviewEvent(
+                userId: userId, lemma: lemma, grade: grade, durationMs: 1, scheduledDays: 1,
+                reviewState: ReviewEvent.reviewState(for: grade)
+            ))
+        }
+        try context.save()
+        setActiveUser(userId)
+
+        XCTAssertEqual(StatsService(modelContext: context).fetchTotalAcquired(), 1)
+    }
+
     private func makeInMemoryContainer() throws -> ModelContainer {
         let schema = Schema(LexicalSchemaV5.models)
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         return try ModelContainer(for: schema, configurations: [configuration])
     }
 

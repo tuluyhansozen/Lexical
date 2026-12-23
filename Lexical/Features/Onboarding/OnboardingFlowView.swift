@@ -7,7 +7,8 @@ struct OnboardingFlowView: View {
     private let calibrationQuestionCount = 12
 
     @Environment(\.modelContext) private var modelContext
-    @Query private var interestProfiles: [InterestProfile] 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Query private var interestProfiles: [InterestProfile]
 
     @AppStorage(OnboardingStorageKeys.currentStep) private var persistedStep: Int = 0
     @AppStorage(OnboardingStorageKeys.completed) private var hasCompletedOnboarding = false
@@ -17,7 +18,7 @@ struct OnboardingFlowView: View {
     @AppStorage(OnboardingStorageKeys.calibrationConfidence) private var persistedCalibrationConfidence: Double = 0.0
     @AppStorage(OnboardingStorageKeys.flowVersion) private var onboardingFlowVersion: Int = 0
     @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
-    @AppStorage("userName") private var userName: String = "Learner"
+    @AppStorage("userName") private var userName: String = String(localized: "Learner")
 
     @State private var selectedStep: Int = 0
     @State private var selectedInterests: Set<String> = []
@@ -49,6 +50,7 @@ struct OnboardingFlowView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
                 .padding(.bottom, 10)
+                .adaptiveWidth()
 
                 OnboardingProgressBar(
                     currentStep: selectedStep,
@@ -56,63 +58,22 @@ struct OnboardingFlowView: View {
                 )
                 .padding(.horizontal, 16)
                 .padding(.bottom, 10)
+                .adaptiveWidth()
 
-                TabView(selection: $selectedStep) {
-                    OnboardingWelcomeStepView(userName: $userName)
-                        .tag(OnboardingStep.welcome.rawValue)
-
-                    OnboardingFSRSStepView(hasPlayedCurveDemo: $hasPlayedCurveDemo)
-                        .tag(OnboardingStep.fsrsPrimer.rawValue)
-
-                    OnboardingRankCalibrationStepView(
-                        calibrationQuestionCount: calibrationQuestionCount,
-                        calibrationQuestions: calibrationQuestions,
-                        calibrationAnswers: calibrationAnswers,
-                        calibrationQuestionIndex: $calibrationQuestionIndex,
-                        calibrationResultPreview: calibrationResultPreview,
-                        onSelectAnswer: recordCalibrationAnswer
-                    )
-                    .tag(OnboardingStep.rankCalibration.rawValue)
-
-                    OnboardingInterestsStepView(
-                        selectedInterests: $selectedInterests
-                    )
-                    .tag(OnboardingStep.interests.rawValue)
-
-                    OnboardingArticleStyleStepView(articleStylePreferenceRaw: $articleStylePreferenceRaw)
-                        .tag(OnboardingStep.articleStyle.rawValue)
-
-                    OnboardingReadingPrimerStepView()
-                        .tag(OnboardingStep.readingPrimer.rawValue)
-
-                    OnboardingNotificationsStepView(
-                        notificationStatus: notificationStatus,
-                        isRequestingNotificationPermission: isRequestingNotificationPermission,
-                        isNotificationEnabled: isNotificationEnabled(notificationStatus),
-                        requestNotificationPermission: requestNotificationPermission
-                    )
-                    .tag(OnboardingStep.notifications.rawValue)
-
-                    OnboardingPremiumOfferStepView(
-                        productIDs: premiumProductIDs,
-                        currentTier: premiumTier,
-                        isRestoringPurchases: isRestoringPurchases,
-                        termsURL: termsURL,
-                        privacyURL: privacyURL,
-                        onRestorePurchases: restorePurchases
-                    )
-                    .tag(OnboardingStep.premiumOffer.rawValue)
-
-                    OnboardingCompletionStepView(
-                        userName: userName,
-                        startRankSummary: startRankSummary,
-                        selectedInterests: selectedInterests.sorted(),
-                        selectedArticleStyleTitle: selectedArticleStyle.title
-                    )
-                    .tag(OnboardingStep.completion.rawValue)
+                // Non-interactive step container: there is no pager to swipe,
+                // so Primary, Skip, and Back are the only ways to move.
+                ZStack {
+                    stepContent(for: currentOnboardingStep)
+                        .id(selectedStep)
+                        .transition(reduceMotion ? .opacity : .asymmetric(
+                            insertion: .move(edge: .trailing).combined(with: .opacity),
+                            removal: .move(edge: .leading).combined(with: .opacity)
+                        ))
                 }
-                .modifier(OnboardingPagerStyle())
-                .animation(.easeInOut(duration: 0.2), value: selectedStep)
+                .adaptiveWidth()
+                .frame(maxHeight: .infinity)
+                .clipped()
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: selectedStep)
 
                 VStack(spacing: 12) {
                     OnboardingPrimaryButton(
@@ -123,6 +84,7 @@ struct OnboardingFlowView: View {
                     )
                 }
                 .padding(.horizontal, 20)
+                .adaptiveWidth()
                 .padding(.vertical, 14)
                 .background(
                     GlassEffectContainer(material: .ultraThin) {
@@ -247,23 +209,68 @@ struct OnboardingFlowView: View {
     }
 
     private var canAdvanceCurrentStep: Bool {
-        switch currentOnboardingStep {
+        OnboardingProgressGate.canAdvance(
+            from: currentOnboardingStep,
+            state: OnboardingStepState(
+                hasName: !userName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                hasPlayedCurveDemo: hasPlayedCurveDemo,
+                calibrationAnswered: calibrationAnswers.count,
+                calibrationTotal: calibrationQuestions.count == calibrationQuestionCount ? calibrationQuestionCount : 0,
+                interestCount: OnboardingFlowModel.sanitizeInterests(selectedInterests).count
+            )
+        )
+    }
+
+    @ViewBuilder
+    private func stepContent(for step: OnboardingStep) -> some View {
+        switch step {
         case .welcome:
-            return !userName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            OnboardingWelcomeStepView(userName: $userName)
         case .fsrsPrimer:
-            return hasPlayedCurveDemo
+            OnboardingFSRSStepView(hasPlayedCurveDemo: $hasPlayedCurveDemo)
         case .rankCalibration:
-            return calibrationQuestions.count == calibrationQuestionCount &&
-            calibrationAnswers.count == calibrationQuestions.count
+            OnboardingRankCalibrationStepView(
+                calibrationQuestionCount: calibrationQuestionCount,
+                calibrationQuestions: calibrationQuestions,
+                calibrationAnswers: calibrationAnswers,
+                calibrationQuestionIndex: $calibrationQuestionIndex,
+                calibrationResultPreview: calibrationResultPreview,
+                onSelectAnswer: recordCalibrationAnswer
+            )
         case .interests:
-            return OnboardingFlowModel.sanitizeInterests(selectedInterests).count >= 2
-        default:
-            return true
+            OnboardingInterestsStepView(selectedInterests: $selectedInterests)
+        case .articleStyle:
+            OnboardingArticleStyleStepView(articleStylePreferenceRaw: $articleStylePreferenceRaw)
+        case .readingPrimer:
+            OnboardingReadingPrimerStepView()
+        case .notifications:
+            OnboardingNotificationsStepView(
+                notificationStatus: notificationStatus,
+                isRequestingNotificationPermission: isRequestingNotificationPermission,
+                isNotificationEnabled: isNotificationEnabled(notificationStatus),
+                requestNotificationPermission: requestNotificationPermission
+            )
+        case .premiumOffer:
+            OnboardingPremiumOfferStepView(
+                productIDs: premiumProductIDs,
+                currentTier: premiumTier,
+                isRestoringPurchases: isRestoringPurchases,
+                termsURL: termsURL,
+                privacyURL: privacyURL,
+                onRestorePurchases: restorePurchases
+            )
+        case .completion:
+            OnboardingCompletionStepView(
+                userName: userName,
+                startRankSummary: startRankSummary,
+                selectedInterests: selectedInterests.sorted(),
+                selectedArticleStyleTitle: selectedArticleStyle.title
+            )
         }
     }
 
     private var startRankSummary: String {
-        guard persistedCalibrationRank > 0 else { return "Default rank (2500)" }
+        guard persistedCalibrationRank > 0 else { return String(localized: "Default rank (2500)") }
         if persistedCalibrationConfidence > 0 {
             return "\(persistedCalibrationRank) (\(formattedCalibrationConfidence(persistedCalibrationConfidence)))"
         }
@@ -352,7 +359,7 @@ struct OnboardingFlowView: View {
     private func normalizeUserName() {
         let trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
-            userName = "Learner"
+            userName = String(localized: "Learner")
         } else if trimmed != userName {
             userName = trimmed
         }
@@ -369,7 +376,7 @@ struct OnboardingFlowView: View {
     private func persistCurrentStepState() {
         let activeProfile = UserProfile.resolveActiveProfile(modelContext: modelContext)
         let trimmedName = userName.trimmingCharacters(in: .whitespacesAndNewlines)
-        activeProfile.displayName = trimmedName.isEmpty ? "Learner" : trimmedName
+        activeProfile.displayName = trimmedName.isEmpty ? String(localized: "Learner") : trimmedName
         applyCalibrationResultIfAvailable(to: activeProfile)
 
         let profile = interestProfiles.first ?? {
@@ -394,7 +401,7 @@ struct OnboardingFlowView: View {
         ) else { return }
 
         activeProfile.lexicalRank = result.estimatedRank
-        activeProfile.stateUpdatedAt = Date()
+        activeProfile.touch()
         persistedCalibrationRank = result.estimatedRank
         persistedCalibrationConfidence = result.confidence
         clearCalibrationProgress()
@@ -541,28 +548,18 @@ struct OnboardingFlowView: View {
                 if snapshot.tier == .premium {
                     selectedStep = OnboardingStep.completion.rawValue
                 } else {
-                    premiumAlertMessage = "No active premium subscription was found for this Apple ID."
+                    premiumAlertMessage = String(localized: "No active premium subscription was found for this Apple ID.")
                 }
             } catch {
-                premiumAlertMessage = "Restore failed: \(error.localizedDescription)"
+                premiumAlertMessage = String(localized: "Restore failed: \(error.localizedDescription)")
             }
         }
     }
 }
 
-private struct OnboardingPagerStyle: ViewModifier {
-    func body(content: Content) -> some View {
-#if os(iOS)
-        content.tabViewStyle(.page(indexDisplayMode: .never))
-#else
-        content
-#endif
-    }
-}
-
 @MainActor
 private func onboardingPreviewContainer() -> ModelContainer {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
         for: InterestProfile.self,
              UserProfile.self,

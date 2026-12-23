@@ -1,0 +1,8 @@
+--swiftversion 5.9
+--minversion 0.62.1
+--indent 4
+--linebreaks lf
+--semicolons never
+--commas inline
+--exclude .build,build,.worktrees
+--rules consecutiveBlankLines,linebreakAtEndOfFile,trailingSpace

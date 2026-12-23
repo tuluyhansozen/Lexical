@@ -49,6 +49,7 @@ struct SessionContent: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var revealAnswer = false
     @State private var infoData: WordDetailData?
@@ -56,44 +57,65 @@ struct SessionContent: View {
     @State private var showingPremiumOffer = false
     @State private var hasStartedSession = false
     @State private var activeCardLemma: String?
+    @State private var isConfirmingRemoval = false
+    @State private var removalUndo: ReviewRemovalUndoToken?
+    @State private var removalToastTask: Task<Void, Never>?
 
     private let spec = RecallFigmaSpec()
 
     var body: some View {
         GeometryReader { geometry in
-            let scale = spec.scale(for: geometry.size.width)
+            let scale = spec.scale(for: min(geometry.size.width, AdaptiveLayout.readableWidth))
             ZStack {
                 spec.backgroundColor(for: colorScheme).ignoresSafeArea()
 
-                VStack(spacing: 0) {
-                    RecallHeaderView(
-                        spec: spec,
-                        colorScheme: colorScheme,
-                        scale: scale,
-                        title: spec.screenTitle,
-                        subtitle: spec.screenSubtitle
-                    )
-                    .accessibilityIdentifier("review.headerTitle")
-                    .padding(.top, spec.headerTopPadding * scale)
-                    .padding(.bottom, spec.headerBottomPadding * scale)
-                    .padding(.horizontal, spec.horizontalPadding * scale)
-
-                    RecallProgressTrackView(
-                        spec: spec,
-                        colorScheme: colorScheme,
-                        value: progressValue,
-                        total: progressTotal
-                    )
-                    .padding(.horizontal, spec.horizontalPadding * scale)
-                    .padding(.bottom, spec.contentTopSpacing * scale)
-
-                    progressCaption(scale: scale)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        RecallHeaderView(
+                            spec: spec,
+                            colorScheme: colorScheme,
+                            scale: scale,
+                            title: spec.screenTitle,
+                            subtitle: spec.screenSubtitle
+                        )
+                        .accessibilityIdentifier("review.headerTitle")
+                        .padding(.top, spec.headerTopPadding * scale)
+                        .padding(.bottom, spec.headerBottomPadding * scale)
                         .padding(.horizontal, spec.horizontalPadding * scale)
 
-                    contentView(scale: scale)
+                        RecallProgressTrackView(
+                            spec: spec,
+                            colorScheme: colorScheme,
+                            value: progressValue,
+                            total: progressTotal
+                        )
+                        .padding(.horizontal, spec.horizontalPadding * scale)
+                        .padding(.bottom, spec.contentTopSpacing * scale)
+
+                        progressCaption(scale: scale)
+                            .padding(.horizontal, spec.horizontalPadding * scale)
+
+                        contentView(scale: scale)
+                    }
+                    .adaptiveWidth()
+                    .frame(minHeight: geometry.size.height)
                 }
+                .scrollBounceBehavior(.basedOnSize)
                 .safeAreaPadding(.bottom, 92)
+
+                if removalUndo != nil {
+                    removalToast(scale: scale)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 100)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+        }
+        .alert("Remove this word?", isPresented: $isConfirmingRemoval) {
+            Button("Remove", role: .destructive) { confirmRemoval() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("It leaves your deck and stops appearing in reviews. You can undo right after.")
         }
         .onAppear {
             SeedLexemeIndex.prewarm()
@@ -106,7 +128,7 @@ struct SessionContent: View {
         }
         .onChange(of: manager.currentCard?.lemma) { _, newLemma in
             guard newLemma != activeCardLemma else { return }
-            withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+            withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
                 activeCardLemma = newLemma
                 revealAnswer = false
             }
@@ -114,9 +136,9 @@ struct SessionContent: View {
         .onChange(of: revealAnswer) { _, revealed in
             // The flip is purely visual; announce it so VoiceOver users know the answer and grade buttons appeared.
             guard revealed else { return }
-            var announcement = AttributedString("Answer revealed.")
+            var announcement = AttributedString(localized: "Answer revealed.")
             if let definition = manager.currentCard?.definition, !definition.isEmpty {
-                announcement = AttributedString("Answer revealed. \(definition)")
+                announcement = AttributedString(localized: "Answer revealed. \(definition)")
             }
             AccessibilityNotification.Announcement(announcement).post()
         }
@@ -150,7 +172,7 @@ struct SessionContent: View {
         case .question, .answer:
             if let card = manager.currentCard {
                 Spacer(minLength: 8 * scale)
-                
+
                 FlashcardView(
                     spec: spec,
                     colorScheme: colorScheme,
@@ -161,18 +183,20 @@ struct SessionContent: View {
                     },
                     isFlipped: Binding(
                         get: { revealAnswer },
-                        set: { if $0 { revealAnswer = true } } 
+                        set: { if $0 { revealAnswer = true } }
                     )
                 )
+                .frame(maxHeight: AdaptiveLayout.recallCardMaxHeight)
                 .padding(.horizontal, spec.horizontalPadding * scale)
                 .id(card.lemma)
-                .transition(.liquidGlassSwap)
+                .transition(MotionTokens.transition(.liquidGlassSwap, reduceMotion: reduceMotion))
 
                 Spacer(minLength: 16 * scale)
-                
+
                 answerActions(card: card, scale: scale)
                     .opacity(revealAnswer ? 1 : 0)
                     .disabled(!revealAnswer)
+                    .accessibilityHidden(!revealAnswer)
                 Spacer(minLength: 8 * scale)
             }
 
@@ -184,19 +208,68 @@ struct SessionContent: View {
     }
 
     private func progressCaption(scale: CGFloat) -> some View {
-        HStack {
+        let reinforcing = manager.reinforcementRemainingCount
+        return HStack(spacing: 8 * scale) {
             Text("\(Int(progressValue)) / \(Int(progressTotal))")
-                .font(.system(size: 12 * scale, weight: .semibold))
+                .scaledSystemFont(size: 12 * scale, weight: .semibold)
                 .foregroundStyle(spec.subtitleColor(for: colorScheme))
+            if reinforcing > 0 {
+                Text("· \(reinforcing) to reinforce")
+                    .scaledSystemFont(size: 12 * scale, weight: .regular)
+                    .foregroundStyle(spec.subtitleColor(for: colorScheme))
+                    .accessibilityIdentifier("review.reinforcementRemaining")
+            }
             Spacer()
         }
-        .frame(height: 20 * scale)
+        .frame(minHeight: 20 * scale)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            reinforcing > 0
+                ? "\(Int(progressValue)) of \(Int(progressTotal)) cards done, \(reinforcing) waiting for reinforcement"
+                : "\(Int(progressValue)) of \(Int(progressTotal)) cards done"
+        )
+    }
+
+    private func removalToast(scale: CGFloat) -> some View {
+        HStack(spacing: 12 * scale) {
+            Text("Removed \(removalUndo?.card.lemma ?? "")")
+                .scaledSystemFont(size: 14 * scale, weight: .medium)
+                .foregroundStyle(Color.uiTextPrimary)
+            Spacer(minLength: 0)
+            Button("Undo") {
+                guard let token = removalUndo else { return }
+                removalToastTask?.cancel()
+                removalUndo = nil
+                withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
+                    manager.undoRemoval(token)
+                    revealAnswer = false
+                }
+            }
+            .buttonStyle(.appSecondaryOutline)
+            .accessibilityIdentifier("review.undoRemoveButton")
+        }
+        .padding(LayoutTokens.spacing16)
+        .appCardSurface()
+        .padding(.horizontal, spec.horizontalPadding * scale)
+        .accessibilityIdentifier("review.removedToast")
+    }
+
+    private func confirmRemoval() {
+        guard let token = manager.removeCurrentCardFromDeck() else { return }
+        revealAnswer = false
+        removalUndo = token
+        removalToastTask?.cancel()
+        removalToastTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 6_000_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) { removalUndo = nil }
+        }
     }
 
     private func answerActions(card: ReviewCard, scale: CGFloat) -> some View {
         VStack(spacing: 24 * scale) {
             // Contextual Actions
-            HStack(spacing: 12 * scale) {
+            AdaptiveHStack(spacing: 12 * scale) {
                 Button {
                     infoCard = card
                     infoData = WordDetailDataBuilder.build(
@@ -215,7 +288,7 @@ struct SessionContent: View {
                     }
                 } label: {
                     Text("Info")
-                        .font(.system(size: 14 * scale, weight: .medium))
+                        .scaledSystemFont(size: 14 * scale, weight: .medium)
                         .tracking(0.25)
                         .foregroundStyle(spec.titleColor(for: colorScheme))
                         .frame(maxWidth: .infinity, minHeight: spec.figmaActionButtonHeight * scale)
@@ -224,15 +297,12 @@ struct SessionContent: View {
                 }
                 .accessibilityIdentifier("review.infoButton")
                 .accessibilityLabel("Word info")
-                
+
                 Button {
-                    withAnimation(.easeInOut(duration: MotionTokens.standard)) {
-                        manager.removeCurrentCardFromDeck()
-                        revealAnswer = false
-                    }
+                    isConfirmingRemoval = true
                 } label: {
                     Text("Remove")
-                        .font(.system(size: 14 * scale, weight: .medium))
+                        .scaledSystemFont(size: 14 * scale, weight: .medium)
                         .tracking(0.25)
                         .foregroundStyle(spec.figmaRemoveButtonText)
                         .frame(maxWidth: .infinity, minHeight: spec.figmaActionButtonHeight * scale)
@@ -245,13 +315,13 @@ struct SessionContent: View {
             .buttonStyle(.plain)
 
             // Grading Toolbar
-            HStack(spacing: 16 * scale) {
+            AdaptiveHStack(spacing: 16 * scale) {
                 RecallGradeActionButton(
                     spec: spec,
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 1,
-                    title: "Again"
+                    title: RecallFigmaSpec.gradeTitle(1)
                 ) { submit(1) }
                 .accessibilityIdentifier("review.gradeAgain")
 
@@ -260,7 +330,7 @@ struct SessionContent: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 2,
-                    title: "Hard"
+                    title: RecallFigmaSpec.gradeTitle(2)
                 ) { submit(2) }
                 .accessibilityIdentifier("review.gradeHard")
 
@@ -269,7 +339,7 @@ struct SessionContent: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 3,
-                    title: "Good"
+                    title: RecallFigmaSpec.gradeTitle(3)
                 ) { submit(3) }
                 .accessibilityIdentifier("review.gradeGood")
 
@@ -278,7 +348,7 @@ struct SessionContent: View {
                     colorScheme: colorScheme,
                     scale: scale,
                     grade: 4,
-                    title: "Easy"
+                    title: RecallFigmaSpec.gradeTitle(4)
                 ) { submit(4) }
                 .accessibilityIdentifier("review.gradeEasy")
             }
@@ -294,20 +364,20 @@ struct SessionContent: View {
                 VStack(alignment: .leading, spacing: 10 * scale) {
                     HStack(spacing: 8 * scale) {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 20 * scale, weight: .semibold))
+                            .scaledSystemFont(size: 20 * scale, weight: .semibold)
                             .foregroundStyle(Color.uiAccentPrimary)
                         Text("Completed")
-                            .font(.system(size: 13 * scale, weight: .semibold))
+                            .scaledSystemFont(size: 13 * scale, weight: .semibold)
                             .foregroundStyle(spec.subtitleColor(for: colorScheme))
                     }
 
                     Text(completionTitle(for: state))
-                        .font(.system(size: 28 * scale, weight: .semibold, design: .rounded))
+                        .scaledSystemFont(size: 28 * scale, weight: .semibold, design: .rounded)
                         .foregroundStyle(spec.titleColor(for: colorScheme))
                         .minimumScaleFactor(0.78)
 
                     Text(completionMessage(for: state))
-                        .font(.system(size: 16 * scale, weight: .regular))
+                        .scaledSystemFont(size: 16 * scale, weight: .regular)
                         .foregroundStyle(spec.subtitleColor(for: colorScheme))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -326,9 +396,9 @@ struct SessionContent: View {
             VStack(spacing: 10 * scale) {
                 if manager.isPremiumUser {
                     RecallPrimaryActionButton(
-                        title: "Quick Practice"
+                        title: String(localized: "Quick Practice")
                     ) {
-                        withAnimation(.easeInOut(duration: spec.advanceDuration)) {
+                        withAnimation(MotionTokens.animation(spec.advanceDuration, reduceMotion: reduceMotion)) {
                             manager.startFallbackPracticeSession()
                             revealAnswer = false
                         }
@@ -338,7 +408,7 @@ struct SessionContent: View {
                     .opacity(manager.canStartFallbackPractice ? 1 : 0.55)
                 } else {
                     RecallPrimaryActionButton(
-                        title: "Go to Reading"
+                        title: String(localized: "Go to Reading")
                     ) {
                         onNavigateToReading?()
                     }
@@ -347,7 +417,7 @@ struct SessionContent: View {
 
                 if manager.isPremiumUser {
                     RecallNeutralActionButton(
-                        title: "Go to Reading"
+                        title: String(localized: "Go to Reading")
                     ) {
                         onNavigateToReading?()
                     }
@@ -366,7 +436,7 @@ struct SessionContent: View {
 
         case .dueComplete, .fallbackComplete, .fallbackUnavailable:
             RecallPrimaryActionButton(
-                title: "Go to Reading"
+                title: String(localized: "Go to Reading")
             ) {
                 onNavigateToReading?()
             }
@@ -403,14 +473,14 @@ struct SessionContent: View {
     }
 
     private func submit(_ grade: Int) {
-        withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+        withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
             manager.submitGrade(grade)
             revealAnswer = false
         }
     }
 
     private func startDueSession() {
-        withAnimation(.easeInOut(duration: MotionTokens.standard)) {
+        withAnimation(MotionTokens.animation(reduceMotion: reduceMotion)) {
             revealAnswer = false
             manager.startSession(mode: .dueOnly)
             activeCardLemma = manager.currentCard?.lemma
@@ -420,26 +490,26 @@ struct SessionContent: View {
     private func completionTitle(for state: RecallCompletionState) -> String {
         switch state {
         case .dueComplete:
-            return "Session complete"
+            return String(localized: "Session complete")
         case .noDue:
-            return "No cards due"
+            return String(localized: "No cards due")
         case .fallbackComplete:
-            return "Practice complete"
+            return String(localized: "Practice complete")
         case .fallbackUnavailable:
-            return "No practice cards"
+            return String(localized: "No practice cards")
         }
     }
 
     private func completionMessage(for state: RecallCompletionState) -> String {
         switch state {
         case .dueComplete:
-            return "You cleared today's recall queue. Great consistency."
+            return String(localized: "You cleared today's recall queue. Great consistency.")
         case .noDue:
-            return "You're synced up for now. Start fallback practice or come back later."
+            return String(localized: "You're synced up for now. Start fallback practice or come back later.")
         case .fallbackComplete:
-            return "Great refresh. Your optional practice set is done."
+            return String(localized: "Great refresh. Your optional practice set is done.")
         case .fallbackUnavailable:
-            return "Capture more words from Reading to unlock extra practice."
+            return String(localized: "Capture more words from Reading to unlock extra practice.")
         }
     }
 }
@@ -470,12 +540,12 @@ extension AnyTransition {
 }
 
 #Preview {
-    let config = ModelConfiguration(isStoredInMemoryOnly: true)
+    let config = ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try! ModelContainer(
-        for: UserProfile.self, 
-             UserWordState.self, 
-             ReviewEvent.self, 
-             UsageLedger.self, 
+        for: UserProfile.self,
+             UserWordState.self,
+             ReviewEvent.self,
+             UsageLedger.self,
              LexemeDefinition.self,
              InterestProfile.self,
              GeneratedContent.self,
@@ -486,7 +556,7 @@ extension AnyTransition {
 
     let profile = InterestProfile()
     container.mainContext.insert(profile)
-    
+
     let userProfile = UserProfile(userId: UserProfile.fallbackLocalUserID)
     container.mainContext.insert(userProfile)
 
@@ -496,13 +566,13 @@ extension AnyTransition {
         ("ephemeral", "lasting for a very short time", "The autumn colors were beautiful but so ephemeral."),
         ("ubiquitous", "present, appearing, or found everywhere", "The smartphones have become ubiquitous in modern society.")
     ]
-    
+
     for (word, definition, sentence) in words {
         let lexeme = LexemeDefinition(lemma: word)
         lexeme.basicMeaning = definition
         lexeme.sampleSentence = sentence
         container.mainContext.insert(lexeme)
-        
+
         let state = UserWordState(userId: userProfile.userId, lemma: word)
         state.status = .learning
         state.nextReviewDate = Date().addingTimeInterval(-86400) // Due yesterday

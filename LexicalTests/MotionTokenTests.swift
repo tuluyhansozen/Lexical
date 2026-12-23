@@ -11,3 +11,12 @@ final class MotionTokenTests: XCTestCase {
         XCTAssertLessThanOrEqual(MotionTokens.emphasis, 0.24)
     }
 }
+
+extension MotionTokenTests {
+    func testReduceMotionRemovesAnimationsAndSprings() {
+        XCTAssertNil(MotionTokens.animation(reduceMotion: true))
+        XCTAssertNil(MotionTokens.spring(reduceMotion: true))
+        XCTAssertNotNil(MotionTokens.animation(reduceMotion: false))
+        XCTAssertNotNil(MotionTokens.spring(reduceMotion: false))
+    }
+}

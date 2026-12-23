@@ -4,8 +4,8 @@ import LexicalCore
 struct RecallFigmaSpec {
     let baseWidth: CGFloat = 393
 
-    let screenTitle = "Recall Session"
-    let screenSubtitle = "Daily active recall"
+    let screenTitle = String(localized: "Recall Session")
+    let screenSubtitle = String(localized: "Daily active recall")
 
     let lightBackgroundHex = "F5F5F7"
     let darkBackgroundHex = "0A101A"
@@ -61,7 +61,7 @@ struct RecallFigmaSpec {
     // Action Buttons (Info/Remove)
     var figmaInfoButtonBackground: Color { Color.uiSurfaceElevated }
     var figmaRemoveButtonBackground: Color { Color.gradeAgain.opacity(0.08) }
-    var figmaRemoveButtonText: Color { Color.gradeAgain }
+    var figmaRemoveButtonText: Color { Color.destructiveText }
     let figmaActionButtonHeight: CGFloat = 40
     let figmaActionButtonRadius: CGFloat = 12
 
@@ -116,8 +116,19 @@ struct RecallFigmaSpec {
         }
     }
 
-    func gradeTextColor(for colorScheme: ColorScheme) -> Color {
-        Color.uiSurface
+    /// Grade labels sit on the pastel fills: near-black in Light, white in
+    /// Dark. Each grade also differs by title, never by colour alone.
+    func gradeTextColor(for grade: Int, colorScheme: ColorScheme) -> Color {
+        Color.onGradeFill
+    }
+
+    static func gradeTitle(_ grade: Int) -> String {
+        switch grade {
+        case 1: return String(localized: "Again")
+        case 2: return String(localized: "Hard")
+        case 3: return String(localized: "Good")
+        default: return String(localized: "Easy")
+        }
     }
 
 }
