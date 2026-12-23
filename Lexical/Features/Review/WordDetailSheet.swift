@@ -253,6 +253,8 @@ struct WordDetailSheet: View {
     let data: WordDetailData
     var onAddToDeck: (() -> Void)? = nil
 
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @StateObject private var pronunciationPlayer = PronunciationPlayer()
 
     private var visibleSentences: [String] {
@@ -261,7 +263,7 @@ struct WordDetailSheet: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            Color.adaptiveBackground
+            sheetBackground
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
@@ -272,13 +274,15 @@ struct WordDetailSheet: View {
                     .padding(.bottom, 13)
 
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 14) {
                         Text("Word Info")
-                            .font(.metricLabel)
-                            .tracking(0.6)
+                            .font(.display(.caption, weight: .semibold))
+                            .tracking(0.7)
+                            .foregroundStyle(Color.adaptiveTextSecondary)
                             .frame(maxWidth: .infinity, alignment: .center)
                             .padding(.bottom, 2)
                             .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("wordinfo.title")
 
                         wordHeaderCard
                         definitionCard
@@ -302,6 +306,23 @@ struct WordDetailSheet: View {
         }
     }
 
+    @ViewBuilder
+    private var sheetBackground: some View {
+        if reduceTransparency {
+            Color.adaptiveBackground
+        } else {
+            LinearGradient(
+                colors: [
+                    Color.adaptiveBackground,
+                    Color.rootNode.opacity(colorScheme == .dark ? 0.12 : 0.08),
+                    Color.adaptiveBackground
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        }
+    }
+
     private var wordHeaderCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 8) {
@@ -321,25 +342,31 @@ struct WordDetailSheet: View {
 
                 Spacer(minLength: 0)
 
-                Button {
-                    pronunciationPlayer.speak(data.lemma)
-                } label: {
-                    Image(systemName: "speaker.wave.2.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color(hex: "4E7366"))
-                        .frame(width: 26, height: 26)
-                        .background(Color(hex: "4E7366").opacity(0.22))
-                        .clipShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Play pronunciation")
-                .accessibilityHint("Speaks the word aloud.")
+                    Button {
+                        pronunciationPlayer.speak(data.lemma)
+                    } label: {
+                        Image(systemName: "speaker.wave.2.fill")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 30, height: 30)
+                            .background(Color.rootNode.opacity(0.74))
+                            .clipShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Play pronunciation")
+                    .accessibilityHint("Speaks the word aloud.")
             }
             .padding(.horizontal, 21)
             .padding(.top, 10)
             .padding(.bottom, 10)
         }
-        .modifier(WordInfoCardStyle())
+        .modifier(
+            WordInfoCardStyle(
+                cornerRadius: 18,
+                tint: Color.rootNode.opacity(0.22),
+                withShadow: true
+            )
+        )
     }
 
     private var definitionCard: some View {
@@ -415,12 +442,26 @@ struct WordDetailSheet: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
-                .background(Color.sonPrimary)
+                .background(
+                    LinearGradient(
+                        colors: [
+                            Color.rootNode,
+                            Color.rootNode.opacity(0.82)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(
+                    Capsule()
+                        .stroke(Color.white.opacity(0.28), lineWidth: 1)
+                )
                 .clipShape(Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Add to deck")
             .accessibilityHint("Adds this word to your learning queue.")
+            .accessibilityIdentifier("wordinfo.addToDeckButton")
             .padding(.horizontal, 24)
             .padding(.vertical, 11)
         }
@@ -453,16 +494,55 @@ struct WordDetailSheet: View {
 }
 
 private struct WordInfoCardStyle: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let cornerRadius: CGFloat
+    let tint: Color
+    let withShadow: Bool
+
+    init(
+        cornerRadius: CGFloat = 14,
+        tint: Color = .clear,
+        withShadow: Bool = true
+    ) {
+        self.cornerRadius = cornerRadius
+        self.tint = tint
+        self.withShadow = withShadow
+    }
+
     func body(content: Content) -> some View {
-        content
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.adaptiveSurfaceElevated.opacity(0.9))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Color.adaptiveBorder, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .shadow(color: Color.cardShadow, radius: 2.5, x: 0, y: 1)
+        if #available(iOS 26, macOS 26, *), !reduceTransparency {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(tint.opacity(0.9))
+                .glassEffect(
+                    .regular.tint(tint.opacity(0.5)),
+                    in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .stroke(Color.adaptiveBorder.opacity(0.78), lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        } else if withShadow {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.adaptiveSurfaceElevated.opacity(0.92))
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .stroke(Color.adaptiveBorder, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                .shadow(color: Color.cardShadow.opacity(0.38), radius: 5, x: 0, y: 2)
+        } else {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.adaptiveSurfaceElevated.opacity(0.92))
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .stroke(Color.adaptiveBorder, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        }
     }
 }
 
