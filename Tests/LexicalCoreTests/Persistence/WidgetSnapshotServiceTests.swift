@@ -304,9 +304,11 @@ final class WidgetSnapshotServiceTests: XCTestCase {
 
     private func widgetTargetSources() throws -> [URL] {
         let repoRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()  // LexicalCoreTests
-            .deletingLastPathComponent()  // repo root
-        let widgetDirectory = repoRoot.appendingPathComponent("LexicalWidget")
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let widgetDirectory = repoRoot.appendingPathComponent("Sources/LexicalWidget")
         let sources = try FileManager.default.contentsOfDirectory(
             at: widgetDirectory,
             includingPropertiesForKeys: nil
@@ -321,9 +323,11 @@ final class WidgetSnapshotServiceTests: XCTestCase {
         let repoRoot = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
         return [
-            repoRoot.appendingPathComponent("LexicalCore/Intents/SharedIntents.swift"),
-            repoRoot.appendingPathComponent("LexicalCore/DesignSystem/WidgetViews.swift")
+            repoRoot.appendingPathComponent("Sources/LexicalCore/Intents/SharedIntents.swift"),
+            repoRoot.appendingPathComponent("Sources/LexicalCore/DesignSystem/Components/WidgetViews.swift")
         ]
     }
 
