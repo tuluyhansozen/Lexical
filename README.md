@@ -10,6 +10,10 @@ SwiftData, iOS 17+, iPhone and iPad.
 | `LexicalCore` | Framework shared by the app, the widget, and tests: models, FSRS, sync, services, design system, App Intents |
 | `LexicalWidget` | Micro-Dose widget; renders an app-written snapshot and never opens the store |
 | `LexicalTests`, `LexicalCoreTests`, `LexicalUITests` | iOS-hosted unit, core, and XCUITest suites |
+| `Seeder` | SwiftPM tool that fills a store with 90 days of simulated history |
+
+Xcode groups mirror the folders on disk. `scripts` holds the release gates and
+their Python tests.
 
 ## Build and test
 
@@ -43,8 +47,8 @@ runs the static, clean-checkout, analysis, and unsigned-archive gates.
 
 The release decision of record is
 `docs/reviews/2026-07-release-candidate-verification.md`; any FAIL, PARTIAL,
-or BLOCKED release gate means no TestFlight submission. UI harness details
-are in `docs/e2e_testing.md`.
+or BLOCKED release gate means no TestFlight submission. The UI harnesses are
+`scripts/e2e/run.sh` and `scripts/ui_automation/run_true_ui.sh`.
 
 ## Service configuration
 
@@ -60,8 +64,8 @@ No secrets are stored in the repository.
 | StoreKit | Info.plist `LexicalPremiumProductIDs`: `com.lexical.premium.monthly`, `com.lexical.premium.yearly` | Local testing uses `Lexical/Resources/StoreKit/Lexical.storekit` (never bundled) |
 | Privacy and terms | Info.plist `LexicalPrivacyURL`, `LexicalTermsURL` | Publication must be verified before submission (`docs/reviews/app-privacy-data-map.md`) |
 
-External setup still required before release: the article backend (Task 9
-of `docs/plans/2026-07-25-release-readiness-remediation.md`), Apple
+External setup still required before release: the article backend
+(`docs/article-service-contract.md`), Apple
 Developer Program membership and signing, the CloudKit production schema,
 and App Store Connect products.
 
@@ -71,5 +75,5 @@ and App Store Connect products.
 canonical seed files. Provenance, licences, quality gates, and open
 blockers are in `docs/word_db_quality_report.md`; the shipped notices are in
 `Lexical/Resources/Acknowledgements.plist` (Settings → Acknowledgements).
-The historical LLM sentence pipeline is documented in
-`docs/seed_sentence_pipeline.md`.
+The word-list sources and the retired generation scripts are kept outside
+this repository.

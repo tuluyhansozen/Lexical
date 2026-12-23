@@ -28,13 +28,13 @@ CATALOGS = [
 # Whole files whose literals never reach the screen: model prompts, test
 # scaffolding, generation heuristics.
 NON_UI_FILES = {
-    "Lexical/Services/E2ETestLaunchConfigurator.swift",
-    "LexicalCore/Services/ArticlePromptPlanner.swift",
-    "LexicalCore/Services/ArticleGenerator.swift",
-    "LexicalCore/Services/MockLLMProvider.swift",
-    "LexicalCore/Services/OnboardingRankAssessmentService.swift",
-    "LexicalCore/Services/ArticleConstraintsEvaluator.swift",
-    "LexicalCore/Services/AdaptivePromptBuilder.swift",
+    "Lexical/App/E2ETestLaunchConfigurator.swift",
+    "LexicalCore/Services/Articles/ArticlePromptPlanner.swift",
+    "LexicalCore/Services/Articles/ArticleGenerator.swift",
+    "LexicalCore/Services/Articles/MockLLMProvider.swift",
+    "LexicalCore/Services/Learning/OnboardingRankAssessmentService.swift",
+    "LexicalCore/Services/Articles/ArticleConstraintsEvaluator.swift",
+    "LexicalCore/Services/Articles/AdaptivePromptBuilder.swift",
 }
 # A literal whose call site matches one of these is not shown to the learner.
 NON_UI_CONTEXT = re.compile(

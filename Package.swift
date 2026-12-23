@@ -18,9 +18,6 @@ let package = Package(
         .target(
             name: "LexicalCore",
             path: "LexicalCore",
-            exclude: [
-                "DesignSystem/LiquidGlassShader.metal"
-            ],
             resources: [
                 .process("Resources/Localizable.xcstrings")
             ]
@@ -42,7 +39,6 @@ let package = Package(
                 .process("Resources/Seeds/seed_data.json"),
                 .process("Resources/Seeds/roots.json"),
                 .process("Resources/Icons/Tab"),
-                .process("Resources/Icons/Settings"),
                 .process("Resources/Localizable.xcstrings"),
                 .process("Resources/Acknowledgements.plist")
             ],
@@ -94,6 +90,5 @@ let package = Package(
             dependencies: ["LexicalCore"],
             path: "Seeder"
         )
-
     ]
 )

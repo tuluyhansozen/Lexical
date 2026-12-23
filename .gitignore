@@ -3,9 +3,6 @@
 *.pfx
 .DS_Store
 
-# Agent tasks (documented as untracked)
-.agent/tasks.json
-
 # iOS/Xcode
 build/
 DerivedData/

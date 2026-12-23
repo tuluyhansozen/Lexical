@@ -52,7 +52,7 @@ jobs:
           python3 scripts/run_swiftlint.py
           find scripts -name '*.sh' -print0 |
             xargs -0 shellcheck --severity=warning
-          python3 -m unittest discover -s tests -p 'test_*.py'
+          python3 -m unittest discover -s scripts/tests -p 'test_*.py'
           PYTHONPATH=scripts/db python3 -m unittest discover -s scripts/db -p 'test_*.py'
 
       - name: Clean-checkout simulator gates

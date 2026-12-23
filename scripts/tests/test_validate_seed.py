@@ -14,7 +14,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 
-SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "validate_seed.py"
+SCRIPT_PATH = Path(__file__).resolve().parents[2] / "scripts" / "validate_seed.py"
 SPEC = importlib.util.spec_from_file_location("validate_seed_module", SCRIPT_PATH)
 if SPEC is None or SPEC.loader is None:
     raise RuntimeError(f"Unable to load module from {SCRIPT_PATH}")

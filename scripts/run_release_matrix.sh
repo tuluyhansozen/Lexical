@@ -53,7 +53,7 @@ gate swift-test swift_test_clean
 gate swiftformat swiftformat --lint .
 gate swiftlint python3 scripts/run_swiftlint.py
 gate shellcheck bash -c "find scripts -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning"
-gate python-tests python3 -m unittest discover -s tests -p 'test_*.py'
+gate python-tests python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 gate python-db-tests env PYTHONPATH=scripts/db python3 -m unittest discover -s scripts/db -p 'test_*.py'
 gate seed-gate python3 scripts/validate_seed.py
 gate seed-safety python3 scripts/db/validate_seed_safety.py --seed-path Lexical/Resources/Seeds/seed_data.json
