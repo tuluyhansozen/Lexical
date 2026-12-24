@@ -26,8 +26,8 @@ final class RoutineTests: XCTestCase {
         learnFiveWords()
         app.buttons["Done"].tap()
 
-        // Four missed days: all ten words are due by now.
-        launch(day: 5)
+        // After four missed weeks all ten words are due.
+        launch(day: 30)
         app.buttons["Start"].tap()
         reviewWords(count: 10)
         learnFiveWords()
@@ -57,7 +57,7 @@ final class RoutineTests: XCTestCase {
         app.buttons["Close"].tap()
 
         app.buttons["My Words"].tap()
-        app.cells.element(boundBy: 0).tap()
+        app.buttons["my-word"].firstMatch.tap()
         app.buttons["Remove from My Words"].tap()
         app.buttons["Remove"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))

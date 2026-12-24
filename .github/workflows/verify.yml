@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   test:
-    name: ${{ matrix.tests }}
+    name: ${{ matrix.tests }}-${{ matrix.runner }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -27,6 +27,8 @@ jobs:
           # The oldest iOS that the app supports.
           - tests: LexicalUITests
             runner: macos-26
+          - tests: LexicalUITests
+            runner: xcode-27
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -48,10 +50,10 @@ jobs:
           echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$SIM_ID" -b
 
-      # Ends a stuck run after 20 minutes, while its log can still be saved.
+      # Ends a stuck run after 15 minutes, while its log can still be saved.
       - name: Test
         run: |
-          perl -e 'alarm 1200; exec @ARGV' \
+          perl -e 'alarm 900; exec @ARGV' \
             xcodebuild -project Lexical.xcodeproj -scheme Lexical \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
             -derivedDataPath Build -only-testing:${{ matrix.tests }} \
@@ -70,7 +72,7 @@ jobs:
         if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.runner }}
           path: Screenshots
           retention-days: 7
 

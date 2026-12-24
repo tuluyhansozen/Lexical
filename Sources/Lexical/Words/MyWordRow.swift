@@ -24,5 +24,6 @@ struct MyWordRow: View {
             }
         }
         .listRowBackground(Color(.card))
+        .accessibilityIdentifier("my-word")
     }
 }
