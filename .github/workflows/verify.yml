@@ -21,7 +21,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Choose a simulator
+      - name: Start a simulator
         run: |
           SIM_ID="$(
             xcrun simctl list devices available |
@@ -29,6 +29,7 @@ jobs:
           )"
           test -n "$SIM_ID"
           echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$SIM_ID"
 
       - name: Build
         timeout-minutes: 15

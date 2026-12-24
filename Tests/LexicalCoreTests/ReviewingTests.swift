@@ -46,7 +46,7 @@ struct ReviewingTests {
             let days = try #require(learner.store.daysUntilReview(of: word, rating: rating))
             try learner.review(word, rating)
             learner.skip(days: days - 1)
-            #expect(learner.store.todaysReviews.isEmpty == (days > 1))
+            #expect(learner.store.todaysReviews.isEmpty)
             learner.skip(days: 1)
             #expect(learner.store.todaysReviews == [word])
         }
