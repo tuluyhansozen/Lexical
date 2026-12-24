@@ -1,0 +1,130 @@
+import XCTest
+
+/// Uses the app like a learner does, on several days with a restart in between.
+@MainActor
+final class RoutineTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testDailyRoutineAcrossSkippedDays() {
+        launch(day: 0, resetsStore: true)
+        finishLevelCheck()
+        takeScreenshot("New word")
+        learnFiveWords(takesScreenshots: true)
+        XCTAssertTrue(app.staticTexts["That's it for today"].waitForExistence(timeout: 5))
+        takeScreenshot("Finish")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["Done for today"].waitForExistence(timeout: 5))
+
+        launch(day: 1)
+        takeScreenshot("Today")
+        app.buttons["Start"].tap()
+        reviewWords(count: 5, takesScreenshots: true)
+        learnFiveWords()
+        app.buttons["Done"].tap()
+
+        // Four missed days: all ten words are due by now.
+        launch(day: 5)
+        app.buttons["Start"].tap()
+        reviewWords(count: 10)
+        learnFiveWords()
+        app.buttons["Done"].tap()
+
+        app.buttons["My Words"].tap()
+        XCTAssertTrue(app.buttons["Show, Learning (15)"].firstMatch.exists || app.staticTexts["Learning (15)"].exists)
+        takeScreenshot("My words")
+        app.buttons["Progress"].tap()
+        XCTAssertTrue(app.staticTexts["15, Learning"].waitForExistence(timeout: 5))
+        takeScreenshot("Progress")
+    }
+
+    func testLargestTextSizeKeepsEveryButtonInReach() {
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        launch(day: 0, resetsStore: true)
+        finishLevelCheck()
+        XCTAssertTrue(app.buttons["Learn This Word"].isHittable)
+        XCTAssertTrue(app.buttons["Skip"].isHittable)
+        takeScreenshot("Largest text")
+    }
+
+    func testRemovingAWordAndDeletingData() {
+        launch(day: 0, resetsStore: true)
+        finishLevelCheck()
+        app.buttons["Learn This Word"].tap()
+        app.buttons["Close"].tap()
+
+        app.buttons["My Words"].tap()
+        app.cells.element(boundBy: 0).tap()
+        app.buttons["Remove from My Words"].tap()
+        app.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
+        takeScreenshot("Word")
+
+        app.buttons["Today"].tap()
+        app.buttons["Settings"].tap()
+        takeScreenshot("Settings")
+        app.buttons["Delete My Data"].tap()
+        app.buttons["Delete Everything"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Find My Level"].waitForExistence(timeout: 5))
+    }
+
+    // MARK: - Steps
+
+    private func launch(day: Int, resetsStore: Bool = false) {
+        app.terminate()
+        let arguments = app.launchArguments.prefix { $0 != "-testStore" }
+        app.launchArguments = arguments + [
+            "-testStore", name.filter(\.isLetter),
+            "-dayOffset", String(day),
+            "-resetStore", resetsStore ? "YES" : "NO"
+        ]
+        app.launch()
+    }
+
+    private func finishLevelCheck() {
+        XCTAssertTrue(app.buttons["Find My Level"].waitForExistence(timeout: 20))
+        takeScreenshot("Welcome")
+        app.buttons["Find My Level"].tap()
+        for question in 1...16 {
+            if question == 2 { takeScreenshot("Level check") }
+            app.buttons["No"].tap()
+        }
+        app.buttons["Continue"].tap()
+        XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
+    }
+
+    private func learnFiveWords(takesScreenshots: Bool = false) {
+        for _ in 1...5 {
+            XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
+            app.buttons["Learn This Word"].tap()
+        }
+        for recall in 1...10 {
+            XCTAssertTrue(app.buttons["Show Meaning"].waitForExistence(timeout: 5))
+            if recall == 1, takesScreenshots { takeScreenshot("Practice") }
+            app.buttons["Show Meaning"].tap()
+            app.buttons["Got It"].tap()
+        }
+    }
+
+    /// Forgets the first word, which has to come back at the end.
+    private func reviewWords(count: Int, takesScreenshots: Bool = false) {
+        for index in 1...count {
+            XCTAssertTrue(app.buttons["Show Meaning"].waitForExistence(timeout: 5))
+            app.buttons["Show Meaning"].tap()
+            if index == 1, takesScreenshots { takeScreenshot("Review") }
+            app.buttons[index == 1 ? "rating-Forgot" : "rating-Good"].tap()
+        }
+        app.buttons["Show Meaning"].tap()
+        app.buttons["Got It"].tap()
+    }
+
+    private func takeScreenshot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

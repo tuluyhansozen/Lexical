@@ -1,0 +1,30 @@
+import LexicalCore
+import SwiftUI
+
+struct SettingsView: View {
+    var body: some View {
+        Form {
+            Section {
+                MinutesPicker()
+            } footer: {
+                Text("New words pause on days when reviews already fill this time.")
+            }
+            ReminderSection()
+            Section {
+                NavigationLink("Check My Level Again") {
+                    LevelRecheck()
+                }
+            } footer: {
+                Text("Changes which new words you're offered. Your own words stay as they are.")
+            }
+            Section {
+                NavigationLink("Credits") { CreditsView() }
+            }
+            DeleteDataSection()
+        }
+        .scrollContentBackground(.hidden)
+        .background(Color(.paper))
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "1600"
-   version = "1.3">
+   LastUpgradeVersion = "2700"
+   version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
       buildImplicitDependencies = "YES">
@@ -14,23 +14,9 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "7E549D7C493BA40613556368"
+               BlueprintIdentifier = "1E0C00000000000000000100"
                BuildableName = "Lexical.app"
                BlueprintName = "Lexical"
-               ReferencedContainer = "container:Lexical.xcodeproj">
-            </BuildableReference>
-         </BuildActionEntry>
-         <BuildActionEntry
-            buildForTesting = "YES"
-            buildForRunning = "YES"
-            buildForProfiling = "YES"
-            buildForArchiving = "YES"
-            buildForAnalyzing = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "0D317A007A007A007A007A00"
-               BuildableName = "LexicalWidget.appex"
-               BlueprintName = "LexicalWidget"
                ReferencedContainer = "container:Lexical.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -41,21 +27,12 @@
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
-      <MacroExpansion>
-         <BuildableReference
-            BuildableIdentifier = "primary"
-            BlueprintIdentifier = "7E549D7C493BA40613556368"
-            BuildableName = "Lexical.app"
-            BlueprintName = "Lexical"
-            ReferencedContainer = "container:Lexical.xcodeproj">
-         </BuildableReference>
-      </MacroExpansion>
       <Testables>
          <TestableReference
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D9D2DCBFFE610D3D8C1BDC8E"
+               BlueprintIdentifier = "1E0C00000000000000000300"
                BuildableName = "LexicalCoreTests.xctest"
                BlueprintName = "LexicalCoreTests"
                ReferencedContainer = "container:Lexical.xcodeproj">
@@ -65,17 +42,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DD0A22FE90836FB37DC21B24"
-               BuildableName = "LexicalTests.xctest"
-               BlueprintName = "LexicalTests"
-               ReferencedContainer = "container:Lexical.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "F452C3A1E19A68CD9B6A4703"
+               BlueprintIdentifier = "1E0C00000000000000000400"
                BuildableName = "LexicalUITests.xctest"
                BlueprintName = "LexicalUITests"
                ReferencedContainer = "container:Lexical.xcodeproj">
@@ -97,15 +64,12 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "7E549D7C493BA40613556368"
+            BlueprintIdentifier = "1E0C00000000000000000100"
             BuildableName = "Lexical.app"
             BlueprintName = "Lexical"
             ReferencedContainer = "container:Lexical.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
-      <StoreKitConfigurationFileReference
-         identifier = "../../Sources/Lexical/Resources/StoreKit/Lexical.storekit">
-      </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
@@ -117,7 +81,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "7E549D7C493BA40613556368"
+            BlueprintIdentifier = "1E0C00000000000000000100"
             BuildableName = "Lexical.app"
             BlueprintName = "Lexical"
             ReferencedContainer = "container:Lexical.xcodeproj">

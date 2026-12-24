@@ -17,3 +17,6 @@ xcuserdata/
 *.p12
 *.pfx
 *.mobileprovision
+
+# Personal build settings
+Config/Local.xcconfig

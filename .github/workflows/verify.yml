@@ -15,14 +15,11 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-
-      - name: Select Xcode 26.5
-        run: sudo xcode-select -s /Applications/Xcode_26.5.app/Contents/Developer
 
       - name: Test
         run: |
@@ -32,7 +29,20 @@ jobs:
           )"
           test -n "$SIM_ID"
           xcodebuild -project Lexical.xcodeproj -scheme Lexical \
-            -destination "platform=iOS Simulator,id=$SIM_ID" test
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -resultBundlePath Tests.xcresult test
+
+      - name: Collect screenshots
+        if: ${{ !cancelled() }}
+        run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
+
+      - name: Save screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: Screenshots
+          retention-days: 7
 
       - name: Release build
         run: |
