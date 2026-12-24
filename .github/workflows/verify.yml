@@ -21,23 +21,44 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Test
+      - name: Choose a simulator
         run: |
           SIM_ID="$(
             xcrun simctl list devices available |
               awk -F '[()]' '/iPhone/ && $2 ~ /^[0-9A-F-]+$/ { print $2; exit }'
           )"
           test -n "$SIM_ID"
+          echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
+
+      - name: Build
+        timeout-minutes: 15
+        run: |
           xcodebuild -project Lexical.xcodeproj -scheme Lexical \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
-            -resultBundlePath Tests.xcresult test
+            -derivedDataPath Build build-for-testing
+
+      - name: Test the learning rules
+        timeout-minutes: 15
+        run: |
+          xcodebuild -project Lexical.xcodeproj -scheme Lexical \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -derivedDataPath Build -only-testing:LexicalCoreTests test-without-building
+
+      - name: Test the app
+        timeout-minutes: 20
+        run: |
+          xcodebuild -project Lexical.xcodeproj -scheme Lexical \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            -derivedDataPath Build -only-testing:LexicalUITests \
+            -test-timeouts-enabled YES -maximum-test-execution-time-allowance 480 \
+            -resultBundlePath Tests.xcresult test-without-building
 
       - name: Collect screenshots
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && hashFiles('Tests.xcresult/**') != '' }}
         run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
 
       - name: Save screenshots
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && hashFiles('Screenshots/**') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
