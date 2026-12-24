@@ -1,5 +1,6 @@
 import Foundation
 import LexicalCore
+import UIKit
 
 /// Where progress is stored and what day it is. Debug builds can change both,
 /// so that automated tests can skip days without touching real progress.
@@ -33,6 +34,7 @@ extension LaunchOptions {
         storeURL = folder.appending(path: "Learning.store")
         now = { Calendar.current.date(byAdding: .day, value: offset, to: .now) ?? .now }
         isMuted = true
+        UIView.setAnimationsEnabled(false)
     }
 }
 #endif
