@@ -4,10 +4,7 @@ import XCTest
 /// Explore and Premium, as a free learner and as a subscriber.
 final class PremiumTests: AppTestCase {
     func testFreeLearnerOpensOneFamily() {
-        launch(day: 0, resetsStore: true)
-        finishLevelCheck()
-        tap("Close")
-        tap("Explore")
+        openExploreAsNewLearner()
         XCTAssertTrue(app.buttons["word-bubble"].firstMatch.waitForExistence(timeout: 5))
         let firstFamily = app.staticTexts["family-meaning"].label
         takeScreenshot("Explore")
@@ -29,8 +26,7 @@ final class PremiumTests: AppTestCase {
 
         // A week later another family is open, and still only one.
         launch(day: 7)
-        XCTAssertTrue(app.buttons["Explore"].waitForExistence(timeout: 20))
-        tap("Explore")
+        tap("Explore", timeout: 20)
         let family = app.staticTexts["family-meaning"]
         XCTAssertTrue(family.waitForExistence(timeout: 5))
         XCTAssertNotEqual(family.label, firstFamily)
@@ -39,10 +35,7 @@ final class PremiumTests: AppTestCase {
     }
 
     func testPremiumLearnerOpensEveryFamilyAndChoosesTwentyWords() {
-        launch(day: 0, resetsStore: true, isPremium: true)
-        finishLevelCheck()
-        tap("Close")
-        tap("Explore")
+        openExploreAsNewLearner(isPremium: true)
         XCTAssertTrue(app.buttons["word-bubble"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The next family opens'")).firstMatch.exists)
         app.swipeUp()
@@ -75,10 +68,7 @@ final class PremiumTests: AppTestCase {
     func testBuyingPremiumOpensEveryFamily() throws {
         let store = try startTestStore()
         defer { store.clearTransactions() }
-        launch(day: 0, resetsStore: true, isPremium: nil)
-        finishLevelCheck()
-        tap("Close")
-        tap("Explore")
+        openExploreAsNewLearner(isPremium: nil)
         XCTAssertTrue(app.buttons["word-bubble"].firstMatch.waitForExistence(timeout: 5))
         tap("premium-offer")
         waitForPlans()
@@ -92,11 +82,7 @@ final class PremiumTests: AppTestCase {
 
     func testLargestTextSizeOnTheNewScreens() throws {
         _ = try startTestStore()
-        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        launch(day: 0, resetsStore: true)
-        finishLevelCheck()
-        tap("Close")
-        tap("Explore")
+        openExploreAsNewLearner(usesLargestText: true)
         takeScreenshot("Largest text, Explore", delay: 0.5)
         tap("word-row")
         XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
@@ -110,6 +96,13 @@ final class PremiumTests: AppTestCase {
         for _ in 1...5 where !subscribeButton.isHittable { app.swipeUp() }
         takeScreenshot("Largest text, plans", delay: 0.5)
         XCTAssertTrue(subscribeButton.isHittable)
+    }
+
+    private func openExploreAsNewLearner(isPremium: Bool? = false, usesLargestText: Bool = false) {
+        launch(day: 0, resetsStore: true, isPremium: isPremium, usesLargestText: usesLargestText)
+        finishLevelCheck()
+        tap("Close")
+        tap("Explore")
     }
 
     private var subscribeButton: XCUIElement {

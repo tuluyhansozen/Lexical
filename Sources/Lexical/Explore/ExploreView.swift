@@ -43,7 +43,7 @@ struct ExploreView: View {
             .foregroundStyle(Color(.ink))
             .accessibilityAddTraits(.isHeader)
         LazyVStack(spacing: 0) {
-            ForEach(store.catalog.families.filter { $0 != store.familyOfTheWeek }) { family in
+            ForEach(store.otherOpenFamilies) { family in
                 VStack(spacing: 0) {
                     NavigationLink(value: family) {
                         FamilyRow(family: family)

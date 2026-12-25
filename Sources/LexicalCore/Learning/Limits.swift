@@ -26,7 +26,7 @@ public enum Limits {
     static let typingGapDays = 21
 
     public static let minutesPerDayChoices = [5, 10, 15, 20, 30]
-    public static let defaultMinutesPerDay = 10
+    static let defaultMinutesPerDay = 10
 
     /// Used until the learner has done enough reviews to measure their own pace.
     static let defaultSecondsPerReview = 8.0

@@ -18,8 +18,6 @@ struct DeleteDataSection: View {
     }
 
     private func delete() {
-        if saver.save({ try store.deleteAllData() }) {
-            Task { await Reminder.schedule(minute: nil) }
-        }
+        saver.save { try store.deleteAllData() }
     }
 }

@@ -8,7 +8,7 @@ struct CountTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(store.count(of: status), format: .number)
-                .font(.system(.title, design: .serif, weight: .semibold))
+                .font(.serifTitle)
                 .foregroundStyle(Color(.ink))
             Text(status.title)
                 .font(.footnote)

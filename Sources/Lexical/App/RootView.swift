@@ -6,18 +6,19 @@ struct RootView: View {
     @Environment(Saver.self) private var saver
     @Environment(Premium.self) private var premium
     @Environment(\.scenePhase) private var scenePhase
-    @State private var isRoutineOpen = false
+    /// The routine that is open, if any.
+    @State private var routine: Routine?
 
     var body: some View {
         ZStack {
             if store.hasLearner {
-                MainTabs(isRoutineOpen: $isRoutineOpen)
+                MainTabs(startRoutine: openRoutine)
             } else {
                 WelcomeView(onFinish: start)
             }
         }
-        .fullScreenCover(isPresented: $isRoutineOpen) {
-            RoutineView(store: store)
+        .fullScreenCover(item: $routine) { routine in
+            RoutineView(routine: routine)
                 .handlesSaveErrors()
         }
         .onChange(of: scenePhase) {
@@ -31,14 +32,18 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
             store.refreshDay()
         }
-        .task {
-            // Reminders are not part of an iPhone backup, so set it again.
+        .task(id: store.reminderMinute) {
+            // Runs at launch too, because reminders are not part of an iPhone backup.
             await Reminder.schedule(minute: store.reminderMinute)
         }
     }
 
     /// Opens the first word right after the level check.
     private func start(at rank: Int) {
-        isRoutineOpen = saver.save { try store.setLevel(rank: rank) }
+        if saver.save({ try store.setLevel(rank: rank) }) { openRoutine() }
+    }
+
+    private func openRoutine() {
+        routine = Routine(store: store)
     }
 }

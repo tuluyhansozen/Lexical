@@ -7,7 +7,8 @@ struct PremiumSection: View {
     @State private var isOfferOpen = false
     @State private var isManaging = false
     @State private var isRestoring = false
-    @State private var restoreResult: RestoreResult?
+    /// Shown when restoring brought no Premium back.
+    @State private var restoreMessage: LocalizedStringKey?
 
     var body: some View {
         Section {
@@ -24,8 +25,8 @@ struct PremiumSection: View {
                 .disabled(isRestoring)
             }
         } footer: {
-            if let restoreResult, !premium.isActive {
-                Text(restoreResult.message)
+            if let restoreMessage, !premium.isActive {
+                Text(restoreMessage)
                     .foregroundStyle(Color(.softInk))
             }
         }
@@ -36,11 +37,11 @@ struct PremiumSection: View {
         defer { isRestoring = false }
         do {
             try await premium.restore()
-            restoreResult = .nothingFound
+            restoreMessage = "No Premium subscription was found for your Apple Account."
         } catch StoreKitError.userCancelled {
-            restoreResult = nil
+            restoreMessage = nil
         } catch {
-            restoreResult = .failed
+            restoreMessage = "The App Store can't be reached. Check your connection, then try again."
         }
     }
 }

@@ -7,6 +7,7 @@ struct MyWordsView: View {
     @State private var search = ""
 
     var body: some View {
+        let found = search.isEmpty ? [] : store.words(matching: search)
         NavigationStack {
             List {
                 if search.isEmpty {
@@ -23,11 +24,10 @@ struct MyWordsView: View {
                         .textCase(nil)
                     }
                 } else {
-                    ForEach(store.words(matching: search)) { WordRow(word: $0, showsStatus: true) }
+                    ForEach(found) { WordRow(word: $0, showsStatus: true) }
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(Color(.paper))
+            .paperListBackground()
             .overlay {
                 if search.isEmpty, store.count(of: status) == 0 {
                     ContentUnavailableView(
@@ -35,7 +35,7 @@ struct MyWordsView: View {
                         systemImage: "text.book.closed",
                         description: Text(status.explanation)
                     )
-                } else if !search.isEmpty, store.words(matching: search).isEmpty {
+                } else if !search.isEmpty, found.isEmpty {
                     ContentUnavailableView.search(text: search)
                 }
             }

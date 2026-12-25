@@ -52,9 +52,8 @@ struct ReminderSection: View {
                 return
             }
         }
-        if saver.save({ try store.setReminder(minute: chosen) }) {
-            await Reminder.schedule(minute: chosen)
-        }
+        // RootView then schedules the notification.
+        saver.save { try store.setReminder(minute: chosen) }
     }
 
     private func openNotificationSettings() {

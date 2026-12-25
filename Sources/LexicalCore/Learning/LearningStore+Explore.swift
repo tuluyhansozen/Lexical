@@ -15,8 +15,11 @@ extension LearningStore {
         return calendar.date(byAdding: .day, value: (week + 1) * Limits.freeFamilyDays, to: startDay)
     }
 
-    public func isOpen(_ family: WordFamily) -> Bool {
-        isPremium || family == familyOfTheWeek
+    /// The families that are open besides the one of the week. Only Premium opens them.
+    public var otherOpenFamilies: [WordFamily] {
+        guard isPremium else { return [] }
+        let current = familyOfTheWeek
+        return catalog.families.filter { $0 != current }
     }
 
     private var startDay: Date? {
@@ -25,7 +28,6 @@ extension LearningStore {
 
     private var weeksSinceStart: Int? {
         guard let startDay else { return nil }
-        let days = calendar.dateComponents([.day], from: startDay, to: today).day ?? 0
-        return max(0, days) / Limits.freeFamilyDays
+        return max(0, days(from: startDay, to: today)) / Limits.freeFamilyDays
     }
 }

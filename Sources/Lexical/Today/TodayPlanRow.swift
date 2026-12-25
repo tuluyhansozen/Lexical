@@ -11,7 +11,7 @@ struct TodayPlanRow: View {
                 .foregroundStyle(Color(.accent))
                 .accessibilityHidden(true)
             Text(count, format: .number)
-                .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                .font(.largeSerifTitle)
                 .foregroundStyle(Color(.ink))
             Text(title)
                 .font(.title3)

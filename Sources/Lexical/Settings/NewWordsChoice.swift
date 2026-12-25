@@ -21,8 +21,7 @@ struct NewWordsChoice: View {
             }
             .listRowBackground(Color(.card))
         }
-        .scrollContentBackground(.hidden)
-        .background(Color(.paper))
+        .paperListBackground()
         .navigationTitle("New Words per Day")
         .navigationBarTitleDisplayMode(.inline)
     }

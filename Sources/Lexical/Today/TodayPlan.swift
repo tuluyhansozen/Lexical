@@ -9,8 +9,9 @@ struct TodayPlan: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             TodayPlanRow(count: store.todaysReviews.count, title: "to review", systemImage: "arrow.clockwise")
-            if !store.wordsToPractice.isEmpty {
-                TodayPlanRow(count: store.wordsToPractice.count, title: "to practice", systemImage: "repeat")
+            let practiceCount = store.wordsToPractice.count
+            if practiceCount > 0 {
+                TodayPlanRow(count: practiceCount, title: "to practice", systemImage: "repeat")
             }
             TodayPlanRow(count: store.newWords.count, title: "new", systemImage: "sparkles")
             if store.areNewWordsPaused {

@@ -22,19 +22,12 @@ public struct LevelCheck: Sendable {
     private var round: [Question] = []
     private var knownInRound = 0
     private var guessedInRound = false
-    private var generator: any RandomNumberGenerator & Sendable
     public private(set) var answeredCount = 0
 
     public init(catalog: WordCatalog) {
-        self.init(catalog: catalog, generator: SystemRandomNumberGenerator())
-    }
-
-    init(catalog: WordCatalog, generator: some RandomNumberGenerator & Sendable) {
-        var generator = generator
         words = catalog.words
         range = 0..<catalog.words.count
-        madeUpWords = MadeUpWords.all.shuffled(using: &generator)
-        self.generator = generator
+        madeUpWords = MadeUpWords.all.shuffled()
         startRound()
     }
 
@@ -79,10 +72,10 @@ public struct LevelCheck: Sendable {
         guessedInRound = false
         let start = max(0, min(middle - Self.spread / 2, words.count - Self.spread))
         let nearby = words[start..<min(start + Self.spread, words.count)]
-        var questions = nearby.shuffled(using: &generator)
+        var questions = nearby.shuffled()
             .prefix(Self.realWordsPerRound)
             .map { Question(text: $0.text, isMadeUp: false) }
         questions.append(Question(text: madeUpWords.removeLast(), isMadeUp: true))
-        round = questions.shuffled(using: &generator)
+        round = questions.shuffled()
     }
 }

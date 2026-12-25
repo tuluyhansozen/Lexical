@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct MigrationTests {
     @Test func progressFromTheFirstFormatIsKept() throws {
-        let url = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "Learning.store")
+        let url = URL.temporaryStore()
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let addedAt = Date(timeIntervalSince1970: 1_800_000_000)
         try saveFirstFormat(at: url, addedAt: addedAt)

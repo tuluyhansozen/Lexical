@@ -68,7 +68,8 @@ jobs:
 
       - name: Collect screenshots
         if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
-        run: perl -e 'alarm 120; exec @ARGV' xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
+        timeout-minutes: 2
+        run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
 
       - name: Save screenshots
         if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}

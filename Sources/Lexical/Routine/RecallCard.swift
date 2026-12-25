@@ -38,25 +38,19 @@ struct RecallCard<Answers: View>: View {
         if let example = word.examples.first {
             ExampleText(example: example, hidesWord: true)
         } else {
-            meaning
+            WordMeaning(word: word)
         }
     }
 
     private var back: some View {
         VStack(alignment: .leading, spacing: 20) {
             WordHeading(word: word)
-            meaning
+            WordMeaning(word: word)
             if let example = word.examples.first {
                 Divider()
                 ExampleText(example: example)
             }
         }
-    }
-
-    private var meaning: some View {
-        Text(word.meaning)
-            .font(.title3)
-            .foregroundStyle(Color(.ink))
     }
 
     private func turn() {

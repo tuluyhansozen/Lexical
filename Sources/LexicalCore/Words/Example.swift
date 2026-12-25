@@ -1,13 +1,8 @@
 /// A sentence that uses a word, with the place where the word stands.
-public struct Example: Hashable, Codable, Sendable {
+public struct Example: Hashable, Decodable, Sendable {
     public let text: String
     /// Index of the word among the sentence's space-separated parts.
     public let gap: Int
-
-    public init(text: String, gap: Int) {
-        self.text = text
-        self.gap = gap
-    }
 
     /// The sentence split around the word, so a screen can hide or highlight it.
     /// Punctuation next to the word stays with the surrounding text.
