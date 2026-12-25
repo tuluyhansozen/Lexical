@@ -51,6 +51,7 @@ jobs:
           test -n "$SIM_ID"
           echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$SIM_ID" -b
+          xcrun simctl ui "$SIM_ID" appearance dark
 
       # Ends a stuck run after 12 minutes, while its log can still be saved.
       - name: Test

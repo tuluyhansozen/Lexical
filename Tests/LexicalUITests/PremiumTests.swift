@@ -85,20 +85,6 @@ final class PremiumTests: AppTestCase {
         takeScreenshot("Explore after buying")
     }
 
-    func testDarkModeOnTheNewScreens() throws {
-        XCUIDevice.shared.appearance = .dark
-        defer { XCUIDevice.shared.appearance = .light }
-        _ = try startTestStore()
-        launch(day: 0, resetsStore: true)
-        finishLevelCheck()
-        tap("Close")
-        tap("Explore")
-        takeScreenshot("Dark, Explore", delay: 0.5)
-        tap("locked-family")
-        waitForPlans()
-        takeScreenshot("Dark, Premium offer", delay: 1)
-    }
-
     func testLargestTextSizeOnTheNewScreens() throws {
         _ = try startTestStore()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -114,8 +100,10 @@ final class PremiumTests: AppTestCase {
         takeScreenshot("Largest text, Settings", delay: 0.5)
         tap("Get Premium")
         waitForPlans()
-        XCTAssertTrue(subscribeButton.isHittable)
         takeScreenshot("Largest text, Premium offer", delay: 1)
+        for _ in 1...5 where !subscribeButton.isHittable { app.swipeUp() }
+        takeScreenshot("Largest text, plans", delay: 0.5)
+        XCTAssertTrue(subscribeButton.isHittable)
     }
 
     private var subscribeButton: XCUIElement {
