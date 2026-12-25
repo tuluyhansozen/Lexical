@@ -5,7 +5,7 @@ import SwiftUI
 struct ArticleParagraph: View {
     let text: String
     let article: Article
-    let onTap: (Range<String.Index>) -> Void
+    let onTap: (String) -> Void
 
     var body: some View {
         let words = wordRanges
@@ -15,7 +15,7 @@ struct ArticleParagraph: View {
             .tint(Color(.ink))
             .environment(\.openURL, OpenURLAction { url in
                 if let index = Int(url.absoluteString.dropFirst(Self.linkStart.count)), words.indices.contains(index) {
-                    onTap(words[index])
+                    onTap(String(text[words[index]]))
                 }
                 return .handled
             })

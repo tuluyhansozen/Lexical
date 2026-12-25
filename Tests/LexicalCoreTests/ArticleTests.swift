@@ -44,24 +44,21 @@ struct ArticleTests {
         #expect(article.words == [Article.LearningWord(id: 12, forms: ["bread"])])
     }
 
-    @Test(arguments: [("studies", "study"), ("Aware", "aware"), ("colour", "color")])
-    func findsTheEntryOfAWrittenWord(written: String, entry: String) throws {
-        let words = ["study", "aware", "color"].enumerated().map { index, text in
-            Word(
-                id: index,
-                text: text,
-                alsoSpelled: text == "color" ? "colour" : nil,
-                rank: index,
-                level: "B1",
-                pronunciation: "",
-                meaning: "",
-                examples: []
-            )
-        }
-        let text = "He \(written) it every day."
-        let range = try #require(text.range(of: written))
-        #expect(WordCatalog(words: words).word(at: range, in: text)?.text == entry)
-        let other = try #require(text.range(of: "every"))
-        #expect(WordCatalog(words: words).word(at: other, in: text) == nil)
+    @Test(arguments: [
+        ("studies", "study"), ("Aware", "aware"), ("colour", "color"), ("stopped", "stop"), ("hoping", "hope"),
+        ("wolves", "wolf"), ("left", "leave"), ("study’s", "study"), ("evening", nil), ("every", nil)
+    ])
+    func findsTheEntryOfAWrittenWord(written: String, entry: String?) {
+        let texts = ["study", "aware", "stop", "hope", "hop", "wolf", "leave", "even"]
+        let words = texts.enumerated().map { Word.test(id: $0, text: $1) }
+            + [.test(id: 100, text: "color", alsoSpelled: "colour")]
+        let catalog = WordCatalog(words: words, irregularWords: [["leave", "left"]])
+        #expect(catalog.word(writtenAs: written)?.text == entry)
+    }
+
+    @Test func theBuiltInListKnowsIrregularForms() throws {
+        let catalog = try WordCatalog.builtIn()
+        #expect(catalog.irregularForms["taken"] == ["take"])
+        #expect(catalog.irregularForms["lay"] == ["lie"])
     }
 }

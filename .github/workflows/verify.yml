@@ -104,10 +104,6 @@ jobs:
           xcodebuild -project Lexical.xcodeproj -scheme Lexical -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 
-      - name: TEMPORARY print library versions
-        run: |
-          echo "RESOLVED $(base64 -i Lexical.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved | tr -d '\n')"
-
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 10

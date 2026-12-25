@@ -18,8 +18,8 @@ struct ArticleView: View {
                 Text("Tap any word for its meaning. The marked ones are words you're learning.")
                     .font(.footnote)
                     .foregroundStyle(Color(.softInk))
-                ForEach(Array(article.paragraphs.enumerated()), id: \.offset) { _, paragraph in
-                    ArticleParagraph(text: paragraph, article: article) { open($0, in: paragraph) }
+                ForEach(article.paragraphs.enumerated(), id: \.offset) { _, paragraph in
+                    ArticleParagraph(text: paragraph, article: article, onTap: open)
                 }
                 Divider()
                 if store.isChecked(article) {
@@ -49,11 +49,10 @@ struct ArticleView: View {
         }
     }
 
-    private func open(_ range: Range<String.Index>, in paragraph: String) {
-        let written = String(paragraph[range])
+    private func open(_ written: String) {
         if let word = article.learningWordID(for: written).flatMap({ store.catalog[$0] }) {
             tappedWord = .learning(word)
-        } else if let word = store.catalog.word(at: range, in: paragraph) {
+        } else if let word = store.catalog.word(writtenAs: written) {
             tappedWord = store.status(of: word) == .learning ? .learning(word) : .listed(word)
         } else {
             tappedWord = .unlisted(written)

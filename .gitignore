@@ -6,7 +6,11 @@ build/
 DerivedData/
 xcuserdata/
 *.xcuserstate
-*.xcworkspace
+*.xcworkspace/*
+!*.xcworkspace/xcshareddata/
+*.xcworkspace/xcshareddata/*
+# Keeps every build on the same library versions.
+!*.xcworkspace/xcshareddata/swiftpm/
 *.xcresult
 
 # Swift Package Manager

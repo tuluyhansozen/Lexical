@@ -17,7 +17,7 @@ project_id = "eubwsjhelmezexaurgeh"
 # An account needs an Apple Account. If anyone could make one with an email
 # address, they could get as many articles as they like.
 [remotes.production.auth.email]
-enable_signup = false
+enabled = false
 
 [remotes.production.auth.external.apple]
 enabled = true

@@ -1,23 +1,41 @@
-import NaturalLanguage
-
 extension WordCatalog {
-    /// The entry for a word as it stands in a text, such as "studies" for
-    /// "study". Nil if the list doesn't have it.
-    ///
-    /// The text around the word tells what it is: "leaves" can come from
-    /// "leaf" or from "leave".
-    public func word(at range: Range<String.Index>, in text: String) -> Word? {
-        let written = text[range].lowercased()
-        if let word = word(spelled: written) { return word }
+    /// The entry for a word as it is written in a text, such as "study" for
+    /// "studies". Nil if the list doesn't have it.
+    public func word(writtenAs form: String) -> Word? {
+        let form = form.lowercased().replacing("’", with: "'").replacing(/'s?$/, with: "")
+        if let word = word(spelled: form) { return word }
+        if let word = irregularForms[form]?.lazy.compactMap(word(spelled:)).first { return word }
+        if Self.notForms.contains(form) { return nil }
 
-        let tagger = NLTagger(tagSchemes: [.lemma])
-        tagger.string = text
-        tagger.setLanguage(.english, range: text.startIndex..<text.endIndex)
-        let base = tagger.tag(at: range.lowerBound, unit: .word, scheme: .lemma).0
-        return base.flatMap { word(spelled: $0.rawValue.lowercased()) }
+        for (ending, replacements) in Self.endings where form.hasSuffix(ending) {
+            for replacement in replacements {
+                let base = form.dropLast(ending.count) + replacement
+                guard base.count >= Self.shortestBase else { continue }
+                if let word = word(spelled: String(base)) { return word }
+                // "stopped" comes from "stop".
+                if base.last == base.dropLast().last, let word = word(spelled: String(base.dropLast())) { return word }
+            }
+        }
+        return nil
     }
 
-    private func word(spelled spelling: String) -> Word? {
-        words.first { $0.text.lowercased() == spelling || $0.alsoSpelled?.lowercased() == spelling }
-    }
+    /// Endings and what a dictionary has in their place, the likeliest first.
+    private static let endings: [(ending: String, replacements: [String])] = [
+        ("ies", ["y", "ie"]),
+        ("ves", ["f", "fe", "ve"]),
+        ("es", ["e", ""]),
+        ("s", [""]),
+        ("ied", ["y", "ie"]),
+        ("ed", ["e", ""]),
+        ("ying", ["ie", "y"]),
+        ("ing", ["e", ""])
+    ]
+
+    /// Words that only look like forms of another word in the list.
+    private static let notForms: Set = [
+        "besides", "catering", "clothes", "evening", "feed", "hundred", "news", "sometimes", "tired", "tiring", "wares"
+    ]
+
+    /// Keeps "his" from being found under "hi".
+    private static let shortestBase = 3
 }
