@@ -20,8 +20,8 @@ struct LaunchOptions {
 
 #if DEBUG
 extension LaunchOptions {
-    /// `-testStore <name>` uses a separate file, `-resetStore YES` empties it
-    /// and `-dayOffset <days>` moves the calendar forward.
+    /// `-testStore <name>` uses a separate file and a fixed date at noon,
+    /// `-resetStore YES` empties the file and `-dayOffset <days>` moves the date.
     private mutating func applyTestArguments() {
         let arguments = UserDefaults.standard
         guard let name = arguments.string(forKey: "testStore") else { return }
@@ -30,9 +30,10 @@ extension LaunchOptions {
         if arguments.bool(forKey: "resetStore") {
             try? FileManager.default.removeItem(at: folder)
         }
-        let offset = arguments.integer(forKey: "dayOffset")
+        let date = DateComponents(year: 2027, month: 1, day: 4 + arguments.integer(forKey: "dayOffset"), hour: 12)
+        let testDate = Calendar.current.date(from: date) ?? .now
         storeURL = folder.appending(path: "Learning.store")
-        now = { Calendar.current.date(byAdding: .day, value: offset, to: .now) ?? .now }
+        now = { testDate }
         isMuted = true
         UIView.setAnimationsEnabled(false)
     }

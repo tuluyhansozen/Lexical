@@ -11,11 +11,13 @@ struct CardScreen<Content: View, Buttons: View>: View {
                 .padding()
         }
         .scrollBounceBehavior(.basedOnSize)
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaBar(edge: .bottom) {
             VStack(spacing: 12) {
                 buttons
             }
             .padding()
+            // Larger buttons would leave no room for the card.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
         .background(Color(.paper))
     }
