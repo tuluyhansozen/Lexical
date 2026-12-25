@@ -109,21 +109,34 @@ jobs:
             -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
             -derivedDataPath Build build > /dev/null
       - name: Launch and measure
+        timeout-minutes: 12
         run: |
           SIM_ID="$(
             xcrun simctl list devices available |
               awk -F '[()]' '/iPhone/ && $2 ~ /^[0-9A-F-]+$/ { print $2; exit }'
           )"
           xcrun simctl bootstatus "$SIM_ID" -b > /dev/null
-          sysctl hw.memsize hw.ncpu; vm_stat | head -8; sysctl vm.swapusage
-          top -l 2 -n 12 -o cpu -stats pid,command,cpu,mem | tail -14
+          look() {
+            echo "=== $1"; date; sysctl -n vm.swapusage vm.loadavg
+            top -l 2 -n 10 -o cpu -stats pid,command,cpu,mem | tail -11
+          }
+          sysctl hw.memsize hw.ncpu
+          look "booted"
+          time xcrun simctl launch "$SIM_ID" com.apple.Preferences; sleep 20
+          look "Apple Settings"
+          xcrun simctl terminate "$SIM_ID" com.apple.Preferences
           xcrun simctl install "$SIM_ID" Build/Build/Products/Debug-iphonesimulator/Lexical.app
-          date; time xcrun simctl launch "$SIM_ID" com.tuluyhansozen.lexical -testStore look -resetStore YES
-          sleep 20; date
-          PID="$(pgrep -x Lexical || true)"; echo "pid $PID"
-          top -l 2 -n 12 -o cpu -stats pid,command,cpu,mem | tail -14
-          ps -o pid,%cpu,rss,time,command -p "$PID" || true
-          perl -e 'alarm 90; exec @ARGV' sample "$PID" 3 -mayDie 2>/dev/null | head -150 || true
-          sysctl vm.swapusage
-          sleep 40; ps -o pid,%cpu,rss,time -p "$PID" || true
-          perl -e 'alarm 60; exec @ARGV' xcrun simctl io "$SIM_ID" screenshot shot.png && sips -Z 700 -s format jpeg shot.png --out shot.jpg > /dev/null && echo SHOT && base64 -b 4000 -i shot.jpg && echo SHOTEND || true
+          time xcrun simctl launch "$SIM_ID" com.tuluyhansozen.lexical -testStore look -resetStore YES
+          sleep 20
+          look "Lexical"
+          PID="$(pgrep -x Lexical || true)"
+          ps -o pid,%cpu,rss,time -p "$PID" || true
+          sleep 20; ps -o pid,%cpu,rss,time -p "$PID" || true
+          perl -e 'alarm 60; exec @ARGV' sample "$PID" 2 2>/dev/null | head -130 || true
+          look "end"
+      - name: Stop the simulator
+        if: always()
+        run: |
+          pkill -9 -x Lexical || true
+          pkill -9 -f launchd_sim || true
+          pkill -9 -f CoreSimulator || true
