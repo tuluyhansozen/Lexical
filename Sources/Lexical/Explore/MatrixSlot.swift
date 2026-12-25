@@ -29,8 +29,8 @@ struct MatrixSlot {
         }
     }
 
-    /// Gives the longest words the largest places.
-    /// ponytail: shows six words at most, which is the largest family there is.
+    /// Gives the longest words the largest places. There are six places, which
+    /// is enough for the largest family.
     static func places(for words: [Word]) -> [(word: Word, slot: MatrixSlot)] {
         let slots = slots(count: words.count).sorted { $0.diameter > $1.diameter }
         return Array(zip(words.sorted { $0.text.count > $1.text.count }, slots)).map { (word: $0, slot: $1) }
