@@ -76,6 +76,12 @@ final class RoutineTests: XCTestCase {
         XCTAssertTrue(app.buttons["Learn This Word"].isHittable)
         XCTAssertTrue(app.buttons["Skip"].isHittable)
         takeScreenshot("Largest text")
+        app.buttons["Learn This Word"].tap()
+        app.buttons["Enough"].tap()
+        takeScreenshot("Largest text, front")
+        app.buttons["Show Meaning"].tap()
+        XCTAssertTrue(app.buttons["Got It"].isHittable)
+        takeScreenshot("Largest text, back")
     }
 
     func testRemovingAWordAndDeletingData() {
@@ -135,6 +141,7 @@ final class RoutineTests: XCTestCase {
             XCTAssertTrue(app.buttons["Show Meaning"].waitForExistence(timeout: 5))
             if recall == 1, takesScreenshots { takeScreenshot("Practice") }
             app.buttons["Show Meaning"].tap()
+            if recall == 1, takesScreenshots { takeScreenshot("Practice back") }
             app.buttons["Got It"].tap()
         }
     }
@@ -143,12 +150,23 @@ final class RoutineTests: XCTestCase {
     private func reviewWords(count: Int, takesScreenshots: Bool = false) {
         for index in 1...count {
             XCTAssertTrue(app.buttons["Show Meaning"].waitForExistence(timeout: 5))
-            app.buttons["Show Meaning"].tap()
+            if index == 1, takesScreenshots { takeScreenshot("Review front") }
+            if index == 2 {
+                tapCard()
+            } else {
+                app.buttons["Show Meaning"].tap()
+            }
             if index == 1, takesScreenshots { takeScreenshot("Review") }
             app.buttons[index == 1 ? "rating-Forgot" : "rating-Good"].tap()
         }
         app.buttons["Show Meaning"].tap()
         app.buttons["Got It"].tap()
+    }
+
+    /// Taps below the card's text, where nothing else reacts to a tap.
+    private func tapCard() {
+        let card = app.descendants(matching: .any)["flip-card"].firstMatch
+        card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
     }
 
     private func takeScreenshot(_ name: String) {

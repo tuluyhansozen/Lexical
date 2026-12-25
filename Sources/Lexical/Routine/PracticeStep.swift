@@ -10,7 +10,7 @@ struct PracticeStep: View {
             VStack(spacing: 0) {
                 StepProgress(done: routine.practiceCards.finishedCount, total: routine.practiceCards.totalCount)
                     .padding(.horizontal)
-                RecallCard(word: word) {
+                RecallCard(word: word, showsExampleOnFront: true) {
                     RecallButtons { recalled in
                         saver.save { try routine.practice(word, recalled: recalled) }
                     }
