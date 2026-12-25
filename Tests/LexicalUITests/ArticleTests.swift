@@ -96,7 +96,7 @@ final class ArticleTests: AppTestCase {
         takeScreenshot("Settings, account", delay: 0.5)
         tap("Delete Account")
         takeScreenshot("Delete account", delay: 0.5)
-        app.buttons.matching(NSPredicate(format: "label == 'Delete Account'")).allElementsBoundByIndex.last?.tap()
+        app.buttons.matching(NSPredicate(format: "label == 'Delete Account'")).allElementsBoundByIndex.last(where: \.isHittable)?.tap()
         XCTAssertTrue(app.buttons["Sign Out"].waitForNonExistence(timeout: 5))
     }
 
