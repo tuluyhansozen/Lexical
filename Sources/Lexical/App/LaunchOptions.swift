@@ -2,12 +2,15 @@ import Foundation
 import LexicalCore
 import UIKit
 
-/// Where progress is stored and what day it is. Debug builds can change both,
-/// so that automated tests can skip days without touching real progress.
+/// Where progress is stored, what day it is and who has Premium. Debug builds
+/// can change them, so that automated tests can skip days without touching
+/// real progress.
 struct LaunchOptions {
     var storeURL = Storage.defaultURL
     var now: () -> Date = { .now }
     var isMuted = false
+    /// Whether the learner has Premium, or nil to ask the App Store.
+    var isPremium: Bool?
 
     static var current: LaunchOptions {
         var options = LaunchOptions()
@@ -22,6 +25,7 @@ struct LaunchOptions {
 extension LaunchOptions {
     /// `-testStore <name>` uses a separate file and a fixed date at noon,
     /// `-resetStore YES` empties the file and `-dayOffset <days>` moves the date.
+    /// `-premium YES` or `NO` replaces the answer of the App Store.
     private mutating func applyTestArguments() {
         let arguments = UserDefaults.standard
         guard let name = arguments.string(forKey: "testStore") else { return }
@@ -35,6 +39,7 @@ extension LaunchOptions {
         storeURL = folder.appending(path: "Learning.store")
         now = { testDate }
         isMuted = true
+        if arguments.object(forKey: "premium") != nil { isPremium = arguments.bool(forKey: "premium") }
         UIView.setAnimationsEnabled(false)
     }
 }

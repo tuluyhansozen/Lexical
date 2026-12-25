@@ -24,6 +24,7 @@ extension LearningStore {
         return catalog.suggestions(
             from: profile.levelRank,
             excluding: Set(entries.keys),
+            usedFamilies: familiesAddedToToday,
             limit: newWordsLeft
         )
     }
@@ -33,14 +34,27 @@ extension LearningStore {
         catalog.suggestions(from: rank, excluding: Set(entries.keys), limit: 3)
     }
 
+    /// The learner's choice only counts while they have Premium.
+    public var newWordsPerDay: Int {
+        guard isPremium else { return Limits.freeNewWordsPerDay }
+        return profile?.newWordsPerDay ?? Limits.defaultPremiumNewWords
+    }
+
     public var newWordsLeft: Int {
-        max(0, Limits.newWordsPerDay - newWordsAddedToday)
+        max(0, newWordsPerDay - newWordsAddedToday)
     }
 
     public var newWordsAddedToday: Int {
-        entries.values.count(where: { entry in
-            entry.addedAt.map { calendar.isDate($0, inSameDayAs: today) } ?? false
-        })
+        entriesAddedToday.count
+    }
+
+    /// Nil if the word can be added now.
+    public func reasonNotToAdd(_ word: Word) -> LearningError? {
+        if newWordsLeft == 0 { return .dailyLimitReached }
+        if let family = catalog.family(of: word), familiesAddedToToday.contains(family) {
+            return .familyLimitReached
+        }
+        return nil
     }
 
     public var areNewWordsPaused: Bool {
@@ -87,10 +101,27 @@ extension LearningStore {
         !todaysReviews.isEmpty || !wordsToPractice.isEmpty || !newWords.isEmpty
     }
 
+    /// Minutes of reviews a day that a number of new words a day leads to
+    /// after a year, at the learner's own pace.
+    public func reviewMinutes(forNewWordsPerDay count: Int) -> Int {
+        let reviews = Double(count * Limits.reviewsPerDailyNewWord)
+        return Int((reviews * secondsPerReview / 60).rounded(.up))
+    }
+
     var levelRank: Int? { profile?.levelRank }
 
     var reviewsPerDay: Int {
         Int(Double(minutesPerDay) * 60 / secondsPerReview)
+    }
+
+    private var entriesAddedToday: [WordEntry] {
+        entries.values.filter { entry in
+            entry.addedAt.map { calendar.isDate($0, inSameDayAs: today) } ?? false
+        }
+    }
+
+    private var familiesAddedToToday: Set<WordFamily> {
+        Set(entriesAddedToday.compactMap { catalog[$0.wordID].flatMap(catalog.family(of:)) })
     }
 
     private var reviewsDoneToday: Int {

@@ -32,6 +32,16 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "1E0C00000000000000000500"
+               BuildableName = "LexicalTests.xctest"
+               BlueprintName = "LexicalTests"
+               ReferencedContainer = "container:Lexical.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "1E0C00000000000000000300"
                BuildableName = "LexicalCoreTests.xctest"
                BlueprintName = "LexicalCoreTests"
@@ -70,6 +80,9 @@
             ReferencedContainer = "container:Lexical.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <StoreKitConfigurationFileReference
+         identifier = "../../Config/Premium.storekit">
+      </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"

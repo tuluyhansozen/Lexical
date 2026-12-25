@@ -8,13 +8,15 @@ struct RecallCard<Answers: View>: View {
     let word: Word
     @ViewBuilder let answers: Answers
     @State private var isTurned = false
+    /// Off while the card is still turning.
+    @State private var showsAnswers = false
     @State private var hasSeenWord = false
 
     var body: some View {
         CardScreen {
             FlipCard(isTurned: isTurned) {
                 front
-                    .frame(maxHeight: .infinity, alignment: .top)
+                    .frame(maxHeight: .infinity)
             } back: {
                 back
             }
@@ -23,10 +25,11 @@ struct RecallCard<Answers: View>: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("flip-card")
         } buttons: {
-            if isTurned {
+            if showsAnswers {
                 answers
             } else {
                 PrimaryButton("Show Word", action: turn)
+                    .disabled(isTurned)
             }
         }
     }
@@ -57,7 +60,12 @@ struct RecallCard<Answers: View>: View {
     }
 
     private func turn() {
-        isTurned.toggle()
+        showsAnswers = false
+        withAnimation(.cardTurn) {
+            isTurned.toggle()
+        } completion: {
+            showsAnswers = isTurned
+        }
         guard !hasSeenWord else { return }
         hasSeenWord = true
         speaker.speakAutomatically(word.text)

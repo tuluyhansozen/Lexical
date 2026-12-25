@@ -2,7 +2,16 @@
 /// They are starting values, kept together so that one can change without
 /// touching the feature that uses it.
 public enum Limits {
-    public static let newWordsPerDay = 5
+    static let freeNewWordsPerDay = 5
+    public static let premiumNewWordsChoices = [5, 10, 15, 20]
+    static let defaultPremiumNewWords = 10
+
+    /// How long one word family stays open to free learners before the next one opens.
+    static let freeFamilyDays = 7
+
+    /// Reviews a day that each new word a day leads to after a year, from a
+    /// simulation with the app's scheduler.
+    static let reviewsPerDailyNewWord = 7
 
     /// How often a new word must be recalled on the day it is added.
     static let practiceGoal = 2

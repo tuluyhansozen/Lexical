@@ -1,14 +1,7 @@
 import XCTest
 
 /// Uses the app like a learner does, on several days with a restart in between.
-@MainActor
-final class RoutineTests: XCTestCase {
-    private let app = XCUIApplication()
-
-    override func setUp() async throws {
-        continueAfterFailure = false
-    }
-
+final class RoutineTests: AppTestCase {
     func testDailyRoutineAcrossSkippedDays() {
         launch(day: 0, resetsStore: true)
         finishLevelCheck()
@@ -52,7 +45,7 @@ final class RoutineTests: XCTestCase {
             for _ in 1...5 {
                 XCTAssertTrue(app.buttons["Show Word"].waitForExistence(timeout: 5))
                 app.buttons["Show Word"].tap()
-                app.buttons["rating-Easy"].tap()
+                tap("rating-Easy")
             }
         }
 
@@ -84,6 +77,7 @@ final class RoutineTests: XCTestCase {
         app.buttons["Enough new words for today"].tap()
         takeScreenshot("Largest text, front")
         app.buttons["Show Word"].tap()
+        XCTAssertTrue(app.buttons["Got It"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Got It"].isHittable)
         takeScreenshot("Largest text, back", delay: 0.6)
     }
@@ -95,7 +89,7 @@ final class RoutineTests: XCTestCase {
         app.buttons["Close"].tap()
 
         app.buttons["My Words"].tap()
-        app.buttons["my-word"].firstMatch.tap()
+        app.buttons["word-row"].firstMatch.tap()
         app.buttons["Remove from My Words"].tap()
         app.buttons["Remove"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
@@ -104,37 +98,13 @@ final class RoutineTests: XCTestCase {
         app.buttons["Today"].tap()
         app.buttons["Settings"].tap()
         takeScreenshot("Settings")
+        app.swipeUp()
         app.buttons["Delete My Data"].tap()
         app.buttons["Delete Everything"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Find My Level"].waitForExistence(timeout: 5))
     }
 
     // MARK: - Steps
-
-    private func launch(day: Int, resetsStore: Bool = false) {
-        app.terminate()
-        let arguments = app.launchArguments.prefix { $0 != "-testStore" }
-        app.launchArguments = arguments + [
-            "-testStore", name.filter(\.isLetter),
-            "-dayOffset", String(day),
-            "-resetStore", resetsStore ? "YES" : "NO"
-        ]
-        app.launch()
-    }
-
-    private func finishLevelCheck() {
-        XCTAssertTrue(app.buttons["Find My Level"].waitForExistence(timeout: 20))
-        takeScreenshot("Welcome")
-        app.buttons["Find My Level"].tap()
-        for question in 1...16 {
-            if question == 2 { takeScreenshot("Level check") }
-            app.buttons["No"].tap()
-        }
-        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 5))
-        takeScreenshot("Level result")
-        app.buttons["Continue"].tap()
-        XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
-    }
 
     private func learnFiveWords(takesScreenshots: Bool = false) {
         for _ in 1...5 {
@@ -146,7 +116,7 @@ final class RoutineTests: XCTestCase {
             if recall == 1, takesScreenshots { takeScreenshot("Practice") }
             app.buttons["Show Word"].tap()
             if recall == 1, takesScreenshots { takeScreenshot("Practice back", delay: 0.6) }
-            app.buttons["Got It"].tap()
+            tap("Got It")
         }
     }
 
@@ -167,24 +137,15 @@ final class RoutineTests: XCTestCase {
                 app.buttons["Show Word"].tap()
             }
             if index == 1, takesScreenshots { takeScreenshot("Review", delay: 0.6) }
-            app.buttons[index == 1 ? "rating-Forgot" : "rating-Good"].tap()
+            tap(index == 1 ? "rating-Forgot" : "rating-Good")
         }
         app.buttons["Show Word"].tap()
-        app.buttons["Got It"].tap()
+        tap("Got It")
     }
 
     /// Taps below the card's text, where nothing else reacts to a tap.
     private func tapCard() {
         let card = app.descendants(matching: .any)["flip-card"].firstMatch
         card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
-    }
-
-    /// Waits for `delay` seconds first, for example until a card has turned over.
-    private func takeScreenshot(_ name: String, delay: TimeInterval = 0) {
-        Thread.sleep(forTimeInterval: delay)
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
     }
 }

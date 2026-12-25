@@ -1,12 +1,8 @@
 import Foundation
 import SwiftData
 
-typealias LearnerProfile = SchemaV1.LearnerProfile
-typealias WordEntry = SchemaV1.WordEntry
-typealias ReviewRecord = SchemaV1.ReviewRecord
-
-/// The first stored format. Once released it must not change: a new format
-/// gets its own schema and a migration stage, so updates keep all progress.
+/// The first stored format. It must not change, because progress saved in it
+/// could no longer be opened.
 enum SchemaV1: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(1, 0, 0) }
 

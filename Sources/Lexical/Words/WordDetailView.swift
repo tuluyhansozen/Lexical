@@ -27,17 +27,27 @@ struct WordDetailView: View {
                         Text("Its reviews stop. If you add it again later, it starts from the beginning.")
                     }
             case .alreadyKnown, .skipped, nil:
+                let reason = store.reasonNotToAdd(word)
                 PrimaryButton("Learn This Word") {
                     saver.save { try store.add(word) }
                 }
-                .disabled(store.newWordsLeft == 0)
-                if store.newWordsLeft == 0 {
-                    Text("You've added today's \(Limits.newWordsPerDay) new words. You can add this one tomorrow.")
+                .disabled(reason != nil)
+                if let reason {
+                    Text(explanation(of: reason))
                         .font(.footnote)
                         .foregroundStyle(Color(.softInk))
                 }
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func explanation(of reason: LearningError) -> LocalizedStringKey {
+        switch reason {
+        case .dailyLimitReached:
+            "You've added today's \(store.newWordsPerDay) new words. You can add this one tomorrow."
+        case .familyLimitReached:
+            "You've added a word from this family today. Similar words are easy to mix up, so add this one tomorrow."
+        }
     }
 }

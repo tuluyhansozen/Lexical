@@ -11,7 +11,7 @@ struct MyWordsView: View {
             List {
                 if search.isEmpty {
                     Section {
-                        ForEach(store.words(with: status)) { MyWordRow(word: $0) }
+                        ForEach(store.words(with: status)) { WordRow(word: $0) }
                     } header: {
                         Picker("Show", selection: $status) {
                             ForEach(WordStatus.allCases, id: \.self) { status in
@@ -23,7 +23,7 @@ struct MyWordsView: View {
                         .textCase(nil)
                     }
                 } else {
-                    ForEach(store.words(matching: search)) { MyWordRow(word: $0, showsStatus: true) }
+                    ForEach(store.words(matching: search)) { WordRow(word: $0, showsStatus: true) }
                 }
             }
             .scrollContentBackground(.hidden)

@@ -3,32 +3,64 @@ import Foundation
 /// The built-in word list, ordered from the most to the least common word.
 public struct WordCatalog: Sendable {
     public let words: [Word]
+    /// Every word belongs to one family at most.
+    public let families: [WordFamily]
     private let wordsByID: [Int: Word]
+    private let familiesByWordID: [Int: WordFamily]
 
-    public init(words: [Word]) {
+    public init(words: [Word], families: [WordFamily] = []) {
         self.words = words.sorted { ($0.rank, $0.id) < ($1.rank, $1.id) }
         wordsByID = Dictionary(words.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        self.families = families
+        familiesByWordID = Dictionary(
+            families.flatMap { family in family.wordIDs.map { ($0, family) } },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
-    /// Reads the list that ships with the app.
+    /// Reads the lists that ship with the app.
     public static func builtIn() throws -> WordCatalog {
-        guard let url = Bundle(for: BundleToken.self).url(forResource: "words", withExtension: "json") else {
+        try WordCatalog(words: read("words"), families: read("families"))
+    }
+
+    private static func read<Entry: Decodable>(_ name: String) throws -> [Entry] {
+        guard let url = Bundle(for: BundleToken.self).url(forResource: name, withExtension: "json") else {
             throw CocoaError(.fileNoSuchFile)
         }
-        return try WordCatalog(words: JSONDecoder().decode([Word].self, from: Data(contentsOf: url)))
+        return try JSONDecoder().decode([Entry].self, from: Data(contentsOf: url))
     }
 
     public subscript(id: Int) -> Word? {
         wordsByID[id]
     }
 
+    public func words(in family: WordFamily) -> [Word] {
+        family.wordIDs.compactMap { wordsByID[$0] }
+    }
+
+    public func family(of word: Word) -> WordFamily? {
+        familiesByWordID[word.id]
+    }
+
     /// Words to offer next: from the given rank upwards, then easier ones.
     /// Easier words come hardest first, so they stay close to the learner's level.
-    func suggestions(from rank: Int, excluding excluded: Set<Int>, limit: Int) -> [Word] {
-        guard limit > 0 else { return [] }
+    /// No two of them share a family, and none is from a family in `usedFamilies`.
+    func suggestions(
+        from rank: Int,
+        excluding excluded: Set<Int>,
+        usedFamilies: Set<WordFamily> = [],
+        limit: Int
+    ) -> [Word] {
         let start = position(of: rank)
-        let ordered = Array(words[start...]) + words[..<start].reversed()
-        return Array(ordered.lazy.filter { !excluded.contains($0.id) }.prefix(limit))
+        var usedFamilies = usedFamilies
+        var found: [Word] = []
+        for word in Array(words[start...]) + words[..<start].reversed() {
+            guard found.count < limit else { break }
+            guard !excluded.contains(word.id) else { continue }
+            if let family = family(of: word), !usedFamilies.insert(family).inserted { continue }
+            found.append(word)
+        }
+        return found
     }
 
     /// The rank found by moving a number of words up or down the list.

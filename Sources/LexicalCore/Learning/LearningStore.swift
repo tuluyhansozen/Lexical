@@ -10,6 +10,9 @@ public final class LearningStore {
     public let catalog: WordCatalog
     /// Start of the day that "due" and "today" refer to.
     public private(set) var today: Date
+    /// Whether the learner has a subscription. Apple keeps the record of that,
+    /// so it is never saved with the progress.
+    public var isPremium = false
 
     var profile: LearnerProfile?
     var entries: [Int: WordEntry] = [:]
@@ -62,6 +65,10 @@ public final class LearningStore {
         try save { profile?.minutesPerDay = minutes }
     }
 
+    public func setNewWordsPerDay(_ count: Int) throws {
+        try save { profile?.newWordsPerDay = count }
+    }
+
     /// Minutes after midnight, or nil to turn the reminder off.
     public func setReminder(minute: Int?) throws {
         try save { profile?.reminderMinute = minute }
@@ -84,7 +91,7 @@ public final class LearningStore {
     /// reviewed tomorrow.
     public func add(_ word: Word) throws {
         if let status = entries[word.id]?.status, status == .learning || status == .known { return }
-        guard newWordsLeft > 0 else { throw LearningError.dailyLimitReached }
+        if let reason = reasonNotToAdd(word) { throw reason }
         try save {
             let entry = entry(for: word, status: .learning)
             entry.addedAt = now()

@@ -5,7 +5,9 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Group {
+                PremiumSection()
                 Section {
+                    NewWordsRow()
                     MinutesPicker()
                 } footer: {
                     Text("New words pause on days when reviews already fill this time.")

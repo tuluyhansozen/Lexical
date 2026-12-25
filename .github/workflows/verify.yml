@@ -23,7 +23,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [LexicalCoreTests, LexicalUITests]
+        tests:
+          - LexicalCoreTests
+          - LexicalTests
+          - LexicalUITests/RoutineTests
+          - LexicalUITests/PremiumTests
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -34,9 +38,12 @@ jobs:
             -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
             -derivedDataPath Build build-for-testing
 
+      # The list starts with the oldest iOS. That matters for LexicalTests, because
+      # Apple's test store doesn't work in the simulators of iOS 26.3 to 26.5.
       - name: Start a simulator
         timeout-minutes: 12
         run: |
+          xcrun simctl list devices available iPhone
           SIM_ID="$(
             xcrun simctl list devices available |
               awk -F '[()]' '/iPhone/ && $2 ~ /^[0-9A-F-]+$/ { print $2; exit }'
@@ -60,14 +67,26 @@ jobs:
           exit "${STATUS:-0}"
 
       - name: Collect screenshots
-        if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
+        if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
         run: perl -e 'alarm 120; exec @ARGV' xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
 
+      - name: Print small screenshots
+        if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
+        run: |
+          mkdir Small
+          for FILE in Screenshots/*.png; do
+            sips -Z 1000 -s format jpeg -s formatOptions 60 "$FILE" --out Small > /dev/null
+          done
+          cp Screenshots/manifest.json Small
+          echo "SCREENSHOTS-BEGIN"
+          tar czf - Small | base64 -b 4000
+          echo "SCREENSHOTS-END"
+
       - name: Save screenshots
-        if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
+        if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots
+          name: screenshots-${{ strategy.job-index }}
           path: Screenshots
           retention-days: 7
 
