@@ -68,6 +68,18 @@ jobs:
           cat Test.log
           exit "${STATUS:-0}"
 
+      - name: TEMPORARY repeat the purchase tests
+        if: ${{ matrix.tests == 'LexicalTests' }}
+        run: |
+          for TRY in $(seq 15); do
+            perl -e 'alarm 240; exec @ARGV' \
+              xcodebuild -project Lexical.xcodeproj -scheme Lexical \
+              -destination "platform=iOS Simulator,id=$SIM_ID" \
+              -derivedDataPath Build -only-testing:LexicalTests/PremiumTests \
+              -collect-test-diagnostics never test-without-building \
+              > Try.log 2>&1 && echo "TRY $TRY passed" || { echo "TRY $TRY failed"; grep "✘" Try.log; }
+          done
+
       - name: Collect screenshots
         if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
         timeout-minutes: 2
