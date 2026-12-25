@@ -6,6 +6,8 @@ import SwiftUI
 struct RecallCard<Answers: View>: View {
     @Environment(Speaker.self) private var speaker
     let word: Word
+    /// Leaves a gap for the word on the front. Without it the front shows the meaning.
+    let example: Example?
     @ViewBuilder let answers: Answers
     @State private var isTurned = false
     /// Off while the card is still turning.
@@ -35,7 +37,7 @@ struct RecallCard<Answers: View>: View {
     }
 
     @ViewBuilder private var front: some View {
-        if let example = word.examples.first {
+        if let example {
             ExampleText(example: example, hidesWord: true)
         } else {
             WordMeaning(word: word)
@@ -46,7 +48,7 @@ struct RecallCard<Answers: View>: View {
         VStack(alignment: .leading, spacing: 20) {
             WordHeading(word: word)
             WordMeaning(word: word)
-            if let example = word.examples.first {
+            if let example {
                 Divider()
                 ExampleText(example: example)
             }

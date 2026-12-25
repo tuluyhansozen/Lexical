@@ -1,6 +1,7 @@
 import SwiftUI
 
-struct PremiumBenefit: View {
+/// A short statement with an icon in front of it.
+struct IconRow: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
     let systemImage: String

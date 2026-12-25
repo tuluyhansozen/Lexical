@@ -9,6 +9,17 @@ public enum Limits {
     /// How long one word family stays open to free learners before the next one opens.
     static let freeFamilyDays = 7
 
+    /// How many of the learner's words an article uses. The server accepts no
+    /// other numbers.
+    static let fewestArticleWords = 5
+    static let mostArticleWords = 8
+
+    /// The level that articles are written at, by the rank of the words that
+    /// the learner is offered.
+    static let articleLevels: [(highestRank: Int, level: String)] = [
+        (4_500, "B1"), (8_000, "B2"), (14_000, "C1"), (.max, "C2")
+    ]
+
     /// Reviews a day that each new word a day leads to after a year, from a
     /// simulation with the app's scheduler.
     static let reviewsPerDailyNewWord = 7

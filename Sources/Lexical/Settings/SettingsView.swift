@@ -25,6 +25,7 @@ struct SettingsView: View {
                 Section {
                     NavigationLink("Credits") { CreditsView() }
                 }
+                AccountSection()
                 DeleteDataSection()
             }
             .listRowBackground(Color(.card))

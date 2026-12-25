@@ -5,3 +5,7 @@ ENABLE_TESTABILITY = YES
 SWIFT_OPTIMIZATION_LEVEL = -Onone
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG
 DEBUG_INFORMATION_FORMAT = dwarf
+
+// Only a paid Apple Developer account can sign an app with Sign in with Apple.
+// Leaving it out on a real iPhone lets a free account run the app without articles.
+APP_ENTITLEMENTS[sdk=iphonesimulator*] = Config/Lexical.entitlements

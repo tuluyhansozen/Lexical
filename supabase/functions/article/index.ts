@@ -86,14 +86,16 @@ export default {
         await database.from("articles").update({ state: "failed" }).eq("id", id);
       }
     }
-
-    function answer(row: Record<string, unknown>) {
-      const { id, level, title, paragraphs, words, created_at } = row;
-      const nextAt = new Date(new Date(String(created_at)).getTime() + hours * 3_600_000).toISOString();
-      return { id, level, title, paragraphs, words, nextAt };
-    }
   }),
 };
+
+/** With the times, in milliseconds since 1970, from which the learner can get their next article. */
+function answer(row: Record<string, unknown>) {
+  const { id, level, title, paragraphs, words, created_at } = row;
+  const after = (hours: number) => new Date(String(created_at)).getTime() + hours * 3_600_000;
+  const nextAt = { free: after(hoursBetweenArticles.free), premium: after(hoursBetweenArticles.premium) };
+  return { id, level, title, paragraphs, words, nextAt };
+}
 
 function problem(status: number, code: string): Response {
   return Response.json({ code }, { status });

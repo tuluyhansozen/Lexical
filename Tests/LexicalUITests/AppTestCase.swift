@@ -11,12 +11,13 @@ class AppTestCase: XCTestCase {
     }
 
     /// With no value for `isPremium`, the app asks the App Store.
-    func launch(day: Int, resetsStore: Bool = false, isPremium: Bool? = false, usesLargestText: Bool = false) {
+    func launch(day: Int, resetsStore: Bool = false, isPremium: Bool? = false, isSignedIn: Bool = false, usesLargestText: Bool = false) {
         app.terminate()
         app.launchArguments = [
             "-testStore", name.filter(\.isLetter),
             "-dayOffset", String(day),
-            "-resetStore", resetsStore ? "YES" : "NO"
+            "-resetStore", resetsStore ? "YES" : "NO",
+            "-signedIn", isSignedIn ? "YES" : "NO"
         ]
         if let isPremium { app.launchArguments += ["-premium", isPremium ? "YES" : "NO"] }
         if usesLargestText {
@@ -37,6 +38,19 @@ class AppTestCase: XCTestCase {
         takeScreenshot("Level result")
         app.buttons["Continue"].tap()
         XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
+    }
+
+    func learnFiveWords(takesScreenshots: Bool = false) {
+        for _ in 1...5 {
+            tap("Learn This Word")
+        }
+        for recall in 1...10 {
+            XCTAssertTrue(app.buttons["Show Word"].waitForExistence(timeout: 5))
+            if recall == 1, takesScreenshots { takeScreenshot("Practice") }
+            tap("Show Word")
+            if recall == 1, takesScreenshots { takeScreenshot("Practice back", delay: 0.6) }
+            tap("Got It")
+        }
     }
 
     /// Waits for the button first, because some appear after an animation.

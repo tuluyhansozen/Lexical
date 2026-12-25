@@ -9,3 +9,18 @@ import_map = "./functions/deno.json"
 
 [functions.account]
 import_map = "./functions/deno.json"
+
+# Settings are only put online for the project that is named here.
+[remotes.production]
+project_id = "eubwsjhelmezexaurgeh"
+
+# An account needs an Apple Account. If anyone could make one with an email
+# address, they could get as many articles as they like.
+[remotes.production.auth.email]
+enable_signup = false
+
+[remotes.production.auth.external.apple]
+enabled = true
+client_id = "com.tuluyhansozen.lexical"
+# The app doesn't ask for the learner's email.
+email_optional = true

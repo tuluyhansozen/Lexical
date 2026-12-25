@@ -28,6 +28,7 @@ jobs:
           - LexicalTests
           - LexicalUITests/RoutineTests
           - LexicalUITests/PremiumTests
+          - LexicalUITests/ArticleTests
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -71,6 +72,18 @@ jobs:
         timeout-minutes: 2
         run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
 
+      - name: TEMPORARY print small screenshots
+        if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
+        run: |
+          mkdir Small
+          for FILE in Screenshots/*.png; do
+            sips -Z 1000 -s format jpeg -s formatOptions 60 "$FILE" --out Small > /dev/null
+          done
+          cp Screenshots/manifest.json Small
+          echo "SCREENSHOTS-BEGIN"
+          tar czf - Small | base64 -b 4000
+          echo "SCREENSHOTS-END"
+
       - name: Save screenshots
         if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
         uses: actions/upload-artifact@v4
@@ -83,12 +96,6 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
-      - name: TEMPORARY print Apple root
-        run: |
-          security find-certificate -a -c "Apple Root CA - G3" -p /System/Library/Keychains/SystemRootCertificates.keychain > g3.pem
-          openssl x509 -in g3.pem -noout -subject -enddate -fingerprint -sha256
-          echo "G3 $(openssl x509 -in g3.pem -outform der | base64 | tr -d '\n')"
-
       - name: Check out source
         uses: actions/checkout@v4
 
@@ -96,6 +103,10 @@ jobs:
         run: |
           xcodebuild -project Lexical.xcodeproj -scheme Lexical -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+
+      - name: TEMPORARY print library versions
+        run: |
+          echo "RESOLVED $(base64 -i Lexical.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved | tr -d '\n')"
 
   server:
     runs-on: ubuntu-latest

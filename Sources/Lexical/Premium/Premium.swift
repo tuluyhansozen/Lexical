@@ -11,6 +11,8 @@ final class Premium {
     ]
 
     private(set) var isActive: Bool
+    /// The purchase as Apple signed it, which the server checks for itself.
+    @ObservationIgnored private(set) var proof: String?
     /// Set by automated tests, which then don't ask the App Store.
     @ObservationIgnored private let fixedValue: Bool?
 
@@ -35,15 +37,16 @@ final class Premium {
     /// of a subscription.
     func refresh() async {
         if fixedValue != nil { return }
-        var hasSubscription = false
+        var newProof: String?
         for await entitlement in Transaction.currentEntitlements {
             if case .verified(let transaction) = entitlement,
                Self.productIDs.contains(transaction.productID),
                transaction.revocationDate == nil {
-                hasSubscription = true
+                newProof = entitlement.jwsRepresentation
             }
         }
-        isActive = hasSubscription
+        proof = newProof
+        isActive = newProof != nil
     }
 
     /// Asks for the Apple Account's password, so only call it when the learner

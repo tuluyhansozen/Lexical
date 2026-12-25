@@ -104,19 +104,6 @@ final class RoutineTests: AppTestCase {
 
     // MARK: - Steps
 
-    private func learnFiveWords(takesScreenshots: Bool = false) {
-        for _ in 1...5 {
-            tap("Learn This Word")
-        }
-        for recall in 1...10 {
-            XCTAssertTrue(app.buttons["Show Word"].waitForExistence(timeout: 5))
-            if recall == 1, takesScreenshots { takeScreenshot("Practice") }
-            tap("Show Word")
-            if recall == 1, takesScreenshots { takeScreenshot("Practice back", delay: 0.6) }
-            tap("Got It")
-        }
-    }
-
     /// Forgets the first word, which has to come back at the end.
     private func reviewWords(count: Int, takesScreenshots: Bool = false) {
         for index in 1...count {
