@@ -10,7 +10,7 @@ struct WordHeading: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(word.text)
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                    .font(.largeSerifTitle)
                     .foregroundStyle(Color(.ink))
                     .accessibilityAddTraits(.isHeader)
                 Text(word.pronunciation)

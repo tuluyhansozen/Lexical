@@ -10,7 +10,7 @@ struct LongTermRecallCard: View {
                 .foregroundStyle(Color(.ink))
             if let share {
                 Text(share, format: .percent.precision(.fractionLength(0)))
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                    .font(.largeSerifTitle)
                     .foregroundStyle(Color(.accent))
             } else {
                 Text("This appears after your first review with a gap of 30 days.")

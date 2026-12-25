@@ -29,8 +29,7 @@ struct SettingsView: View {
             }
             .listRowBackground(Color(.card))
         }
-        .scrollContentBackground(.hidden)
-        .background(Color(.paper))
+        .paperListBackground()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
     }

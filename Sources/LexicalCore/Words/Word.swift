@@ -1,5 +1,5 @@
 /// One entry of the built-in word list.
-public struct Word: Identifiable, Hashable, Codable, Sendable {
+public struct Word: Identifiable, Hashable, Decodable, Sendable {
     /// Stored with the learner's progress, so an ID is never reused or changed.
     public let id: Int
     public let text: String
@@ -12,24 +12,4 @@ public struct Word: Identifiable, Hashable, Codable, Sendable {
     public let pronunciation: String
     public let meaning: String
     public let examples: [Example]
-
-    public init(
-        id: Int,
-        text: String,
-        alsoSpelled: String? = nil,
-        rank: Int,
-        level: String,
-        pronunciation: String,
-        meaning: String,
-        examples: [Example]
-    ) {
-        self.id = id
-        self.text = text
-        self.alsoSpelled = alsoSpelled
-        self.rank = rank
-        self.level = level
-        self.pronunciation = pronunciation
-        self.meaning = meaning
-        self.examples = examples
-    }
 }

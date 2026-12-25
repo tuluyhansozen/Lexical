@@ -10,7 +10,7 @@ struct LevelCheckResult: View {
         CardScreen {
             VStack(alignment: .leading, spacing: 24) {
                 Text("You'll start with words like these")
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                    .font(.largeSerifTitle)
                 VStack(alignment: .leading, spacing: 16) {
                     ForEach(store.previewWords(from: rank)) { word in
                         Text(word.text)

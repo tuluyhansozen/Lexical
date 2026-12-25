@@ -1,12 +1,12 @@
 import SwiftUI
 
 struct MainTabs: View {
-    @Binding var isRoutineOpen: Bool
+    let startRoutine: () -> Void
 
     var body: some View {
         TabView {
             Tab("Today", systemImage: "sun.max") {
-                TodayView(isRoutineOpen: $isRoutineOpen)
+                TodayView(startRoutine: startRoutine)
             }
             Tab("Explore", systemImage: "leaf") {
                 ExploreView()

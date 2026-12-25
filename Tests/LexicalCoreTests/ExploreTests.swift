@@ -16,14 +16,12 @@ struct ExploreTests {
     @Test func freeLearnersGetOneFamilyAWeek() throws {
         let learner = try makeLearner()
         #expect(learner.store.familyOfTheWeek == first)
-        #expect(learner.store.isOpen(first))
-        #expect(!learner.store.isOpen(second))
+        #expect(learner.store.otherOpenFamilies.isEmpty)
 
         learner.skip(days: 6)
         #expect(learner.store.familyOfTheWeek == first)
         learner.skip(days: 1)
         #expect(learner.store.familyOfTheWeek == second)
-        #expect(!learner.store.isOpen(first))
 
         // After the last family the first one opens again.
         learner.skip(days: 14)
@@ -41,9 +39,9 @@ struct ExploreTests {
     @Test func premiumOpensEveryFamily() throws {
         let learner = try makeLearner()
         learner.store.isPremium = true
-        #expect([first, second, third].allSatisfy(learner.store.isOpen))
+        #expect(learner.store.otherOpenFamilies == [second, third])
         learner.store.isPremium = false
-        #expect(!learner.store.isOpen(third))
+        #expect(learner.store.otherOpenFamilies.isEmpty)
     }
 
     @Test func onlyOneWordOfAFamilyIsAddedADay() throws {

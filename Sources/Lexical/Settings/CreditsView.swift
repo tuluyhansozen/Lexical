@@ -1,10 +1,10 @@
 import SwiftUI
 
 struct CreditsView: View {
-    private let credits = Credit.all()
+    private static let credits = Credit.all()
 
     var body: some View {
-        List(credits) { credit in
+        List(Self.credits) { credit in
             VStack(alignment: .leading, spacing: 8) {
                 Text(credit.title)
                     .font(.headline)
@@ -16,8 +16,7 @@ struct CreditsView: View {
             }
             .listRowBackground(Color(.card))
         }
-        .scrollContentBackground(.hidden)
-        .background(Color(.paper))
+        .paperListBackground()
         .navigationTitle("Credits")
         .navigationBarTitleDisplayMode(.inline)
     }

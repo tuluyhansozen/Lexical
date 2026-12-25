@@ -16,9 +16,9 @@ struct SchedulerTests {
         #expect(Scheduler.weights == reference.weights)
     }
 
-    @Test func firstReviewMatchesReference() throws {
+    @Test func firstReviewMatchesReference() {
         for expected in reference.initial {
-            let state = Scheduler.firstReview(try #require(Rating(rawValue: expected.grade)))
+            let state = Scheduler.firstReview(expected.grade)
             #expect(isClose(state.stability, expected.stability))
             #expect(isClose(state.difficulty, expected.difficulty))
         }
@@ -44,12 +44,12 @@ struct SchedulerTests {
         }
     }
 
-    @Test func laterReviewsMatchReference() throws {
+    @Test func laterReviewsMatchReference() {
         #expect(!reference.transitions.isEmpty)
         for expected in reference.transitions {
             let next = Scheduler.review(
                 MemoryState(stability: expected.stability, difficulty: expected.difficulty),
-                rating: try #require(Rating(rawValue: expected.grade)),
+                rating: expected.grade,
                 daysElapsed: expected.elapsedDays
             )
             #expect(isClose(next.stability, expected.expectedStability))
@@ -64,7 +64,7 @@ struct SchedulerTests {
 
 private struct Reference: Decodable {
     struct Initial: Decodable {
-        let grade: Int
+        let grade: Rating
         let stability, difficulty: Double
     }
 
@@ -77,7 +77,7 @@ private struct Reference: Decodable {
     }
 
     struct Transition: Decodable {
-        let grade: Int
+        let grade: Rating
         let stability, difficulty, elapsedDays, expectedStability, expectedDifficulty: Double
     }
 

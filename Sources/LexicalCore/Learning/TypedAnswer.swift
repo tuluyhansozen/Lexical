@@ -18,6 +18,15 @@ public enum TypedAnswer: Equatable, Sendable {
         }
     }
 
+    /// How a review counts the answer.
+    public var rating: Rating {
+        switch self {
+        case .correct: .good
+        case .oneLetterOff: .hard
+        case .wrong: .again
+        }
+    }
+
     /// One letter missing, added or changed, or two neighbours swapped.
     private static func isOneSlip(_ answer: String, from spelling: String) -> Bool {
         guard spelling.count >= shortestWordWithSlip else { return false }
@@ -32,9 +41,9 @@ public enum TypedAnswer: Equatable, Sendable {
             typedRest.dropFirst() == correctRest.dropFirst()
                 || Array(typedRest.prefix(2).reversed()) + typedRest.dropFirst(2) == Array(correctRest)
         case 1:
-            Array(typedRest.dropFirst()) == Array(correctRest)
+            typedRest.dropFirst() == correctRest
         case -1:
-            Array(typedRest) == Array(correctRest.dropFirst())
+            typedRest == correctRest.dropFirst()
         default:
             false
         }

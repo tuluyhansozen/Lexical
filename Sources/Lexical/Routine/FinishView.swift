@@ -13,7 +13,7 @@ struct FinishView: View {
                     .foregroundStyle(Color(.accent))
                     .accessibilityHidden(true)
                 Text("That's it for today")
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                    .font(.largeSerifTitle)
                     .foregroundStyle(Color(.ink))
                 VStack(spacing: 16) {
                     LabeledContent("Learning", value: store.count(of: .learning), format: .number)

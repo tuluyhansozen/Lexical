@@ -11,7 +11,7 @@ struct DayDone: View {
                 .foregroundStyle(Color(.accent))
                 .accessibilityHidden(true)
             Text("Done for today")
-                .font(.system(.title, design: .serif, weight: .semibold))
+                .font(.serifTitle)
                 .foregroundStyle(Color(.ink))
             Text("^[\(store.dueTomorrow) word](inflect: true) to review tomorrow")
                 .foregroundStyle(Color(.softInk))

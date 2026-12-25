@@ -11,15 +11,17 @@ class AppTestCase: XCTestCase {
     }
 
     /// With no value for `isPremium`, the app asks the App Store.
-    func launch(day: Int, resetsStore: Bool = false, isPremium: Bool? = false) {
+    func launch(day: Int, resetsStore: Bool = false, isPremium: Bool? = false, usesLargestText: Bool = false) {
         app.terminate()
-        let arguments = app.launchArguments.prefix { $0 != "-testStore" }
-        app.launchArguments = arguments + [
+        app.launchArguments = [
             "-testStore", name.filter(\.isLetter),
             "-dayOffset", String(day),
             "-resetStore", resetsStore ? "YES" : "NO"
         ]
         if let isPremium { app.launchArguments += ["-premium", isPremium ? "YES" : "NO"] }
+        if usesLargestText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        }
         app.launch()
     }
 
@@ -38,8 +40,8 @@ class AppTestCase: XCTestCase {
     }
 
     /// Waits for the button first, because some appear after an animation.
-    func tap(_ button: String) {
-        XCTAssertTrue(app.buttons[button].firstMatch.waitForExistence(timeout: 5), "No button “\(button)”")
+    func tap(_ button: String, timeout: TimeInterval = 5) {
+        XCTAssertTrue(app.buttons[button].firstMatch.waitForExistence(timeout: timeout), "No button “\(button)”")
         app.buttons[button].firstMatch.tap()
     }
 

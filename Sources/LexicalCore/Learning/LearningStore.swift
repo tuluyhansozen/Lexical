@@ -90,7 +90,7 @@ public final class LearningStore {
     /// Adds a word to the learning list. It is practised today and first
     /// reviewed tomorrow.
     public func add(_ word: Word) throws {
-        if let status = entries[word.id]?.status, status == .learning || status == .known { return }
+        if entries[word.id]?.status.isAdded == true { return }
         if let reason = reasonNotToAdd(word) { throw reason }
         try save {
             let entry = entry(for: word, status: .learning)
@@ -142,8 +142,9 @@ public final class LearningStore {
         guard let entry = entries[word.id], isDue(entry) else { return }
         let gapDays = gapDays(of: entry)
         try save {
-            if entry.status == .alreadyKnown {
-                finishAlreadyKnownCheck(entry, rating: rating)
+            if entry.status == .alreadyKnown, rating != .again {
+                // The one check is passed.
+                entry.dueAt = nil
             } else {
                 let memory = nextMemory(of: entry, rating: rating)
                 entry.memory = memory
@@ -174,7 +175,7 @@ public final class LearningStore {
     /// Nil if the word would not come back.
     public func daysUntilReview(of word: Word, rating: Rating) -> Int? {
         guard let entry = entries[word.id] else { return nil }
-        if entry.status == .alreadyKnown { return rating == .again ? 1 : nil }
+        if entry.status == .alreadyKnown, rating != .again { return nil }
         return Self.daysUntilReview(nextMemory(of: entry, rating: rating))
     }
 
@@ -189,10 +190,14 @@ public final class LearningStore {
         calendar.date(byAdding: .day, value: days, to: today) ?? today
     }
 
+    /// Calendar days from the day of `start` to `end`.
+    func days(from start: Date, to end: Date) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: start), to: end).day ?? 0
+    }
+
     func gapDays(of entry: WordEntry) -> Int {
         guard let lastReviewedAt = entry.lastReviewedAt else { return 0 }
-        let lastDay = calendar.startOfDay(for: lastReviewedAt)
-        return max(0, calendar.dateComponents([.day], from: lastDay, to: today).day ?? 0)
+        return max(0, days(from: lastReviewedAt, to: today))
     }
 
     private static func daysUntilReview(_ memory: MemoryState) -> Int {
@@ -202,16 +207,6 @@ public final class LearningStore {
     private func nextMemory(of entry: WordEntry, rating: Rating) -> MemoryState {
         guard let memory = entry.memory else { return Scheduler.firstReview(rating) }
         return Scheduler.review(memory, rating: rating, daysElapsed: Double(gapDays(of: entry)))
-    }
-
-    private func finishAlreadyKnownCheck(_ entry: WordEntry, rating: Rating) {
-        guard rating == .again else {
-            entry.dueAt = nil
-            return
-        }
-        entry.status = .learning
-        entry.memory = Scheduler.firstReview(.again)
-        entry.dueAt = day(after: 1)
     }
 
     private func moveLevel(by steps: Int) {
