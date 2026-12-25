@@ -4,8 +4,9 @@ import Observation
 /// Reads words aloud, always in an English voice.
 @Observable
 final class Speaker {
-    @ObservationIgnored private let synthesizer = AVSpeechSynthesizer()
-    @ObservationIgnored private let voice = AVSpeechSynthesisVoice(language: "en-US")
+    // Created with the first word, because loading a voice would slow down the launch.
+    @ObservationIgnored private lazy var synthesizer = AVSpeechSynthesizer()
+    @ObservationIgnored private lazy var voice = AVSpeechSynthesisVoice(language: "en-US")
     @ObservationIgnored private let isMuted: Bool
 
     init(isMuted: Bool) {

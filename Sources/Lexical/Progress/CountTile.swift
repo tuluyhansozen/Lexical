@@ -14,7 +14,7 @@ struct CountTile: View {
                 .font(.footnote)
                 .foregroundStyle(Color(.softInk))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding()
         .background(Color(.card), in: .rect(cornerRadius: 20))
         .accessibilityElement(children: .combine)
