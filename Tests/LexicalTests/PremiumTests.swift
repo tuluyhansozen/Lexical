@@ -7,8 +7,8 @@ import Testing
 @MainActor
 @Suite(.serialized, .timeLimit(.minutes(2)))
 struct PremiumTests {
-    private static let yearly = "com.tuluyhansozen.lexical.premium.yearly"
-    private static let monthly = "com.tuluyhansozen.lexical.premium.monthly"
+    private nonisolated static let yearly = "com.tuluyhansozen.lexical.premium.yearly"
+    private nonisolated static let monthly = "com.tuluyhansozen.lexical.premium.monthly"
 
     private let store: SKTestSession
 
