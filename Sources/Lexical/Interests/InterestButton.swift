@@ -6,11 +6,12 @@ struct InterestButton: View {
     let interest: Interest
     let isChosen: Bool
     let action: () -> Void
+    @ScaledMetric private var iconWidth = 24
 
     var body: some View {
         Button(action: action) {
             Label(interest.title, systemImage: isChosen ? "checkmark" : interest.systemImage)
-                .labelReservedIconWidth(24)
+                .labelReservedIconWidth(iconWidth)
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(isChosen ? .white : Color(.ink))
                 .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)

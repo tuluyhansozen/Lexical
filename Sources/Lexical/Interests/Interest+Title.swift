@@ -18,7 +18,7 @@ extension Interest {
         case .sport: "Sports"
         case .games: "Games"
         case .work: "Work"
-        case .friends: "Friends & Family"
+        case .friends: "People"
         case .home: "Home & Garden"
         case .psychology: "Psychology"
         case .cities: "Cities"

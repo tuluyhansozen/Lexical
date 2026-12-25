@@ -41,7 +41,7 @@ class AppTestCase: XCTestCase {
         XCTAssertTrue(app.buttons["Choose 3 More"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Choose 3 More"].isEnabled)
         for interest in ["Travel", "Food", "Nature"] {
-            scroll(to: interest)
+            scroll(to: interest, above: 0.7)
             tap(interest)
         }
         takeScreenshot("Interests")
@@ -68,9 +68,13 @@ class AppTestCase: XCTestCase {
         app.buttons[button].firstMatch.tap()
     }
 
-    /// Scrolls down until the button isn't covered, which matters with large text.
-    func scroll(to button: String) {
-        for _ in 1...8 where !app.buttons[button].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+    /// Scrolls down until the button can be tapped and its center is above this
+    /// part of the screen's height. A button bar at the bottom covers what is below.
+    func scroll(to button: String, above limit: Double = 1) {
+        let button = app.buttons[button].firstMatch
+        for _ in 1...8 where !button.isHittable || button.frame.midY > app.frame.height * limit {
+            app.swipeUp(velocity: .slow)
+        }
     }
 
     /// Waits for `delay` seconds first, for example until a card has turned over.
