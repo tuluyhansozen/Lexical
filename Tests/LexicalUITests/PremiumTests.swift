@@ -8,23 +8,21 @@ final class PremiumTests: AppTestCase {
         finishLevelCheck()
         tap("Close")
         tap("Explore")
-        XCTAssertTrue(app.buttons["open-family"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons.matching(identifier: "open-family").count, 1)
-        XCTAssertTrue(app.buttons["locked-family"].firstMatch.exists)
-        let firstFamily = app.buttons["open-family"].firstMatch.label
+        XCTAssertTrue(app.buttons["word-bubble"].firstMatch.waitForExistence(timeout: 5))
+        let firstFamily = app.staticTexts["family-meaning"].label
         takeScreenshot("Explore")
+        XCTAssertTrue(app.buttons["premium-offer"].exists)
+        XCTAssertFalse(app.buttons["open-family"].exists)
 
-        tap("open-family")
-        XCTAssertTrue(app.buttons["word-row"].firstMatch.waitForExistence(timeout: 5))
-        takeScreenshot("Family", delay: 0.5)
-        tap("word-row")
+        tap("word-bubble")
         tap("Learn This Word")
         XCTAssertTrue(app.buttons["Remove from My Words"].waitForExistence(timeout: 5))
 
         // A second word of the same family has to wait until tomorrow.
         app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(app.buttons["word-row"].firstMatch.waitForExistence(timeout: 5))
-        app.buttons.matching(identifier: "word-row").element(boundBy: 1).tap()
+        XCTAssertTrue(app.buttons["word-bubble"].firstMatch.waitForExistence(timeout: 5))
+        takeScreenshot("Explore, word added", delay: 0.5)
+        app.buttons.matching(identifier: "word-bubble").element(boundBy: 1).tap()
         XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Learn This Word"].isEnabled)
         takeScreenshot("Second word", delay: 0.5)
@@ -33,10 +31,10 @@ final class PremiumTests: AppTestCase {
         launch(day: 7)
         XCTAssertTrue(app.buttons["Explore"].waitForExistence(timeout: 20))
         tap("Explore")
-        let family = app.buttons["open-family"].firstMatch
+        let family = app.staticTexts["family-meaning"]
         XCTAssertTrue(family.waitForExistence(timeout: 5))
         XCTAssertNotEqual(family.label, firstFamily)
-        XCTAssertEqual(app.buttons.matching(identifier: "open-family").count, 1)
+        XCTAssertFalse(app.buttons["open-family"].exists)
         takeScreenshot("Explore, second week", delay: 0.5)
     }
 
@@ -45,10 +43,15 @@ final class PremiumTests: AppTestCase {
         finishLevelCheck()
         tap("Close")
         tap("Explore")
+        XCTAssertTrue(app.buttons["word-bubble"].firstMatch.waitForExistence(timeout: 5))
+        app.swipeUp()
         XCTAssertTrue(app.buttons["open-family"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(app.buttons.matching(identifier: "open-family").count, 1)
-        XCTAssertFalse(app.buttons["locked-family"].exists)
-        takeScreenshot("Explore, Premium")
+        XCTAssertFalse(app.buttons["premium-offer"].exists)
+        takeScreenshot("Explore, Premium", delay: 0.5)
+        tap("open-family")
+        XCTAssertTrue(app.buttons["word-bubble"].firstMatch.waitForExistence(timeout: 5))
+        takeScreenshot("Family", delay: 0.5)
 
         tap("Today")
         XCTAssertTrue(app.staticTexts["10, new"].waitForExistence(timeout: 5))
@@ -75,13 +78,14 @@ final class PremiumTests: AppTestCase {
         finishLevelCheck()
         tap("Close")
         tap("Explore")
-        tap("locked-family")
+        XCTAssertTrue(app.buttons["word-bubble"].firstMatch.waitForExistence(timeout: 5))
+        tap("premium-offer")
         waitForPlans()
         takeScreenshot("Premium offer", delay: 1)
         subscribeButton.tap()
 
         XCTAssertTrue(app.buttons["open-family"].firstMatch.waitForExistence(timeout: 20))
-        XCTAssertTrue(app.buttons["locked-family"].waitForNonExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["premium-offer"].waitForNonExistence(timeout: 20))
         takeScreenshot("Explore after buying")
     }
 
@@ -93,8 +97,9 @@ final class PremiumTests: AppTestCase {
         tap("Close")
         tap("Explore")
         takeScreenshot("Largest text, Explore", delay: 0.5)
-        tap("open-family")
-        takeScreenshot("Largest text, family", delay: 0.5)
+        tap("word-row")
+        XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
+        takeScreenshot("Largest text, word", delay: 0.5)
         tap("Today")
         tap("Settings")
         takeScreenshot("Largest text, Settings", delay: 0.5)

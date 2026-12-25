@@ -1,59 +1,60 @@
 import LexicalCore
 import SwiftUI
 
-/// All word families. Without Premium one is open each week, and the others
-/// can be seen but not opened.
+/// The word family of the week as a matrix. With Premium all other families
+/// are listed below it, and without it a button leads to the offer.
 struct ExploreView: View {
     @Environment(LearningStore.self) private var store
     @State private var isOfferOpen = false
 
     var body: some View {
         NavigationStack {
-            List {
-                if store.isPremium {
-                    ForEach(store.catalog.families, content: openRow)
-                } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
                     if let family = store.familyOfTheWeek {
-                        Section {
-                            openRow(family)
-                        } header: {
-                            Text("Open This Week")
-                        } footer: {
-                            if let day = store.nextFamilyDay {
-                                Text("The next family opens on \(day, format: .dateTime.weekday(.wide).day().month(.wide)).")
-                                    .foregroundStyle(Color(.softInk))
-                            }
+                        WordMatrix(family: family)
+                        if let day = store.nextFamilyDay {
+                            Text("The next family opens on \(day, format: .dateTime.weekday(.wide).day().month(.wide)).")
+                                .font(.footnote)
+                                .foregroundStyle(Color(.softInk))
                         }
                     }
-                    Section("With Premium") {
-                        ForEach(store.catalog.families.filter { !store.isOpen($0) }, content: lockedRow)
+                    if store.isPremium {
+                        otherFamilies
+                    } else {
+                        SecondaryButton("Get All Families with Premium") { isOfferOpen = true }
+                            .accessibilityIdentifier("premium-offer")
                     }
                 }
+                .padding()
             }
-            .scrollContentBackground(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
             .background(Color(.paper))
-            .navigationTitle("Explore")
+            .navigationTitle("Word Matrix")
             .navigationDestination(for: WordFamily.self) { FamilyView(family: $0) }
             .navigationDestination(for: Word.self) { WordDetailView(word: $0) }
             .sheet(isPresented: $isOfferOpen) { PremiumView() }
         }
     }
 
-    private func openRow(_ family: WordFamily) -> some View {
-        NavigationLink(value: family) {
-            FamilyRow(family: family, isLocked: false)
+    @ViewBuilder private var otherFamilies: some View {
+        Text("All Families")
+            .font(.headline)
+            .foregroundStyle(Color(.ink))
+            .accessibilityAddTraits(.isHeader)
+        LazyVStack(spacing: 0) {
+            ForEach(store.catalog.families.filter { $0 != store.familyOfTheWeek }) { family in
+                VStack(spacing: 0) {
+                    NavigationLink(value: family) {
+                        FamilyRow(family: family)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("open-family")
+                    Divider()
+                }
+            }
         }
-        .listRowBackground(Color(.card))
-        .accessibilityIdentifier("open-family")
-    }
-
-    private func lockedRow(_ family: WordFamily) -> some View {
-        Button {
-            isOfferOpen = true
-        } label: {
-            FamilyRow(family: family, isLocked: true)
-        }
-        .listRowBackground(Color(.card))
-        .accessibilityIdentifier("locked-family")
+        .padding(.horizontal, 20)
+        .background(Color(.card), in: .rect(cornerRadius: 24))
     }
 }

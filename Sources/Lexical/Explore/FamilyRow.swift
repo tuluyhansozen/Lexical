@@ -4,7 +4,6 @@ import SwiftUI
 struct FamilyRow: View {
     @Environment(LearningStore.self) private var store
     let family: WordFamily
-    let isLocked: Bool
 
     var body: some View {
         HStack {
@@ -18,13 +17,13 @@ struct FamilyRow: View {
                     .font(.subheadline)
                     .foregroundStyle(Color(.softInk))
             }
-            if isLocked {
-                Spacer()
-                Image(systemName: "lock.fill")
-                    .foregroundStyle(Color(.softInk))
-                    .accessibilityLabel("Locked")
-            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .foregroundStyle(Color(.softInk))
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 4)
+        .multilineTextAlignment(.leading)
+        .padding(.vertical, 14)
+        .contentShape(.rect)
     }
 }
