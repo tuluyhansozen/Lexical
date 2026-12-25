@@ -1,7 +1,8 @@
 import LexicalCore
 import SwiftUI
 
-struct MyWordRow: View {
+/// A word in a list, with its meaning. Opens the word.
+struct WordRow: View {
     @Environment(LearningStore.self) private var store
     let word: Word
     var showsStatus = false
@@ -24,6 +25,6 @@ struct MyWordRow: View {
             }
         }
         .listRowBackground(Color(.card))
-        .accessibilityIdentifier("my-word")
+        .accessibilityIdentifier("word-row")
     }
 }

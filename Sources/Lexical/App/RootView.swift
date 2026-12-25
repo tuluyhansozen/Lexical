@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(LearningStore.self) private var store
     @Environment(Saver.self) private var saver
+    @Environment(Premium.self) private var premium
     @Environment(\.scenePhase) private var scenePhase
     @State private var isRoutineOpen = false
 
@@ -20,7 +21,12 @@ struct RootView: View {
                 .handlesSaveErrors()
         }
         .onChange(of: scenePhase) {
-            if scenePhase == .active { store.refreshDay() }
+            guard scenePhase == .active else { return }
+            store.refreshDay()
+            Task { await premium.refresh() }
+        }
+        .onChange(of: premium.isActive, initial: true) {
+            store.isPremium = premium.isActive
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
             store.refreshDay()

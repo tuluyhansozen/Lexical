@@ -1,0 +1,55 @@
+import Observation
+import StoreKit
+
+/// Knows whether the learner has a Premium subscription. Apple keeps the
+/// record, so this only asks the App Store and saves nothing.
+@Observable
+final class Premium {
+    static let productIDs = [
+        "com.tuluyhansozen.lexical.premium.yearly",
+        "com.tuluyhansozen.lexical.premium.monthly"
+    ]
+
+    private(set) var isActive: Bool
+    /// Set by automated tests, which then don't ask the App Store.
+    @ObservationIgnored private let fixedValue: Bool?
+
+    init(fixedValue: Bool? = nil) {
+        self.fixedValue = fixedValue
+        isActive = fixedValue ?? false
+    }
+
+    /// Keeps `isActive` up to date for as long as the app runs. Purchases,
+    /// renewals and refunds arrive here, also when made on another device.
+    func followChanges() async {
+        await refresh()
+        for await update in Transaction.updates {
+            if case .verified(let transaction) = update {
+                await transaction.finish()
+            }
+            await refresh()
+        }
+    }
+
+    /// Needed when the app becomes active, because nothing announces the end
+    /// of a subscription.
+    func refresh() async {
+        if fixedValue != nil { return }
+        var hasSubscription = false
+        for await entitlement in Transaction.currentEntitlements {
+            if case .verified(let transaction) = entitlement,
+               Self.productIDs.contains(transaction.productID),
+               transaction.revocationDate == nil {
+                hasSubscription = true
+            }
+        }
+        isActive = hasSubscription
+    }
+
+    /// Asks for the Apple Account's password, so only call it when the learner
+    /// chooses to restore.
+    func restore() async throws {
+        try await AppStore.sync()
+        await refresh()
+    }
+}

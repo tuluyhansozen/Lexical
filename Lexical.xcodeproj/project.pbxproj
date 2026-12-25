@@ -34,6 +34,13 @@
 			remoteGlobalIDString = 1E0C00000000000000000100;
 			remoteInfo = Lexical;
 		};
+		1E0C00000000000000000036 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1E0C00000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1E0C00000000000000000100;
+			remoteInfo = Lexical;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -59,6 +66,8 @@
 		1E0C00000000000000000011 /* Project.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Project.xcconfig; sourceTree = "<group>"; };
 		1E0C00000000000000000012 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		1E0C00000000000000000013 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		1E0C00000000000000000014 /* Premium.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Premium.storekit; sourceTree = "<group>"; };
+		1E0C00000000000000000501 /* LexicalTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LexicalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -80,6 +89,11 @@
 		1E0C00000000000000000402 /* LexicalUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = LexicalUITests;
+			sourceTree = "<group>";
+		};
+		1E0C00000000000000000502 /* LexicalTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LexicalTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -115,6 +129,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1E0C00000000000000000503 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -135,6 +156,7 @@
 				1E0C00000000000000000201 /* LexicalCore.framework */,
 				1E0C00000000000000000301 /* LexicalCoreTests.xctest */,
 				1E0C00000000000000000401 /* LexicalUITests.xctest */,
+				1E0C00000000000000000501 /* LexicalTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -152,6 +174,7 @@
 			isa = PBXGroup;
 			children = (
 				1E0C00000000000000000302 /* LexicalCoreTests */,
+				1E0C00000000000000000502 /* LexicalTests */,
 				1E0C00000000000000000402 /* LexicalUITests */,
 			);
 			path = Tests;
@@ -164,6 +187,7 @@
 				1E0C00000000000000000011 /* Project.xcconfig */,
 				1E0C00000000000000000012 /* Debug.xcconfig */,
 				1E0C00000000000000000013 /* Release.xcconfig */,
+				1E0C00000000000000000014 /* Premium.storekit */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -255,6 +279,27 @@
 			productReference = 1E0C00000000000000000401 /* LexicalUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		1E0C00000000000000000500 /* LexicalTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1E0C00000000000000000506 /* Build configuration list for PBXNativeTarget "LexicalTests" */;
+			buildPhases = (
+				1E0C00000000000000000504 /* Sources */,
+				1E0C00000000000000000503 /* Frameworks */,
+				1E0C00000000000000000505 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1E0C00000000000000000037 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				1E0C00000000000000000502 /* LexicalTests */,
+			);
+			name = LexicalTests;
+			productName = LexicalTests;
+			productReference = 1E0C00000000000000000501 /* LexicalTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -266,6 +311,9 @@
 				LastUpgradeCheck = 2700;
 				TargetAttributes = {
 					1E0C00000000000000000400 = {
+						TestTargetID = 1E0C00000000000000000100;
+					};
+					1E0C00000000000000000500 = {
 						TestTargetID = 1E0C00000000000000000100;
 					};
 				};
@@ -287,6 +335,7 @@
 				1E0C00000000000000000100 /* Lexical */,
 				1E0C00000000000000000200 /* LexicalCore */,
 				1E0C00000000000000000300 /* LexicalCoreTests */,
+				1E0C00000000000000000500 /* LexicalTests */,
 				1E0C00000000000000000400 /* LexicalUITests */,
 			);
 		};
@@ -315,6 +364,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		1E0C00000000000000000405 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1E0C00000000000000000505 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -352,6 +408,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1E0C00000000000000000504 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -369,6 +432,11 @@
 			isa = PBXTargetDependency;
 			target = 1E0C00000000000000000100 /* Lexical */;
 			targetProxy = 1E0C00000000000000000034 /* PBXContainerItemProxy */;
+		};
+		1E0C00000000000000000037 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1E0C00000000000000000100 /* Lexical */;
+			targetProxy = 1E0C00000000000000000036 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -493,6 +561,24 @@
 			};
 			name = Release;
 		};
+		1E0C00000000000000000507 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).tests";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lexical.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Lexical";
+			};
+			name = Debug;
+		};
+		1E0C00000000000000000508 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).tests";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Lexical.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Lexical";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -537,6 +623,15 @@
 			buildConfigurations = (
 				1E0C00000000000000000407 /* Debug */,
 				1E0C00000000000000000408 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1E0C00000000000000000506 /* Build configuration list for PBXNativeTarget "LexicalTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1E0C00000000000000000507 /* Debug */,
+				1E0C00000000000000000508 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

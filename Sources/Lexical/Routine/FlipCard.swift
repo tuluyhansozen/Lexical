@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A card with two sides that turns over. It fades instead when the learner
-/// has turned on Reduce Motion.
+/// A card with two sides that turns over when `isTurned` changes in the
+/// `cardTurn` animation. It fades instead when the learner has turned on
+/// Reduce Motion.
 ///
 /// The back sets the size of the card, so it needs at least as much content
 /// as the front.
@@ -16,7 +17,6 @@ struct FlipCard<Front: View, Back: View>: View {
             .overlay {
                 side(front, isUp: !isTurned, degrees: isTurned ? 180 : 0)
             }
-            .animation(.smooth(duration: 0.45), value: isTurned)
     }
 
     private func side(_ content: some View, isUp: Bool, degrees: Double) -> some View {
@@ -29,6 +29,10 @@ struct FlipCard<Front: View, Back: View>: View {
             .opacity(reduceMotion && !isUp ? 0 : 1)
             .allowsHitTesting(isUp)
     }
+}
+
+extension Animation {
+    static let cardTurn = Animation.smooth(duration: 0.45)
 }
 
 /// Turns one side of a card and hides it while it faces away.

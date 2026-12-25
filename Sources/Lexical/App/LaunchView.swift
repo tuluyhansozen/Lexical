@@ -10,6 +10,8 @@ struct LaunchView: View {
                 .handlesSaveErrors()
                 .environment(store)
                 .environment(launch.speaker)
+                .environment(launch.premium)
+                .task { await launch.premium.followChanges() }
         case .failed:
             LaunchFailedView(retry: launch.open)
         }

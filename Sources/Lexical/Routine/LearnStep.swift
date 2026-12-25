@@ -9,7 +9,7 @@ struct LearnStep: View {
     var body: some View {
         if let word = routine.newWord {
             VStack(spacing: 0) {
-                StepProgress(done: store.newWordsAddedToday, total: Limits.newWordsPerDay)
+                StepProgress(done: store.newWordsAddedToday, total: store.newWordsPerDay)
                     .padding(.horizontal)
                 NewWordCard(
                     word: word,

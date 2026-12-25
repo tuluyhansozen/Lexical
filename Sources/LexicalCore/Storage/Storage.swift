@@ -13,7 +13,7 @@ public enum Storage {
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        let schema = Schema(versionedSchema: SchemaV1.self)
+        let schema = Schema(versionedSchema: SchemaV2.self)
         return try ModelContainer(
             for: schema,
             migrationPlan: MigrationPlan.self,
