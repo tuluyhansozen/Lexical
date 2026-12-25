@@ -82,6 +82,12 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
+      - name: TEMPORARY print Apple root
+        run: |
+          security find-certificate -a -c "Apple Root CA - G3" -p /System/Library/Keychains/SystemRootCertificates.keychain > g3.pem
+          openssl x509 -in g3.pem -noout -subject -enddate -fingerprint -sha256
+          echo "G3 $(openssl x509 -in g3.pem -outform der | base64 | tr -d '\n')"
+
       - name: Check out source
         uses: actions/checkout@v4
 
@@ -89,3 +95,37 @@ jobs:
         run: |
           xcodebuild -project Lexical.xcodeproj -scheme Lexical -configuration Release \
             -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: supabase/functions
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2
+
+      - name: Check
+        run: |
+          deno fmt --check
+          deno lint
+          deno check */*.ts
+
+      - name: Test
+        run: deno test --allow-all
+        env:
+          TEST_DATABASE: postgres://postgres:test@localhost:5432/postgres

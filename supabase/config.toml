@@ -1,0 +1,11 @@
+project_id = "lexical"
+
+# Only functions listed here are put online.
+[functions.article]
+import_map = "./functions/deno.json"
+
+[functions.report]
+import_map = "./functions/deno.json"
+
+[functions.account]
+import_map = "./functions/deno.json"
