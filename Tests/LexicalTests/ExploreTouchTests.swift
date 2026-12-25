@@ -21,11 +21,11 @@ struct ExploreTouchTests {
         window.isHidden = false
         window.layoutIfNeeded()
 
-        let scrollView = try #require(scrollView(in: window))
+        let scrollView = try #require(firstScrollView(in: window))
         #expect(!scrollView.delaysContentTouches)
     }
 
-    private func scrollView(in view: UIView) -> UIScrollView? {
-        view as? UIScrollView ?? view.subviews.lazy.compactMap { scrollView(in: $0) }.first
+    private func firstScrollView(in view: UIView) -> UIScrollView? {
+        view as? UIScrollView ?? view.subviews.lazy.compactMap { firstScrollView(in: $0) }.first
     }
 }
