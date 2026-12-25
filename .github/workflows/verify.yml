@@ -50,10 +50,10 @@ jobs:
           echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$SIM_ID" -b
 
-      # Ends a stuck run after 15 minutes, while its log can still be saved.
+      # Ends a stuck run after 12 minutes, while its log can still be saved.
       - name: Test
         run: |
-          perl -e 'alarm 900; exec @ARGV' \
+          perl -e 'alarm 720; exec @ARGV' \
             xcodebuild -project Lexical.xcodeproj -scheme Lexical \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
             -derivedDataPath Build -only-testing:${{ matrix.tests }} \
@@ -66,7 +66,7 @@ jobs:
 
       - name: Collect screenshots
         if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
-        run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
+        run: perl -e 'alarm 120; exec @ARGV' xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
 
       - name: Print small screenshots
         if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
