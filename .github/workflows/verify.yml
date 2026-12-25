@@ -24,11 +24,10 @@ jobs:
         include:
           - tests: LexicalCoreTests
             runner: xcode-27
-          # The oldest iOS that the app supports.
+          # The oldest iOS that the app supports. The xcode-27 machines are too
+          # slow for app tests: even Apple's Settings app doesn't open there.
           - tests: LexicalUITests
             runner: macos-26
-          - tests: LexicalUITests
-            runner: xcode-27
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -49,20 +48,6 @@ jobs:
           test -n "$SIM_ID"
           echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$SIM_ID" -b
-
-      # A new simulator keeps the processor busy for minutes, and until then
-      # apps are too slow to test or don't open at all.
-      - name: Wait until the simulator is calm
-        if: matrix.tests == 'LexicalUITests'
-        run: |
-          for _ in $(seq 1 40); do
-            top -l 2 -n 6 -o cpu -stats command,cpu,mem | tail -18 > Top.txt
-            IDLE="$(awk '/CPU usage/ { print int($7) }' Top.txt)"
-            echo "$(date +%T) $IDLE% idle"
-            if [ "${IDLE:-0}" -ge 60 ]; then exit 0; fi
-            cat Top.txt
-            sleep 10
-          done
 
       # Ends a stuck run after 12 minutes, while its log can still be saved.
       - name: Test

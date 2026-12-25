@@ -7,6 +7,7 @@ final class RoutineTests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
+        XCUIDevice.shared.appearance = .light
     }
 
     func testDailyRoutineAcrossSkippedDays() {
@@ -39,6 +40,36 @@ final class RoutineTests: XCTestCase {
         app.buttons["Progress"].tap()
         XCTAssertTrue(app.staticTexts["15, Learning"].waitForExistence(timeout: 5))
         takeScreenshot("Progress")
+    }
+
+    func testTypingAWordAfterALongGapInDarkMode() {
+        XCUIDevice.shared.appearance = .dark
+        launch(day: 0, resetsStore: true)
+        finishLevelCheck()
+        learnFiveWords(takesScreenshots: true)
+
+        for day in [1, 20] {
+            launch(day: day)
+            app.buttons["Start"].tap()
+            for _ in 1...5 {
+                XCTAssertTrue(app.buttons["Show Meaning"].waitForExistence(timeout: 5))
+                app.buttons["Show Meaning"].tap()
+                app.buttons["rating-Easy"].tap()
+            }
+        }
+
+        launch(day: 150)
+        takeScreenshot("Today")
+        app.buttons["Start"].tap()
+        let field = app.textFields["Type the word"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText("wrong")
+        takeScreenshot("Typing")
+        app.buttons["Check"].tap()
+        XCTAssertTrue(app.staticTexts["This one comes back in a moment"].waitForExistence(timeout: 5))
+        takeScreenshot("Typing result")
+        app.buttons["Continue"].tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
     }
 
     func testLargestTextSizeKeepsEveryButtonInReach() {
@@ -92,6 +123,8 @@ final class RoutineTests: XCTestCase {
             if question == 2 { takeScreenshot("Level check") }
             app.buttons["No"].tap()
         }
+        XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 5))
+        takeScreenshot("Level result")
         app.buttons["Continue"].tap()
         XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
     }
