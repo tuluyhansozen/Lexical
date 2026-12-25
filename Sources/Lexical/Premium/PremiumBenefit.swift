@@ -4,6 +4,7 @@ struct PremiumBenefit: View {
     let title: LocalizedStringKey
     let detail: LocalizedStringKey
     let systemImage: String
+    @ScaledMetric(relativeTo: .headline) private var iconWidth = 28
 
     var body: some View {
         Label {
@@ -17,7 +18,7 @@ struct PremiumBenefit: View {
             Image(systemName: systemImage)
                 .foregroundStyle(Color(.accent))
         }
-        .labelReservedIconWidth(28)
+        .labelReservedIconWidth(iconWidth)
         .accessibilityElement(children: .combine)
     }
 }
