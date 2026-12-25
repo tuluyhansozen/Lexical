@@ -21,6 +21,7 @@ struct FinishView: View {
                     LabeledContent("To review tomorrow", value: store.dueTomorrow, format: .number)
                 }
                 .font(.title3)
+                .foregroundStyle(Color(.ink))
                 .cardSurface()
             }
             .padding(.top, 20)

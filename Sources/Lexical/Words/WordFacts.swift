@@ -24,5 +24,6 @@ struct WordFacts: View {
                 LabeledContent("Next review", value: "After today's practice")
             }
         }
+        .foregroundStyle(Color(.ink))
     }
 }

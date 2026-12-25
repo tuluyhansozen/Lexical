@@ -5,7 +5,6 @@ struct CardSurface: ViewModifier {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
-            .foregroundStyle(Color(.ink), Color(.softInk))
             .background(Color(.card), in: .rect(cornerRadius: 24))
     }
 }
