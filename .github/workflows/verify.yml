@@ -48,7 +48,6 @@ jobs:
           test -n "$SIM_ID"
           echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$SIM_ID" -b
-          xcrun simctl ui "$SIM_ID" appearance dark
 
       # Ends a stuck run after 12 minutes, while its log can still be saved.
       - name: Test
@@ -56,7 +55,7 @@ jobs:
           perl -e 'alarm 720; exec @ARGV' \
             xcodebuild -project Lexical.xcodeproj -scheme Lexical \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
-            -derivedDataPath Build -only-testing:${{ matrix.tests }}${{ matrix.tests == 'LexicalUITests' && '/RoutineTests/testRemovingAWordAndDeletingData' || '' }} \
+            -derivedDataPath Build -only-testing:${{ matrix.tests }} \
             -collect-test-diagnostics never \
             -test-timeouts-enabled YES -maximum-test-execution-time-allowance 480 \
             -resultBundlePath Tests.xcresult test-without-building \
@@ -67,18 +66,6 @@ jobs:
       - name: Collect screenshots
         if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
         run: perl -e 'alarm 120; exec @ARGV' xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
-
-      - name: Print small screenshots
-        if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
-        run: |
-          mkdir Small
-          for FILE in Screenshots/*.png; do
-            sips -Z 1000 -s format jpeg -s formatOptions 60 "$FILE" --out Small > /dev/null
-          done
-          cp Screenshots/manifest.json Small
-          echo "SCREENSHOTS-BEGIN"
-          tar czf - Small | base64 -b 4000
-          echo "SCREENSHOTS-END"
 
       - name: Save screenshots
         if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
