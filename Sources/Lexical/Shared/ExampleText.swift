@@ -15,7 +15,7 @@ struct ExampleText: View {
 
     private var sentence: AttributedString {
         let parts = example.parts
-        var word = AttributedString(hidesWord ? "\(parts.word.prefix(1))_____" : parts.word)
+        var word = AttributedString(hidesWord ? "______" : parts.word)
         word.font = .system(.title3, design: .serif, weight: .bold)
         word.foregroundColor = Color(.accent)
         return AttributedString(parts.before) + word + AttributedString(parts.after)
@@ -23,6 +23,6 @@ struct ExampleText: View {
 
     private var spokenGap: String {
         let parts = example.parts
-        return "\(parts.before)blank, starting with \(parts.word.prefix(1)),\(parts.after)"
+        return "\(parts.before)blank\(parts.after)"
     }
 }
