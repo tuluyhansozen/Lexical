@@ -23,6 +23,7 @@ struct ReminderSection: View {
         } footer: {
             if isPermissionMissing {
                 Text("Notifications are turned off for this app, so the reminder can't appear.")
+                    .foregroundStyle(Color(.softInk))
             }
         }
         .onAppear(perform: showSavedReminder)

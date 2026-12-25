@@ -9,6 +9,7 @@ struct SettingsView: View {
                     MinutesPicker()
                 } footer: {
                     Text("New words pause on days when reviews already fill this time.")
+                        .foregroundStyle(Color(.softInk))
                 }
                 ReminderSection()
                 Section {
@@ -17,6 +18,7 @@ struct SettingsView: View {
                     }
                 } footer: {
                     Text("Changes which new words you're offered. Your own words stay as they are.")
+                        .foregroundStyle(Color(.softInk))
                 }
                 Section {
                     NavigationLink("Credits") { CreditsView() }

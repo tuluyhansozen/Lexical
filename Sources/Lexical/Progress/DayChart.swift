@@ -21,8 +21,8 @@ struct DayChart: View {
                 .foregroundStyle(Color(.accent))
             }
             .chartXAxis {
-                AxisMarks(values: .stride(by: .day, count: days.count > 7 ? 3 : 1)) { _ in
-                    AxisValueLabel(format: .dateTime.day(), centered: true)
+                AxisMarks(values: labelledDays) { _ in
+                    AxisValueLabel(format: .dateTime.day(), anchor: .top)
                 }
             }
             .chartYScale(domain: 0...max(5, days.map(\.count).max() ?? 0))
@@ -35,5 +35,13 @@ struct DayChart: View {
             .frame(height: 140)
         }
         .cardSurface()
+    }
+
+    /// Noon, the middle of a day's bar. A long chart labels every third day, today included.
+    private var labelledDays: [Date] {
+        let step = days.count > 7 ? 3 : 1
+        return stride(from: days.count - 1, through: 0, by: -step).compactMap {
+            Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: days[$0].day)
+        }
     }
 }
