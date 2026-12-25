@@ -50,8 +50,8 @@ final class RoutineTests: XCTestCase {
             launch(day: day)
             app.buttons["Start"].tap()
             for _ in 1...5 {
-                XCTAssertTrue(app.buttons["Show Meaning"].waitForExistence(timeout: 5))
-                app.buttons["Show Meaning"].tap()
+                XCTAssertTrue(app.buttons["Show Word"].waitForExistence(timeout: 5))
+                app.buttons["Show Word"].tap()
                 app.buttons["rating-Easy"].tap()
             }
         }
@@ -83,7 +83,7 @@ final class RoutineTests: XCTestCase {
         app.buttons["Learn This Word"].tap()
         app.buttons["Enough new words for today"].tap()
         takeScreenshot("Largest text, front")
-        app.buttons["Show Meaning"].tap()
+        app.buttons["Show Word"].tap()
         XCTAssertTrue(app.buttons["Got It"].isHittable)
         takeScreenshot("Largest text, back", delay: 0.6)
     }
@@ -142,9 +142,9 @@ final class RoutineTests: XCTestCase {
             app.buttons["Learn This Word"].tap()
         }
         for recall in 1...10 {
-            XCTAssertTrue(app.buttons["Show Meaning"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Show Word"].waitForExistence(timeout: 5))
             if recall == 1, takesScreenshots { takeScreenshot("Practice") }
-            app.buttons["Show Meaning"].tap()
+            app.buttons["Show Word"].tap()
             if recall == 1, takesScreenshots { takeScreenshot("Practice back", delay: 0.6) }
             app.buttons["Got It"].tap()
         }
@@ -153,17 +153,18 @@ final class RoutineTests: XCTestCase {
     /// Forgets the first word, which has to come back at the end.
     private func reviewWords(count: Int, takesScreenshots: Bool = false) {
         for index in 1...count {
-            XCTAssertTrue(app.buttons["Show Meaning"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Show Word"].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["Listen"].exists, "The front must not give the word away")
             if index == 1, takesScreenshots { takeScreenshot("Review front") }
             if index == 2 {
                 tapCard()
             } else {
-                app.buttons["Show Meaning"].tap()
+                app.buttons["Show Word"].tap()
             }
             if index == 1, takesScreenshots { takeScreenshot("Review", delay: 0.6) }
             app.buttons[index == 1 ? "rating-Forgot" : "rating-Good"].tap()
         }
-        app.buttons["Show Meaning"].tap()
+        app.buttons["Show Word"].tap()
         app.buttons["Got It"].tap()
     }
 

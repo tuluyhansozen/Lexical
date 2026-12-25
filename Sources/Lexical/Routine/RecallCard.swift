@@ -1,74 +1,55 @@
 import LexicalCore
 import SwiftUI
 
-/// Shows a word and keeps its meaning on the back until the learner has tried
+/// Shows a meaning and keeps its word on the back until the learner has tried
 /// to recall it.
 struct RecallCard<Answers: View>: View {
     @Environment(Speaker.self) private var speaker
     let word: Word
-    /// The sentence helps with a new word, but it can give the meaning away.
-    let showsExampleOnFront: Bool
     @ViewBuilder let answers: Answers
     @State private var isTurned = false
-    @State private var hasSeenMeaning = false
+    @State private var hasSeenWord = false
 
     var body: some View {
         CardScreen {
             FlipCard(isTurned: isTurned) {
-                front
+                clue(hidesWord: true)
+                    .frame(maxHeight: .infinity, alignment: .top)
             } back: {
-                back
+                VStack(alignment: .leading, spacing: 20) {
+                    WordHeading(word: word)
+                    clue(hidesWord: false)
+                }
             }
             .contentShape(.rect)
             .onTapGesture(perform: turn)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("flip-card")
         } buttons: {
-            if hasSeenMeaning {
+            if hasSeenWord {
                 answers
             } else {
-                PrimaryButton("Show Meaning", action: turn)
+                PrimaryButton("Show Word", action: turn)
             }
-        }
-        .task { speaker.speakAutomatically(word.text) }
-    }
-
-    @ViewBuilder private var front: some View {
-        if showsExampleOnFront {
-            VStack(alignment: .leading, spacing: 20) {
-                WordHeading(word: word)
-                example
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-        } else {
-            VStack(spacing: 16) {
-                WordTitle(word: word, alignment: .center)
-                ListenButton(word: word)
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private var back: some View {
+    private func clue(hidesWord: Bool) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            WordHeading(word: word)
             Text(word.meaning)
                 .font(.title3)
                 .foregroundStyle(Color(.ink))
-            Divider()
-            example
-        }
-    }
-
-    @ViewBuilder private var example: some View {
-        if let example = word.examples.first {
-            ExampleText(example: example)
+            if let example = word.examples.first {
+                Divider()
+                ExampleText(example: example, hidesWord: hidesWord)
+            }
         }
     }
 
     private func turn() {
         isTurned.toggle()
-        hasSeenMeaning = true
+        guard !hasSeenWord else { return }
+        hasSeenWord = true
+        speaker.speakAutomatically(word.text)
     }
 }
