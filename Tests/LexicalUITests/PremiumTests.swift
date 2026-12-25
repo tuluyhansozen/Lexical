@@ -44,6 +44,7 @@ final class PremiumTests: AppTestCase {
         tap("Close")
         tap("Explore")
         XCTAssertTrue(app.buttons["word-bubble"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The next family opens'")).firstMatch.exists)
         app.swipeUp()
         XCTAssertTrue(app.buttons["open-family"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(app.buttons.matching(identifier: "open-family").count, 1)

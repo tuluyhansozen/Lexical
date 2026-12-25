@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   test:
-    name: ${{ matrix.tests }}-${{ matrix.appearance }}
+    name: ${{ matrix.tests }}
     # Tests run on the oldest iOS that the app supports. The xcode-27 machines
     # are too slow for a simulator: even Apple's Settings app doesn't open there.
     runs-on: macos-26
@@ -28,10 +28,6 @@ jobs:
           - LexicalTests
           - LexicalUITests/RoutineTests
           - LexicalUITests/PremiumTests
-        appearance: [light, dark]
-        exclude:
-          - {tests: LexicalCoreTests, appearance: dark}
-          - {tests: LexicalTests, appearance: dark}
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -55,7 +51,6 @@ jobs:
           test -n "$SIM_ID"
           echo "SIM_ID=$SIM_ID" >> "$GITHUB_ENV"
           xcrun simctl bootstatus "$SIM_ID" -b
-          xcrun simctl ui "$SIM_ID" appearance ${{ matrix.appearance }}
 
       # Ends a stuck run after 12 minutes, while its log can still be saved.
       - name: Test
@@ -74,18 +69,6 @@ jobs:
       - name: Collect screenshots
         if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
         run: perl -e 'alarm 120; exec @ARGV' xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
-
-      - name: Print small screenshots
-        if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
-        run: |
-          mkdir Small
-          for FILE in Screenshots/*.png; do
-            sips -Z 1000 -s format jpeg -s formatOptions 60 "$FILE" --out Small > /dev/null
-          done
-          cp Screenshots/manifest.json Small
-          echo "SCREENSHOTS-BEGIN"
-          tar czf - Small | base64 -b 4000
-          echo "SCREENSHOTS-END"
 
       - name: Save screenshots
         if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}

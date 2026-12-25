@@ -13,7 +13,7 @@ struct ExploreView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     if let family = store.familyOfTheWeek {
                         WordMatrix(family: family)
-                        if let day = store.nextFamilyDay {
+                        if !store.isPremium, let day = store.nextFamilyDay {
                             Text("The next family opens on \(day, format: .dateTime.weekday(.wide).day().month(.wide)).")
                                 .font(.footnote)
                                 .foregroundStyle(Color(.softInk))
