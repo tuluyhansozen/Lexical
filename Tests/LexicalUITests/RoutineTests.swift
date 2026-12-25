@@ -77,7 +77,7 @@ final class RoutineTests: XCTestCase {
         XCTAssertTrue(app.buttons["Skip"].isHittable)
         takeScreenshot("Largest text")
         app.buttons["Learn This Word"].tap()
-        app.buttons["Enough"].tap()
+        app.buttons["Enough new words for today"].tap()
         takeScreenshot("Largest text, front")
         app.buttons["Show Meaning"].tap()
         XCTAssertTrue(app.buttons["Got It"].isHittable)
