@@ -1,8 +1,8 @@
 import LexicalCore
 import SwiftUI
 
-/// Shows a meaning and keeps its word on the back until the learner has tried
-/// to recall it.
+/// Shows a sentence with a gap. The word, its meaning and the answers are on the
+/// back, so the learner tries to recall the word first.
 struct RecallCard<Answers: View>: View {
     @Environment(Speaker.self) private var speaker
     let word: Word
@@ -13,20 +13,17 @@ struct RecallCard<Answers: View>: View {
     var body: some View {
         CardScreen {
             FlipCard(isTurned: isTurned) {
-                clue(hidesWord: true)
+                front
                     .frame(maxHeight: .infinity, alignment: .top)
             } back: {
-                VStack(alignment: .leading, spacing: 20) {
-                    WordHeading(word: word)
-                    clue(hidesWord: false)
-                }
+                back
             }
             .contentShape(.rect)
             .onTapGesture(perform: turn)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("flip-card")
         } buttons: {
-            if hasSeenWord {
+            if isTurned {
                 answers
             } else {
                 PrimaryButton("Show Word", action: turn)
@@ -34,16 +31,29 @@ struct RecallCard<Answers: View>: View {
         }
     }
 
-    private func clue(hidesWord: Bool) -> some View {
+    @ViewBuilder private var front: some View {
+        if let example = word.examples.first {
+            ExampleText(example: example, hidesWord: true)
+        } else {
+            meaning
+        }
+    }
+
+    private var back: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(word.meaning)
-                .font(.title3)
-                .foregroundStyle(Color(.ink))
+            WordHeading(word: word)
+            meaning
             if let example = word.examples.first {
                 Divider()
-                ExampleText(example: example, hidesWord: hidesWord)
+                ExampleText(example: example)
             }
         }
+    }
+
+    private var meaning: some View {
+        Text(word.meaning)
+            .font(.title3)
+            .foregroundStyle(Color(.ink))
     }
 
     private func turn() {

@@ -158,6 +158,11 @@ final class RoutineTests: XCTestCase {
             if index == 1, takesScreenshots { takeScreenshot("Review front") }
             if index == 2 {
                 tapCard()
+                XCTAssertTrue(app.buttons["rating-Good"].waitForExistence(timeout: 5))
+                tapCard()
+                XCTAssertTrue(app.buttons["Show Word"].waitForExistence(timeout: 5))
+                XCTAssertFalse(app.buttons["rating-Good"].exists, "The front must not show the answers")
+                tapCard()
             } else {
                 app.buttons["Show Word"].tap()
             }
