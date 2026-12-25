@@ -22,7 +22,7 @@ final class TestLearner {
 
     init(catalog: WordCatalog = .test(), levelRank: Int? = 10) throws {
         self.catalog = catalog
-        url = URL.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "Learning.store")
+        url = URL.temporaryStore()
         clock = Clock(Self.calendar.date(from: DateComponents(year: 2027, month: 3, day: 1, hour: 20)) ?? .distantPast)
         store = try Self.open(catalog, url, clock)
         if let levelRank { try store.setLevel(rank: levelRank) }
@@ -71,5 +71,12 @@ final class TestLearner {
             calendar: calendar,
             now: { clock.now }
         )
+    }
+}
+
+extension URL {
+    /// A new place for saved progress, in a folder that doesn't exist yet.
+    static func temporaryStore() -> URL {
+        .temporaryDirectory.appending(path: UUID().uuidString).appending(path: "Learning.store")
     }
 }

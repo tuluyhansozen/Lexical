@@ -16,8 +16,7 @@ struct WordDetailView: View {
                     .cardSurface()
             }
         } buttons: {
-            switch store.status(of: word) {
-            case .learning, .known:
+            if store.status(of: word)?.isAdded == true {
                 SecondaryButton("Remove from My Words") { isConfirmingRemoval = true }
                     .confirmationDialog("Remove “\(word.text)”?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
                         Button("Remove", role: .destructive) {
@@ -26,7 +25,7 @@ struct WordDetailView: View {
                     } message: {
                         Text("Its reviews stop. If you add it again later, it starts from the beginning.")
                     }
-            case .alreadyKnown, .skipped, nil:
+            } else {
                 let reason = store.reasonNotToAdd(word)
                 PrimaryButton("Learn This Word") {
                     saver.save { try store.add(word) }

@@ -13,9 +13,7 @@ struct TypingCard: View {
     var body: some View {
         CardScreen {
             VStack(alignment: .leading, spacing: 20) {
-                Text(word.meaning)
-                    .font(.title3)
-                    .foregroundStyle(Color(.ink))
+                WordMeaning(word: word)
                 if let example = word.examples.first {
                     ExampleText(example: example, hidesWord: result == nil)
                 }
@@ -35,7 +33,7 @@ struct TypingCard: View {
             .cardSurface()
         } buttons: {
             if let result {
-                PrimaryButton("Continue") { onAnswer(rating(for: result)) }
+                PrimaryButton("Continue") { onAnswer(result.rating) }
             } else {
                 HStack(spacing: 12) {
                     SecondaryButton("I Don't Know", action: giveUp)
@@ -61,13 +59,5 @@ struct TypingCard: View {
         result = answer
         isFieldFocused = false
         speaker.speakAutomatically(word.text)
-    }
-
-    private func rating(for result: TypedAnswer) -> Rating {
-        switch result {
-        case .correct: .good
-        case .oneLetterOff: .hard
-        case .wrong: .again
-        }
     }
 }

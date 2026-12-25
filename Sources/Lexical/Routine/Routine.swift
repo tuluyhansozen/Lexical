@@ -3,7 +3,7 @@ import Observation
 
 /// Leads the learner through one sitting: review, learn, practice, finish.
 @Observable
-final class Routine {
+final class Routine: Identifiable {
     enum Step {
         case review, learn, practice, finish
     }

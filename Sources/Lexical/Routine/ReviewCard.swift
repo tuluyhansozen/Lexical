@@ -5,12 +5,11 @@ import SwiftUI
 struct ReviewCard: View {
     @Environment(LearningStore.self) private var store
     let word: Word
-    let isTyped: Bool
     let onAnswer: (Rating, Double) -> Void
     @State private var shownAt = ContinuousClock.now
 
     var body: some View {
-        if isTyped {
+        if store.asksForTyping(word) {
             TypingCard(word: word, onAnswer: answer)
         } else {
             RecallCard(word: word) {

@@ -12,7 +12,7 @@ struct PremiumView: View {
         SubscriptionStoreView(productIDs: Premium.productIDs) {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Learn more words with Premium")
-                    .font(.system(.title, design: .serif, weight: .semibold))
+                    .font(.serifTitle)
                     .accessibilityAddTraits(.isHeader)
                 PremiumBenefit(
                     title: "Every word family",

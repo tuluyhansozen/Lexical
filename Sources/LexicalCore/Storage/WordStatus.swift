@@ -7,4 +7,7 @@ public enum WordStatus: String, CaseIterable, Sendable {
     case alreadyKnown
     /// Not wanted. Never offered or reviewed.
     case skipped
+
+    /// Whether the learner has added the word and not removed it since.
+    public var isAdded: Bool { self == .learning || self == .known }
 }

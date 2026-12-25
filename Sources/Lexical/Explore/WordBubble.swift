@@ -14,7 +14,7 @@ struct WordBubble: View {
                 .minimumScaleFactor(0.7)
                 .bubble(color: Color(.buttonFill))
                 .overlay(alignment: .topTrailing) {
-                    if status == .learning || status == .known {
+                    if status?.isAdded == true {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 22, weight: .semibold))
                             .symbolRenderingMode(.palette)

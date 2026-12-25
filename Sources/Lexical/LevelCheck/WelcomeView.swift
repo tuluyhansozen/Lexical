@@ -15,7 +15,7 @@ struct WelcomeView: View {
                         .foregroundStyle(Color(.accent))
                         .accessibilityHidden(true)
                     Text("Learn new words and still remember them months later.")
-                        .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                        .font(.largeSerifTitle)
                     Text("It takes about 10 minutes a day. First, a one-minute check finds the right words for you.")
                         .font(.title3)
                         .foregroundStyle(Color(.softInk))

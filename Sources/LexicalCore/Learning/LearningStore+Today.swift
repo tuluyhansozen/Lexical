@@ -83,9 +83,7 @@ extension LearningStore {
         guard let entry = entries[word.id], entry.status != .alreadyKnown,
               let dueAt = entry.dueAt, let lastReviewedAt = entry.lastReviewedAt
         else { return false }
-        let lastDay = calendar.startOfDay(for: lastReviewedAt)
-        let plannedGap = calendar.dateComponents([.day], from: lastDay, to: dueAt).day ?? 0
-        return plannedGap >= Limits.typingGapDays && entry.reviewCount.isMultiple(of: 2)
+        return days(from: lastReviewedAt, to: dueAt) >= Limits.typingGapDays && entry.reviewCount.isMultiple(of: 2)
     }
 
     public var minutesPerDay: Int {
@@ -115,8 +113,9 @@ extension LearningStore {
     }
 
     private var entriesAddedToday: [WordEntry] {
-        entries.values.filter { entry in
-            entry.addedAt.map { calendar.isDate($0, inSameDayAs: today) } ?? false
+        let tomorrow = day(after: 1)
+        return entries.values.filter { entry in
+            entry.addedAt.map { $0 >= today && $0 < tomorrow } ?? false
         }
     }
 
@@ -129,7 +128,10 @@ extension LearningStore {
     }
 
     private var dueEntries: [WordEntry] {
-        entries.values.filter(isDue)
+        let tomorrow = day(after: 1)
+        return entries.values.filter { entry in
+            entry.dueAt.map { $0 < tomorrow } ?? false
+        }
     }
 
     /// The learner's own pace over their latest reviews. A long pause counts

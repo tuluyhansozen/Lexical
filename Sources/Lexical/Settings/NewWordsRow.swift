@@ -11,9 +11,7 @@ struct NewWordsRow: View {
             NavigationLink {
                 NewWordsChoice()
             } label: {
-                LabeledContent("New words per day") {
-                    Text(store.newWordsPerDay, format: .number)
-                }
+                LabeledContent("New words per day", value: store.newWordsPerDay, format: .number)
             }
         } else {
             Button {

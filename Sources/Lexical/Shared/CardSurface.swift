@@ -1,16 +1,10 @@
 import SwiftUI
 
-struct CardSurface: ViewModifier {
-    func body(content: Content) -> some View {
-        content
+extension View {
+    func cardSurface() -> some View {
+        self
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
             .background(Color(.card), in: .rect(cornerRadius: 24))
-    }
-}
-
-extension View {
-    func cardSurface() -> some View {
-        modifier(CardSurface())
     }
 }

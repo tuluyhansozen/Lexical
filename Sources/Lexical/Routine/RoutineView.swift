@@ -1,13 +1,8 @@
-import LexicalCore
 import SwiftUI
 
 struct RoutineView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var routine: Routine
-
-    init(store: LearningStore) {
-        _routine = State(initialValue: Routine(store: store))
-    }
+    let routine: Routine
 
     var body: some View {
         NavigationStack {

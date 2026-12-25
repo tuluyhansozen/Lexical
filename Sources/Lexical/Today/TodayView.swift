@@ -3,14 +3,14 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(LearningStore.self) private var store
-    @Binding var isRoutineOpen: Bool
+    let startRoutine: () -> Void
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
                     if store.hasWorkToday {
-                        TodayPlan { isRoutineOpen = true }
+                        TodayPlan(start: startRoutine)
                     } else {
                         DayDone()
                     }
