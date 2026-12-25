@@ -11,6 +11,7 @@ final class PremiumTests: AppTestCase {
         XCTAssertTrue(app.buttons["open-family"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons.matching(identifier: "open-family").count, 1)
         XCTAssertTrue(app.buttons["locked-family"].firstMatch.exists)
+        let firstFamily = app.buttons["open-family"].firstMatch.label
         takeScreenshot("Explore")
 
         tap("open-family")
@@ -28,8 +29,14 @@ final class PremiumTests: AppTestCase {
         XCTAssertFalse(app.buttons["Learn This Word"].isEnabled)
         takeScreenshot("Second word", delay: 0.5)
 
-        launch(day: 7)
+        // A week later another family is open, and still only one.
+        launch(day: 7, isPremium: false)
+        XCTAssertTrue(app.buttons["Explore"].waitForExistence(timeout: 20))
         tap("Explore")
+        let family = app.buttons["open-family"].firstMatch
+        XCTAssertTrue(family.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(family.label, firstFamily)
+        XCTAssertEqual(app.buttons.matching(identifier: "open-family").count, 1)
         takeScreenshot("Explore, second week", delay: 0.5)
     }
 
