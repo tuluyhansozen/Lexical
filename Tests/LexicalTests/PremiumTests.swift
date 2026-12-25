@@ -12,13 +12,15 @@ struct PremiumTests {
 
     private let store: SKTestSession
 
-    init() throws {
+    init() async throws {
         let project = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         store = try SKTestSession(contentsOf: project.appending(path: "Config/Premium.storekit"))
         store.resetToDefaultState()
         store.clearTransactions()
         store.disableDialogs = true
+        // The purchase of the test before can still show up for a moment.
+        try await refresh(Premium(), untilActive: false)
     }
 
     @Test(arguments: [PremiumTests.yearly, PremiumTests.monthly])
