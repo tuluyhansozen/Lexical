@@ -37,7 +37,7 @@ struct ArticlePermission: View {
     @ViewBuilder private var facts: some View {
         IconRow(
             title: "An AI writes it",
-            detail: "Your level and the words you're learning are sent to Claude, an AI by the company Anthropic.",
+            detail: "Your level, your interests and the words you're learning are sent to Claude, an AI by the company Anthropic.",
             systemImage: "sparkles"
         )
         IconRow(

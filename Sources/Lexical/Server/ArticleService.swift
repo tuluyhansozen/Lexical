@@ -49,6 +49,7 @@ final class ArticleService {
         let request = ArticleRequest(
             level: store.articleLevel,
             wordIDs: store.wordsForNextArticle.map(\.id),
+            interests: Array(store.interests),
             purchase: purchase
         )
         Task {

@@ -77,6 +77,10 @@ public final class LearningStore {
         try save { profile?.reminderMinute = minute }
     }
 
+    public func setInterests(_ interests: Set<Interest>) throws {
+        try save { profile?.interestValues = interests.map(\.rawValue).sorted() }
+    }
+
     public func deleteAllData() throws {
         try save {
             entries.values.forEach(context.delete)

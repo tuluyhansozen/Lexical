@@ -4,7 +4,7 @@ import XCTest
 final class ArticleTests: AppTestCase {
     func testReadingTheFirstArticles() {
         launch(day: 0, resetsStore: true, isSignedIn: true)
-        finishLevelCheck()
+        finishOnboarding()
         tap("Close")
         tap("Read")
         XCTAssertFalse(app.buttons["Write My Article"].exists)
@@ -72,7 +72,7 @@ final class ArticleTests: AppTestCase {
 
     func testPermissionComesBeforeSigningIn() {
         launch(day: 0, resetsStore: true)
-        finishLevelCheck()
+        finishOnboarding()
         learnFiveWords()
         tap("Done")
         tap("Read")
@@ -87,12 +87,26 @@ final class ArticleTests: AppTestCase {
         XCTAssertFalse(app.buttons["newest-article"].exists)
     }
 
-    func testDeletingTheAccount() {
+    func testChangingInterestsAndDeletingTheAccount() {
         launch(day: 0, resetsStore: true, isSignedIn: true)
-        finishLevelCheck()
+        finishOnboarding()
         tap("Close")
         tap("Settings")
-        for _ in 1...5 where !app.buttons["Delete Account"].isHittable { app.swipeUp() }
+        scroll(to: "Interests")
+        tap("Interests")
+        XCTAssertTrue(app.buttons["Food"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Food"].isSelected)
+        tap("Space")
+        tap("Food")
+        takeScreenshot("Settings, interests", delay: 0.5)
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("Interests")
+        XCTAssertTrue(app.buttons["Space"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Space"].isSelected)
+        XCTAssertFalse(app.buttons["Food"].isSelected)
+        app.navigationBars.buttons.firstMatch.tap()
+
+        scroll(to: "Delete Account")
         takeScreenshot("Settings, account", delay: 0.5)
         tap("Delete Account")
         takeScreenshot("Delete account", delay: 0.5)
@@ -102,7 +116,7 @@ final class ArticleTests: AppTestCase {
 
     func testLargestTextSize() {
         launch(day: 0, resetsStore: true, isSignedIn: true, usesLargestText: true)
-        finishLevelCheck()
+        finishOnboarding()
         learnFiveWords()
         tap("Done")
         tap("Read")

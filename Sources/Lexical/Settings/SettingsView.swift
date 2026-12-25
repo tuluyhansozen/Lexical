@@ -23,6 +23,12 @@ struct SettingsView: View {
                         .foregroundStyle(Color(.softInk))
                 }
                 Section {
+                    NavigationLink("Interests") { InterestsChoice() }
+                } footer: {
+                    Text("What your articles are about.")
+                        .foregroundStyle(Color(.softInk))
+                }
+                Section {
                     NavigationLink("Credits") { CreditsView() }
                 }
                 AccountSection()

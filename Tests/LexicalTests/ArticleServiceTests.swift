@@ -42,6 +42,7 @@ struct ArticleServiceTests {
         #expect(store.articles == [Self.answer.article])
         #expect(service.problem == nil)
         #expect(server.requests.map(\.wordIDs.count) == [5])
+        #expect(server.requests.map { Set($0.interests) } == [[.food, .space, .music]])
         #expect(server.requests.first?.purchase == "proof")
     }
 
@@ -89,6 +90,7 @@ struct ArticleServiceTests {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
         let store = try LearningStore(catalog: .builtIn(), container: Storage.open(at: folder.appending(path: "Learning.store")))
         try store.setLevel(rank: 1)
+        try store.setInterests([.food, .space, .music])
         while let word = store.newWords.first { try store.add(word) }
         return store
     }

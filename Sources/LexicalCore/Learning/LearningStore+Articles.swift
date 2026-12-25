@@ -22,6 +22,11 @@ extension LearningStore {
             .map(\.self)
     }
 
+    /// What the next articles are about. Empty until the learner chooses.
+    public var interests: Set<Interest> {
+        Set((profile?.interestValues ?? []).compactMap(Interest.init(rawValue:)))
+    }
+
     /// The level that the next article is written at.
     public var articleLevel: String {
         let rank = levelRank ?? 0

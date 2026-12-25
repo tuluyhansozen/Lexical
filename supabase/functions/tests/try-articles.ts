@@ -7,6 +7,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import list from "../../../Sources/LexicalCore/Resources/words.json" with { type: "json" };
 import type { ArticleLevel, LearningWord } from "../article/checks.ts";
+import { interestNames } from "../article/subjects.ts";
 import { wordsWithIDs } from "../article/words.ts";
 import { type Usage, writeArticle, type WriterModel } from "../article/writer.ts";
 
@@ -25,25 +26,31 @@ const levels: ArticleLevel[] = ["B1", "B2", "C1", "C2"];
 
 const articlesPerWriter = Number(Deno.args[0] ?? 10);
 const claude = new Anthropic();
-// Every writer gets the same words.
+// Every writer gets the same words and interests.
 const tasks = Array.from({ length: articlesPerWriter }, (_, index) => {
   const level = levels[index % levels.length]!;
-  return { level, words: learningWords(level) };
+  return { level, words: learningWords(level), interests: [interestNames[index % interestNames.length]!] };
 });
 
 for (const { family, ...writer } of writers) {
   const results = await Promise.all(tasks.map(async (task) => {
     const start = Date.now();
-    const result = await writeArticle(claude, { ...task, writer, deadline: start + 120_000 });
+    const result = await writeArticle(claude, {
+      ...task,
+      earlierSubjects: [],
+      writer,
+      deadline: start + 120_000,
+    });
     const dollars = cost(result.usage.writer, family) + cost(result.usage.reviewer, "haiku");
     return { ...task, ...result, dollars, seconds: (Date.now() - start) / 1000 };
   }));
 
   const name = `${writer.model}, ${writer.effort} effort`;
-  for (const { article, level, words, attempts, dollars, seconds } of results) {
+  for (const { article, level, words, interests, subject, attempts, dollars, seconds } of results) {
     console.log(
       `\n### ${name}, ${level}, ${attempts} tries, $${dollars.toFixed(4)}, ${seconds.toFixed(0)} s`,
     );
+    console.log(`Subject: ${interests}, ${subject}`);
     console.log(`Words: ${words.map((word) => word.text).join(", ")}`);
     console.log(article ? [`# ${article.title}`, ...article.paragraphs].join("\n") : "NO ARTICLE");
   }

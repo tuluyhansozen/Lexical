@@ -21,7 +21,7 @@ struct NextArticleCard: View {
                 detail("Add ^[\(store.wordsUntilFirstArticle) more word](inflect: true), and you get an article that uses the words you're learning.")
             } else {
                 title("An article with your words")
-                detail("It is written for you, at your level, with words you're learning.")
+                detail("It is written for you, at your level, about something you like and with words you're learning.")
                 if let problem = service.problem {
                     Label {
                         Text(problem.message)

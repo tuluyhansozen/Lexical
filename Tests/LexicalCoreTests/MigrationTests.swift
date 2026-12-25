@@ -24,10 +24,13 @@ struct MigrationTests {
         #expect(store.nextReview(of: .test(id: 7)) == addedAt)
         #expect(store.reviews.map(\.wordID) == [7])
         #expect(store.newWordsPerDay == 5)
+        #expect(store.interests.isEmpty)
 
         try store.setNewWordsPerDay(15)
+        try store.setInterests([.games])
         store.isPremium = true
         #expect(store.newWordsPerDay == 15)
+        #expect(store.interests == [.games])
     }
 
     private func saveFirstFormat(at url: URL, addedAt: Date) throws {

@@ -4,7 +4,7 @@ import XCTest
 final class RoutineTests: AppTestCase {
     func testDailyRoutineAcrossSkippedDays() {
         launch(day: 0, resetsStore: true)
-        finishLevelCheck()
+        finishOnboarding()
         takeScreenshot("New word")
         learnFiveWords(takesScreenshots: true)
         XCTAssertTrue(app.staticTexts["That's it for today"].waitForExistence(timeout: 5))
@@ -36,7 +36,7 @@ final class RoutineTests: AppTestCase {
 
     func testTypingAWordAfterALongGap() {
         launch(day: 0, resetsStore: true)
-        finishLevelCheck()
+        finishOnboarding()
         learnFiveWords()
 
         for day in [1, 20] {
@@ -67,7 +67,7 @@ final class RoutineTests: AppTestCase {
 
     func testLargestTextSizeKeepsEveryButtonInReach() {
         launch(day: 0, resetsStore: true, usesLargestText: true)
-        finishLevelCheck()
+        finishOnboarding()
         XCTAssertTrue(app.buttons["Learn This Word"].isHittable)
         XCTAssertTrue(app.buttons["Skip"].isHittable)
         takeScreenshot("Largest text")
@@ -82,7 +82,7 @@ final class RoutineTests: AppTestCase {
 
     func testRemovingAWordAndDeletingData() {
         launch(day: 0, resetsStore: true)
-        finishLevelCheck()
+        finishOnboarding()
         tap("Learn This Word")
         tap("Close")
 
@@ -96,7 +96,7 @@ final class RoutineTests: AppTestCase {
         tap("Today")
         tap("Settings")
         takeScreenshot("Settings")
-        app.swipeUp()
+        scroll(to: "Delete My Data")
         tap("Delete My Data")
         tap("Delete Everything")
         XCTAssertTrue(app.buttons["Find My Level"].waitForExistence(timeout: 5))

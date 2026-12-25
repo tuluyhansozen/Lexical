@@ -10,6 +10,7 @@ import {
   wordsPerArticle,
 } from "./limits.ts";
 import { runningSubscription } from "./premium.ts";
+import { interestNames } from "./subjects.ts";
 import { wordsWithIDs } from "./words.ts";
 import { writeArticle } from "./writer.ts";
 
@@ -19,6 +20,8 @@ const requestFormat = z.object({
   level: z.enum(["B1", "B2", "C1", "C2"]),
   /** Words that the learner is learning, by their number in the app's word list. */
   wordIDs: z.array(z.int()).max(wordsPerArticle.most),
+  /** What the learner likes to read about. */
+  interests: z.array(z.enum(interestNames)).max(interestNames.length),
   /** Apple's proof of a Premium subscription. */
   purchase: z.string().max(20_000).optional(),
 });
@@ -32,7 +35,7 @@ export default {
     const learner = userClaims?.id;
     const body = requestFormat.safeParse(await request.json().catch(() => undefined));
     if (!learner || !body.success) return problem(400, "invalid");
-    const { level, purchase } = body.data;
+    const { level, interests, purchase } = body.data;
     const words = wordsWithIDs(body.data.wordIDs);
     if (words.length < wordsPerArticle.fewest) return problem(400, "too_few_words");
 
@@ -72,13 +75,18 @@ export default {
 
     async function write(id: string) {
       try {
-        const { article, attempts, usage } = await writeArticle(new Anthropic(), {
+        const { data: earlier } = await database.from("articles").select("subject")
+          .eq("user_id", learner).eq("state", "ready").order("created_at", { ascending: false })
+          .throwOnError();
+        const { article, subject, attempts, usage } = await writeArticle(new Anthropic(), {
           level,
           words,
+          interests,
+          earlierSubjects: earlier.map((row) => row.subject),
           deadline: Date.now() + secondsToWrite * 1000,
         });
         const { data } = await database.from("articles")
-          .update({ ...article, state: article ? "ready" : "failed", attempts, usage })
+          .update({ ...article, state: article ? "ready" : "failed", subject, attempts, usage })
           .eq("id", id).select().single().throwOnError();
         return article && data;
       } catch (error) {

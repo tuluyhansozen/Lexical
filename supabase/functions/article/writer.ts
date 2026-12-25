@@ -11,12 +11,17 @@ import {
   type UsedWord,
   usedWords,
 } from "./checks.ts";
-import { subjects } from "./subjects.ts";
+import { type Interest, nextSubject } from "./subjects.ts";
 
 export type WriterModel = { model: string; effort: "low" | "medium" | "high" };
 export type Usage = { inputTokens: number; outputTokens: number };
 export type Article = Draft & { words: UsedWord[] };
-export type Result = { article?: Article; attempts: number; usage: { writer: Usage; reviewer: Usage } };
+export type Result = {
+  article?: Article;
+  subject: string;
+  attempts: number;
+  usage: { writer: Usage; reviewer: Usage };
+};
 
 export const defaultWriter: WriterModel = { model: "claude-opus-5-6", effort: "medium" };
 const reviewer = "claude-haiku-5-5";
@@ -27,11 +32,12 @@ const reviewFormat = z.object({ isSuitable: z.boolean(), reason: z.string() });
 
 const writerRules = `You write short articles for adults who are learning English.
 
-An article is for one learner. It uses words that this learner is learning, so that they meet them again in a \
-new place. Someone who doesn't know these words should be able to guess them from the sentences around them.
+An article is for one learner. It is about something that this learner likes, and it uses words that they are \
+learning, so that they meet them again in a new place. Someone who doesn't know these words should be able to \
+guess them from the sentences around them.
 
 Every article:
-- is interesting for its own sake: a small story, or a clear explanation of something from everyday life
+- is worth reading for someone with the interest that is named: a small story, or a clear explanation
 - uses each of the learner's words at least once, in the sense that the example sentence shows, and only where \
 it sounds natural; leave a word out if it would sound forced, but use at least ${fewestWordsUsed}
 - otherwise uses common words and sentences that fit the learner's level
@@ -54,14 +60,23 @@ Give the reason in one sentence. Leave it empty if the article is suitable.`;
 /** Writes an article and checks it. Without an article in the result, no draft passed. */
 export async function writeArticle(
   claude: Anthropic,
-  request: { level: ArticleLevel; words: LearningWord[]; deadline: number; writer?: WriterModel },
+  request: {
+    level: ArticleLevel;
+    words: LearningWord[];
+    interests: Interest[];
+    /** The subjects of the learner's articles, newest first. */
+    earlierSubjects: string[];
+    deadline: number;
+    writer?: WriterModel;
+  },
 ): Promise<Result> {
-  const { level, words, deadline, writer = defaultWriter } = request;
+  const { level, words, interests, earlierSubjects, deadline, writer = defaultWriter } = request;
   const usage = {
     writer: { inputTokens: 0, outputTokens: 0 },
     reviewer: { inputTokens: 0, outputTokens: 0 },
   };
-  let messages = [firstMessage(level, words)];
+  let topic = nextSubject(interests, earlierSubjects);
+  let messages = [firstMessage(level, words, topic)];
 
   for (let attempt = 1; attempt <= mostAttempts; attempt++) {
     const reply = await ask(claude, deadline, {
@@ -71,13 +86,14 @@ export async function writeArticle(
       messages,
       output_config: { effort: writer.effort, format: zodOutputFormat(draftFormat) },
     });
-    if (!reply) return { attempts: attempt, usage };
+    if (!reply) return { subject: topic.subject, attempts: attempt, usage };
     count(reply, usage.writer);
 
     const draft = answer(reply, draftFormat);
     if (!draft) {
       // Refused or cut off. Another subject may work.
-      messages = [firstMessage(level, words)];
+      topic = nextSubject(interests, [topic.subject, ...earlierSubjects]);
+      messages = [firstMessage(level, words, topic)];
       continue;
     }
 
@@ -90,11 +106,12 @@ export async function writeArticle(
         messages: [{ role: "user", content: [draft.title, ...draft.paragraphs].join("\n\n") }],
         output_config: { format: zodOutputFormat(reviewFormat) },
       });
-      if (!review) return { attempts: attempt, usage };
+      if (!review) return { subject: topic.subject, attempts: attempt, usage };
       count(review, usage.reviewer);
       const verdict = answer(review, reviewFormat);
       if (verdict?.isSuitable) {
-        return { article: { ...draft, words: usedWords(draft, words) }, attempts: attempt, usage };
+        const article = { ...draft, words: usedWords(draft, words) };
+        return { article, subject: topic.subject, attempts: attempt, usage };
       }
       found = [verdict?.reason || "It is not suitable for every reader."];
     }
@@ -108,17 +125,21 @@ export async function writeArticle(
       },
     ];
   }
-  return { attempts: mostAttempts, usage };
+  return { subject: topic.subject, attempts: mostAttempts, usage };
 }
 
-function firstMessage(level: ArticleLevel, words: LearningWord[]): Anthropic.MessageParam {
+function firstMessage(
+  level: ArticleLevel,
+  words: LearningWord[],
+  { interest, subject }: { interest: Interest; subject: string },
+): Anthropic.MessageParam {
   const [shortest, longest] = lengths[level];
-  const subject = subjects[Math.floor(Math.random() * subjects.length)];
   const list = words.map((word) => `- ${word.text}. Example: ${word.example}`).join("\n");
   return {
     role: "user",
-    content: `Level: ${level}\nLength: ${shortest + 20} to ${longest - 30} words\nSubject: ${subject}, or ` +
-      `something close to it that suits the words better\n\nThe learner's words:\n${list}`,
+    content: `Level: ${level}\nLength: ${shortest + 20} to ${longest - 30} words\nInterest: ${interest}\n` +
+      `Subject: ${subject}, or something else within this interest that suits the words better\n\n` +
+      `The learner's words:\n${list}`,
   };
 }
 

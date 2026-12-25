@@ -17,6 +17,7 @@ protocol ArticleServer {
 struct ArticleRequest: Encodable {
     let level: String
     let wordIDs: [Int]
+    let interests: [Interest]
     /// Apple's proof of a Premium subscription.
     let purchase: String?
 }

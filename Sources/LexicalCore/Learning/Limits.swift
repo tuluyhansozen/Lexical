@@ -14,6 +14,9 @@ public enum Limits {
     static let fewestArticleWords = 5
     static let mostArticleWords = 8
 
+    /// With fewer, articles would soon repeat themselves.
+    public static let fewestInterests = 3
+
     /// The level that articles are written at, by the rank of the words that
     /// the learner is offered.
     static let articleLevels: [(highestRank: Int, level: String)] = [

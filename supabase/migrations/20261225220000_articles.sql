@@ -6,6 +6,8 @@ create table public.articles (
   user_id uuid not null references auth.users on delete cascade,
   state text not null default 'writing' check (state in ('writing', 'ready', 'failed')),
   level text not null,
+  -- What it is about, so that the next articles are about something else.
+  subject text,
   title text,
   paragraphs text[],
   -- The learner's words in the text: [{"id": 12, "forms": ["studies"]}]

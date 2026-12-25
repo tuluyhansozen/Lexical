@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { assertEquals, assertStringIncludes } from "@std/assert";
+import { assertEquals, assertNotEquals, assertStringIncludes } from "@std/assert";
 import { writeArticle } from "../article/writer.ts";
 import { wordsWithIDs } from "../article/words.ts";
 import type { LearningWord } from "../article/checks.ts";
@@ -38,7 +38,7 @@ function fakeClaude(replies: (object | "refusal")[]) {
   return { claude, requests };
 }
 const write = (claude: Anthropic, deadline = Date.now() + 60_000) =>
-  writeArticle(claude, { level: "B1", words, deadline });
+  writeArticle(claude, { level: "B1", words, interests: ["space"], earlierSubjects: [], deadline });
 
 Deno.test("returns an article that passes at the first try", async () => {
   const { claude, requests } = fakeClaude([good, suitable]);
@@ -48,6 +48,7 @@ Deno.test("returns an article that passes at the first try", async () => {
   assertEquals(result.attempts, 1);
   assertEquals(result.usage.writer, { inputTokens: 10, outputTokens: 5 });
   assertStringIncludes(JSON.stringify(requests[0]), "An example with forecast.");
+  assertStringIncludes(JSON.stringify(requests[0]), `Interest: space\\nSubject: ${result.subject}`);
 });
 
 Deno.test("tells the writer what to change", async () => {
@@ -65,10 +66,11 @@ Deno.test("tells the writer what to change", async () => {
   assertStringIncludes(JSON.stringify(requests[3]?.messages.at(-1)), "It names a real company.");
 });
 
-Deno.test("starts again after a refusal", async () => {
+Deno.test("starts again with another subject after a refusal", async () => {
   const { claude, requests } = fakeClaude(["refusal", good, suitable]);
   assertEquals((await write(claude)).attempts, 2);
   assertEquals(requests[1]?.messages.length, 1);
+  assertNotEquals(requests[1]?.messages, requests[0]?.messages);
 });
 
 Deno.test("returns no article if no draft passes or time runs out", async () => {

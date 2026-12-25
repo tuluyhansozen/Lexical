@@ -26,7 +26,8 @@ class AppTestCase: XCTestCase {
         app.launch()
     }
 
-    func finishLevelCheck() {
+    /// Finds the level and chooses three interests.
+    func finishOnboarding() {
         XCTAssertTrue(app.buttons["Find My Level"].waitForExistence(timeout: 20))
         takeScreenshot("Welcome")
         app.buttons["Find My Level"].tap()
@@ -37,6 +38,14 @@ class AppTestCase: XCTestCase {
         XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 5))
         takeScreenshot("Level result")
         app.buttons["Continue"].tap()
+        XCTAssertTrue(app.buttons["Choose 3 More"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Choose 3 More"].isEnabled)
+        for interest in ["Travel", "Food", "Nature"] {
+            scroll(to: interest)
+            tap(interest)
+        }
+        takeScreenshot("Interests")
+        tap("Continue")
         XCTAssertTrue(app.buttons["Learn This Word"].waitForExistence(timeout: 5))
     }
 
@@ -57,6 +66,11 @@ class AppTestCase: XCTestCase {
     func tap(_ button: String, timeout: TimeInterval = 5) {
         XCTAssertTrue(app.buttons[button].firstMatch.waitForExistence(timeout: timeout), "No button “\(button)”")
         app.buttons[button].firstMatch.tap()
+    }
+
+    /// Scrolls down until the button isn't covered, which matters with large text.
+    func scroll(to button: String) {
+        for _ in 1...8 where !app.buttons[button].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
     }
 
     /// Waits for `delay` seconds first, for example until a card has turned over.
