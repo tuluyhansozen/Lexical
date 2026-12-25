@@ -9,10 +9,6 @@ final class RoutineTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    override func tearDown() async throws {
-        XCUIDevice.shared.appearance = .light
-    }
-
     func testDailyRoutineAcrossSkippedDays() {
         launch(day: 0, resetsStore: true)
         finishLevelCheck()
@@ -45,11 +41,10 @@ final class RoutineTests: XCTestCase {
         takeScreenshot("Progress")
     }
 
-    func testTypingAWordAfterALongGapInDarkMode() {
-        XCUIDevice.shared.appearance = .dark
+    func testTypingAWordAfterALongGap() {
         launch(day: 0, resetsStore: true)
         finishLevelCheck()
-        learnFiveWords(takesScreenshots: true)
+        learnFiveWords()
 
         for day in [1, 20] {
             launch(day: day)
@@ -62,7 +57,6 @@ final class RoutineTests: XCTestCase {
         }
 
         launch(day: 500)
-        takeScreenshot("Today")
         app.buttons["Start"].tap()
         let field = app.textFields["Type the word"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
