@@ -21,11 +21,13 @@ struct FlipCard<Front: View, Back: View>: View {
 
     private func side(_ content: some View, isUp: Bool, degrees: Double) -> some View {
         content
+            // Set inside the turn, because VoiceOver still finds the content
+            // when it is hidden from the outside.
+            .accessibilityHidden(!isUp)
             .cardSurface()
             .modifier(CardTurn(degrees: reduceMotion ? 0 : degrees))
             .opacity(reduceMotion && !isUp ? 0 : 1)
             .allowsHitTesting(isUp)
-            .accessibilityHidden(!isUp)
     }
 }
 
@@ -39,8 +41,13 @@ private struct CardTurn: ViewModifier, Animatable {
     }
 
     func body(content: Content) -> some View {
-        content
-            .opacity(abs(degrees) < 90 ? 1 : 0)
-            .rotation3DEffect(.degrees(degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
+        ZStack {
+            if abs(degrees) < 90 {
+                content.transition(.identity)
+            } else {
+                content.hidden().transition(.identity)
+            }
+        }
+        .rotation3DEffect(.degrees(degrees), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
     }
 }
