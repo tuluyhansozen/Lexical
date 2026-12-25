@@ -24,11 +24,21 @@ final class Premium {
     /// Keeps `isActive` up to date for as long as the app runs. Purchases,
     /// renewals and refunds arrive here, also when made on another device.
     func followChanges() async {
+        if fixedValue != nil { return }
         await refresh()
+        async let statuses: Void = followStatuses()
         for await update in Transaction.updates {
             if case .verified(let transaction) = update {
                 await transaction.finish()
             }
+            await refresh()
+        }
+    }
+
+    /// On iOS 27.3 a purchase made in the app doesn't reach
+    /// `Transaction.updates`, but it does change the subscription's status.
+    private func followStatuses() async {
+        for await _ in Product.SubscriptionInfo.Status.updates {
             await refresh()
         }
     }
