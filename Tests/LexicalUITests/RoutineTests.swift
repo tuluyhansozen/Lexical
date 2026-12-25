@@ -7,6 +7,9 @@ final class RoutineTests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
+    }
+
+    override func tearDown() async throws {
         XCUIDevice.shared.appearance = .light
     }
 
@@ -58,7 +61,7 @@ final class RoutineTests: XCTestCase {
             }
         }
 
-        launch(day: 150)
+        launch(day: 500)
         takeScreenshot("Today")
         app.buttons["Start"].tap()
         let field = app.textFields["Type the word"]
