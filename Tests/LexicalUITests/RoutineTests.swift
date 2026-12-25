@@ -60,7 +60,11 @@ final class RoutineTests: XCTestCase {
         app.buttons["Start"].tap()
         let field = app.textFields["Type the word"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
+        // Letters that are typed before the keyboard is up get lost.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+        field.tap()
         field.typeText("wrong")
+        XCTAssertEqual(field.value as? String, "wrong")
         takeScreenshot("Typing")
         app.buttons["Check"].tap()
         XCTAssertTrue(app.staticTexts["This one comes back in a moment"].waitForExistence(timeout: 5))
@@ -81,7 +85,7 @@ final class RoutineTests: XCTestCase {
         takeScreenshot("Largest text, front")
         app.buttons["Show Meaning"].tap()
         XCTAssertTrue(app.buttons["Got It"].isHittable)
-        takeScreenshot("Largest text, back")
+        takeScreenshot("Largest text, back", delay: 0.6)
     }
 
     func testRemovingAWordAndDeletingData() {
@@ -141,7 +145,7 @@ final class RoutineTests: XCTestCase {
             XCTAssertTrue(app.buttons["Show Meaning"].waitForExistence(timeout: 5))
             if recall == 1, takesScreenshots { takeScreenshot("Practice") }
             app.buttons["Show Meaning"].tap()
-            if recall == 1, takesScreenshots { takeScreenshot("Practice back") }
+            if recall == 1, takesScreenshots { takeScreenshot("Practice back", delay: 0.6) }
             app.buttons["Got It"].tap()
         }
     }
@@ -156,7 +160,7 @@ final class RoutineTests: XCTestCase {
             } else {
                 app.buttons["Show Meaning"].tap()
             }
-            if index == 1, takesScreenshots { takeScreenshot("Review") }
+            if index == 1, takesScreenshots { takeScreenshot("Review", delay: 0.6) }
             app.buttons[index == 1 ? "rating-Forgot" : "rating-Good"].tap()
         }
         app.buttons["Show Meaning"].tap()
@@ -169,7 +173,9 @@ final class RoutineTests: XCTestCase {
         card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
     }
 
-    private func takeScreenshot(_ name: String) {
+    /// Waits for `delay` seconds first, for example until a card has turned over.
+    private func takeScreenshot(_ name: String, delay: TimeInterval = 0) {
+        Thread.sleep(forTimeInterval: delay)
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways

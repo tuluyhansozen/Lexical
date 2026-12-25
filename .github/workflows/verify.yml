@@ -15,19 +15,15 @@ concurrency:
 
 jobs:
   test:
-    name: ${{ matrix.tests }}-${{ matrix.runner }}
-    runs-on: ${{ matrix.runner }}
+    name: ${{ matrix.tests }}
+    # Tests run on the oldest iOS that the app supports. The xcode-27 machines
+    # are too slow for a simulator: even Apple's Settings app doesn't open there.
+    runs-on: macos-26
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - tests: LexicalCoreTests
-            runner: xcode-27
-          # The oldest iOS that the app supports. The xcode-27 machines are too
-          # slow for app tests: even Apple's Settings app doesn't open there.
-          - tests: LexicalUITests
-            runner: macos-26
+        tests: [LexicalCoreTests, LexicalUITests]
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -67,23 +63,11 @@ jobs:
         if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
         run: perl -e 'alarm 120; exec @ARGV' xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
 
-      - name: Print small screenshots
-        if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
-        run: |
-          mkdir Small
-          for FILE in Screenshots/*.png; do
-            sips -Z 1000 -s format jpeg -s formatOptions 60 "$FILE" --out Small > /dev/null
-          done
-          cp Screenshots/manifest.json Small
-          echo "SCREENSHOTS-BEGIN"
-          tar czf - Small | base64 -b 4000
-          echo "SCREENSHOTS-END"
-
       - name: Save screenshots
         if: ${{ !cancelled() && matrix.tests == 'LexicalUITests' }}
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots-${{ matrix.runner }}
+          name: screenshots
           path: Screenshots
           retention-days: 7
 
