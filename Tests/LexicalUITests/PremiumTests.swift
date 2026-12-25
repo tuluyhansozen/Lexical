@@ -4,7 +4,7 @@ import XCTest
 /// Explore and Premium, as a free learner and as a subscriber.
 final class PremiumTests: AppTestCase {
     func testFreeLearnerOpensOneFamily() {
-        launch(day: 0, resetsStore: true, isPremium: false)
+        launch(day: 0, resetsStore: true)
         finishLevelCheck()
         tap("Close")
         tap("Explore")
@@ -30,7 +30,7 @@ final class PremiumTests: AppTestCase {
         takeScreenshot("Second word", delay: 0.5)
 
         // A week later another family is open, and still only one.
-        launch(day: 7, isPremium: false)
+        launch(day: 7)
         XCTAssertTrue(app.buttons["Explore"].waitForExistence(timeout: 20))
         tap("Explore")
         let family = app.buttons["open-family"].firstMatch
@@ -64,14 +64,14 @@ final class PremiumTests: AppTestCase {
         // The choice is kept, but only counts while Premium lasts.
         launch(day: 0, isPremium: true)
         XCTAssertTrue(app.staticTexts["20, new"].waitForExistence(timeout: 20))
-        launch(day: 0, isPremium: false)
+        launch(day: 0)
         XCTAssertTrue(app.staticTexts["5, new"].waitForExistence(timeout: 20))
     }
 
     func testBuyingPremiumOpensEveryFamily() throws {
         let store = try startTestStore()
         defer { store.clearTransactions() }
-        launch(day: 0, resetsStore: true)
+        launch(day: 0, resetsStore: true, isPremium: nil)
         finishLevelCheck()
         tap("Close")
         tap("Explore")
@@ -89,7 +89,7 @@ final class PremiumTests: AppTestCase {
         XCUIDevice.shared.appearance = .dark
         defer { XCUIDevice.shared.appearance = .light }
         _ = try startTestStore()
-        launch(day: 0, resetsStore: true, isPremium: false)
+        launch(day: 0, resetsStore: true)
         finishLevelCheck()
         tap("Close")
         tap("Explore")
@@ -102,7 +102,7 @@ final class PremiumTests: AppTestCase {
     func testLargestTextSizeOnTheNewScreens() throws {
         _ = try startTestStore()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        launch(day: 0, resetsStore: true, isPremium: false)
+        launch(day: 0, resetsStore: true)
         finishLevelCheck()
         tap("Close")
         tap("Explore")

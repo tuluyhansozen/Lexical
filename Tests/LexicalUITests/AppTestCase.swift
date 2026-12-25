@@ -10,7 +10,8 @@ class AppTestCase: XCTestCase {
         continueAfterFailure = false
     }
 
-    func launch(day: Int, resetsStore: Bool = false, isPremium: Bool? = nil) {
+    /// With no value for `isPremium`, the app asks the App Store.
+    func launch(day: Int, resetsStore: Bool = false, isPremium: Bool? = false) {
         app.terminate()
         let arguments = app.launchArguments.prefix { $0 != "-testStore" }
         app.launchArguments = arguments + [
