@@ -62,27 +62,38 @@ final class PremiumTests: AppTestCase {
     }
 
     func testBuyingPremiumOpensEveryFamily() throws {
-        let store = try SKTestSession(contentsOf: Self.storeURL)
-        store.resetToDefaultState()
-        store.clearTransactions()
-        store.disableDialogs = true
-
+        let store = try startTestStore()
+        defer { store.clearTransactions() }
         launch(day: 0, resetsStore: true)
         finishLevelCheck()
         tap("Close")
         tap("Explore")
         tap("locked-family")
-        let yearly = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Yearly'")).firstMatch
-        XCTAssertTrue(yearly.waitForExistence(timeout: 20), "The plans didn't load")
+        waitForPlans()
         takeScreenshot("Premium offer", delay: 1)
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Subscribe' OR label BEGINSWITH 'Try'")).firstMatch.tap()
+        subscribeButton.tap()
 
         XCTAssertTrue(app.buttons["open-family"].firstMatch.waitForExistence(timeout: 20))
         XCTAssertTrue(app.buttons["locked-family"].waitForNonExistence(timeout: 20))
         takeScreenshot("Explore after buying")
     }
 
-    func testLargestTextSizeOnTheNewScreens() {
+    func testDarkModeOnTheNewScreens() throws {
+        XCUIDevice.shared.appearance = .dark
+        defer { XCUIDevice.shared.appearance = .light }
+        _ = try startTestStore()
+        launch(day: 0, resetsStore: true, isPremium: false)
+        finishLevelCheck()
+        tap("Close")
+        tap("Explore")
+        takeScreenshot("Dark, Explore", delay: 0.5)
+        tap("locked-family")
+        waitForPlans()
+        takeScreenshot("Dark, Premium offer", delay: 1)
+    }
+
+    func testLargestTextSizeOnTheNewScreens() throws {
+        _ = try startTestStore()
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         launch(day: 0, resetsStore: true, isPremium: false)
         finishLevelCheck()
@@ -94,6 +105,27 @@ final class PremiumTests: AppTestCase {
         tap("Today")
         tap("Settings")
         takeScreenshot("Largest text, Settings", delay: 0.5)
+        tap("Get Premium")
+        waitForPlans()
+        XCTAssertTrue(subscribeButton.isHittable)
+        takeScreenshot("Largest text, Premium offer", delay: 1)
+    }
+
+    private var subscribeButton: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Subscribe'")).firstMatch
+    }
+
+    private func waitForPlans() {
+        let yearly = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Yearly'")).firstMatch
+        XCTAssertTrue(yearly.waitForExistence(timeout: 20), "The plans didn't load")
+    }
+
+    private func startTestStore() throws -> SKTestSession {
+        let store = try SKTestSession(contentsOf: Self.storeURL)
+        store.resetToDefaultState()
+        store.clearTransactions()
+        store.disableDialogs = true
+        return store
     }
 
     private static let storeURL = URL(filePath: #filePath)

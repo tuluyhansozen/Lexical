@@ -17,7 +17,6 @@ struct FamilyRow: View {
                 Text(store.catalog.words(in: family).map(\.text), format: .list(type: .and, width: .narrow))
                     .font(.subheadline)
                     .foregroundStyle(Color(.softInk))
-                    .lineLimit(1)
             }
             if isLocked {
                 Spacer()

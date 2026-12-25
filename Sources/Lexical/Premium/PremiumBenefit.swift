@@ -17,6 +17,7 @@ struct PremiumBenefit: View {
             Image(systemName: systemImage)
                 .foregroundStyle(Color(.accent))
         }
+        .labelReservedIconWidth(28)
         .accessibilityElement(children: .combine)
     }
 }

@@ -10,9 +10,9 @@ struct PremiumView: View {
 
     var body: some View {
         SubscriptionStoreView(productIDs: Premium.productIDs) {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 16) {
                 Text("Learn more words with Premium")
-                    .font(.system(.largeTitle, design: .serif, weight: .semibold))
+                    .font(.system(.title, design: .serif, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
                 PremiumBenefit(
                     title: "Every word family",
@@ -28,10 +28,11 @@ struct PremiumView: View {
                     .foregroundStyle(Color(.softInk))
             }
             .foregroundStyle(Color(.ink))
+            // Without this the store shortens the text to save height.
+            .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(24)
-            .padding(.top, 32)
-            .containerBackground(Color(.paper), for: .subscriptionStore)
+            .containerBackground(Color(.paper), for: .subscriptionStoreFullHeight)
         }
         .subscriptionStoreControlStyle(.prominentPicker)
         .subscriptionStoreButtonLabel(.multiline)
