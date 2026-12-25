@@ -73,18 +73,6 @@ jobs:
         timeout-minutes: 2
         run: xcrun xcresulttool export attachments --path Tests.xcresult --output-path Screenshots
 
-      - name: TEMPORARY print small screenshots
-        if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
-        run: |
-          mkdir Small
-          for FILE in Screenshots/*.png; do
-            sips -Z 1000 -s format jpeg -s formatOptions 60 "$FILE" --out Small > /dev/null
-          done
-          cp Screenshots/manifest.json Small
-          echo "SCREENSHOTS-BEGIN"
-          tar czf - Small | base64 -b 4000
-          echo "SCREENSHOTS-END"
-
       - name: Save screenshots
         if: ${{ !cancelled() && startsWith(matrix.tests, 'LexicalUITests') }}
         uses: actions/upload-artifact@v4
