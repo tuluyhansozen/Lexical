@@ -5,13 +5,12 @@ import SwiftUI
 /// review time each choice leads to.
 struct NewWordsChoice: View {
     @Environment(LearningStore.self) private var store
-    @Environment(Saver.self) private var saver
 
     var body: some View {
         Form {
             Section {
                 ForEach(Limits.premiumNewWordsChoices, id: \.self) { count in
-                    choice(count)
+                    NewWordsOption(count: count)
                 }
             } footer: {
                 Text("""
@@ -26,29 +25,5 @@ struct NewWordsChoice: View {
         .background(Color(.paper))
         .navigationTitle("New Words per Day")
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private func choice(_ count: Int) -> some View {
-        let isChosen = count == store.newWordsPerDay
-        return Button {
-            saver.save { try store.setNewWordsPerDay(count) }
-        } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("\(count) words")
-                        .foregroundStyle(Color(.ink))
-                    Text("About \(store.reviewMinutes(forNewWordsPerDay: count)) minutes of reviews a day")
-                        .font(.subheadline)
-                        .foregroundStyle(Color(.softInk))
-                }
-                Spacer()
-                if isChosen {
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(Color(.accent))
-                        .accessibilityHidden(true)
-                }
-            }
-        }
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
