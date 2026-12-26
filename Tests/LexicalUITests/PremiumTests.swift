@@ -100,7 +100,7 @@ final class PremiumTests: AppTestCase {
 
     private func openExploreAsNewLearner(isPremium: Bool? = false, usesLargestText: Bool = false) {
         launch(day: 0, resetsStore: true, isPremium: isPremium, usesLargestText: usesLargestText)
-        finishLevelCheck()
+        finishOnboarding()
         tap("Close")
         tap("Explore")
     }

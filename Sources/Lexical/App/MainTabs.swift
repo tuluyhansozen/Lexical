@@ -11,6 +11,9 @@ struct MainTabs: View {
             Tab("Explore", systemImage: "leaf") {
                 ExploreView()
             }
+            Tab("Read", systemImage: "book") {
+                ReadView()
+            }
             Tab("My Words", systemImage: "text.book.closed") {
                 MyWordsView()
             }

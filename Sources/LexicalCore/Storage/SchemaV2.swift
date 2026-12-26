@@ -1,13 +1,7 @@
 import Foundation
 import SwiftData
 
-typealias LearnerProfile = SchemaV2.LearnerProfile
-typealias WordEntry = SchemaV1.WordEntry
-typealias ReviewRecord = SchemaV1.ReviewRecord
-
-/// The current stored format. It adds the number of new words a day. Once
-/// released it must not change: a new format gets its own schema and a
-/// migration stage, so updates keep all progress.
+/// The second stored format. It adds the number of new words a day.
 enum SchemaV2: VersionedSchema {
     static var versionIdentifier: Schema.Version { Schema.Version(2, 0, 0) }
 

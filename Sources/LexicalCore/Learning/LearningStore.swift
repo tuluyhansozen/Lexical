@@ -18,10 +18,13 @@ public final class LearningStore {
     /// Only words that are in the catalog. See `load()`.
     var entries: [Int: WordEntry] = [:]
     var reviews: [ReviewRecord] = []
+    /// Newest first, like `articles`.
+    var savedArticles: [SavedArticle] = []
+    public internal(set) var articles: [Article] = []
 
     @ObservationIgnored let calendar: Calendar
-    @ObservationIgnored private let context: ModelContext
-    @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored let context: ModelContext
+    @ObservationIgnored let now: () -> Date
 
     public init(
         catalog: WordCatalog,
@@ -75,15 +78,22 @@ public final class LearningStore {
         try save { profile?.reminderMinute = minute }
     }
 
+    public func setInterests(_ interests: Set<Interest>) throws {
+        try save { profile?.interestValues = interests.map(\.rawValue).sorted() }
+    }
+
     public func deleteAllData() throws {
         // Includes the words that are no longer in the catalog.
         let savedEntries = try context.fetch(FetchDescriptor<WordEntry>())
         try save {
             savedEntries.forEach(context.delete)
             reviews.forEach(context.delete)
+            savedArticles.forEach(context.delete)
             if let profile { context.delete(profile) }
             entries = [:]
             reviews = []
+            savedArticles = []
+            articles = []
             profile = nil
         }
     }
@@ -143,6 +153,17 @@ public final class LearningStore {
     /// the day counts, so repeating a forgotten word does not change the plan.
     public func review(_ word: Word, rating: Rating, seconds: Double) throws {
         guard let entry = entries[word.id], isDue(entry) else { return }
+        try record(rating, for: entry, seconds: seconds)
+    }
+
+    /// Records an answer from the recall check after an article. It counts as a
+    /// review even if the word is not due yet, but only once a day.
+    public func reviewAfterReading(_ word: Word, rating: Rating, seconds: Double) throws {
+        guard countsAfterReading(word), let entry = entries[word.id] else { return }
+        try record(rating, for: entry, seconds: seconds)
+    }
+
+    private func record(_ rating: Rating, for entry: WordEntry, seconds: Double) throws {
         let gapDays = gapDays(of: entry)
         try save {
             if entry.status == .alreadyKnown, rating != .again {
@@ -163,7 +184,7 @@ public final class LearningStore {
             if rating == .again { moveLevel(by: -Limits.levelStepDown) }
 
             let record = ReviewRecord(
-                wordID: word.id,
+                wordID: entry.wordID,
                 rating: rating,
                 reviewedAt: now(),
                 gapDays: gapDays,
@@ -229,7 +250,7 @@ public final class LearningStore {
     }
 
     /// Applies a change and writes it to disk. If writing fails, the change is undone.
-    private func save(_ change: () -> Void) throws {
+    func save(_ change: () -> Void) throws {
         change()
         do {
             try context.save()
@@ -251,5 +272,9 @@ public final class LearningStore {
             uniquingKeysWith: { first, _ in first }
         )
         reviews = try context.fetch(FetchDescriptor<ReviewRecord>(sortBy: [SortDescriptor(\.reviewedAt)]))
+        savedArticles = try context.fetch(
+            FetchDescriptor<SavedArticle>(sortBy: [SortDescriptor(\.receivedAt, order: .reverse)])
+        )
+        articles = try savedArticles.map { try JSONDecoder().decode(Article.self, from: $0.content) }
     }
 }

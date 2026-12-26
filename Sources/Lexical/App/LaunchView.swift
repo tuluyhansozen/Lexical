@@ -11,6 +11,7 @@ struct LaunchView: View {
                 .environment(store)
                 .environment(launch.speaker)
                 .environment(launch.premium)
+                .environment(launch.articles)
                 .task { await launch.premium.followChanges() }
         case .failed:
             LaunchFailedView(retry: launch.open)

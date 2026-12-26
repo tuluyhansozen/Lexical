@@ -12,7 +12,7 @@ struct ReviewCard: View {
         if store.asksForTyping(word) {
             TypingCard(word: word, onAnswer: answer)
         } else {
-            RecallCard(word: word) {
+            RecallCard(word: word, example: word.examples.first) {
                 if store.isDue(word), store.status(of: word) != .alreadyKnown {
                     RatingButtons(word: word, onRate: answer)
                 } else {

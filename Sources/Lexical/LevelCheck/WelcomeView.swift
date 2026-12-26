@@ -1,12 +1,17 @@
+import LexicalCore
 import SwiftUI
 
+/// Leads a new learner through the level check and the choice of interests.
 struct WelcomeView: View {
-    let onFinish: (Int) -> Void
+    let onFinish: (_ rank: Int, _ interests: Set<Interest>) -> Void
     @State private var isChecking = false
+    @State private var rank: Int?
 
     var body: some View {
-        if isChecking {
-            LevelCheckView(onFinish: onFinish)
+        if let rank {
+            InterestsStep { onFinish(rank, $0) }
+        } else if isChecking {
+            LevelCheckView { rank = $0 }
         } else {
             CardScreen {
                 VStack(alignment: .leading, spacing: 20) {
