@@ -38,5 +38,29 @@
 		<key>licenseURL</key>
 		<string>https://norvig.com/ngrams/</string>
 	</dict>
+	<dict>
+		<key>id</key>
+		<string>cefr-j</string>
+		<key>title</key>
+		<string>CEFR-J Wordlist</string>
+		<key>notice</key>
+		<string>Articles are kept at the learner’s level with the CEFR-J Wordlist Version 1.5, compiled by Yukio Tono, Tokyo University of Foreign Studies, retrieved from http://www.cefr-j.org/download.html.</string>
+		<key>license</key>
+		<string>Free to use with this credit</string>
+		<key>licenseURL</key>
+		<string>https://github.com/openlanguageprofiles/olp-en-cefrj</string>
+	</dict>
+	<dict>
+		<key>id</key>
+		<string>octanove</string>
+		<key>title</key>
+		<string>Octanove Vocabulary Profile</string>
+		<key>notice</key>
+		<string>Articles at the levels C1 and C2 also use the Octanove Vocabulary Profile C1/C2 Version 1.0 by Octanove Labs. Changes: combined with the CEFR-J Wordlist into one list by level, which is available under the same license.</string>
+		<key>license</key>
+		<string>Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)</string>
+		<key>licenseURL</key>
+		<string>https://creativecommons.org/licenses/by-sa/4.0/</string>
+	</dict>
 </array>
 </plist>

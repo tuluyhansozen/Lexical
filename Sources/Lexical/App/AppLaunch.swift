@@ -12,12 +12,14 @@ final class AppLaunch {
     private(set) var state = State.failed
     let speaker: Speaker
     let premium: Premium
+    let articles: ArticleService
     private let options: LaunchOptions
 
     init(options: LaunchOptions) {
         self.options = options
         speaker = Speaker(isMuted: options.isMuted)
         premium = Premium(fixedValue: options.isPremium)
+        articles = ArticleService(server: options.server)
         open()
     }
 

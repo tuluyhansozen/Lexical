@@ -38,9 +38,13 @@ struct RootView: View {
         }
     }
 
-    /// Opens the first word right after the level check.
-    private func start(at rank: Int) {
-        if saver.save({ try store.setLevel(rank: rank) }) { openRoutine() }
+    /// Opens the first word right after the learner's first choices.
+    private func start(at rank: Int, interests: Set<Interest>) {
+        let isSaved = saver.save {
+            try store.setLevel(rank: rank)
+            try store.setInterests(interests)
+        }
+        if isSaved { openRoutine() }
     }
 
     private func openRoutine() {

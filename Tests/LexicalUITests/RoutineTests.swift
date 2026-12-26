@@ -4,7 +4,7 @@ import XCTest
 final class RoutineTests: AppTestCase {
     func testDailyRoutineAcrossSkippedDays() {
         launch(day: 0, resetsStore: true)
-        finishLevelCheck()
+        finishOnboarding()
         takeScreenshot("New word")
         learnFiveWords(takesScreenshots: true)
         XCTAssertTrue(app.staticTexts["That's it for today"].waitForExistence(timeout: 5))
@@ -36,7 +36,7 @@ final class RoutineTests: AppTestCase {
 
     func testTypingAWordAfterALongGap() {
         launch(day: 0, resetsStore: true)
-        finishLevelCheck()
+        finishOnboarding()
         learnFiveWords()
 
         for day in [1, 20] {
@@ -56,7 +56,9 @@ final class RoutineTests: AppTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
         field.tap()
         field.typeText("wrong")
-        XCTAssertEqual(field.value as? String, "wrong")
+        // On a slow machine the letters show up one after the other.
+        let isTyped = expectation(for: NSPredicate(format: "value == 'wrong'"), evaluatedWith: field)
+        wait(for: [isTyped], timeout: 10)
         takeScreenshot("Typing")
         tap("Check")
         XCTAssertTrue(app.staticTexts["This one comes back in a moment"].waitForExistence(timeout: 5))
@@ -67,7 +69,7 @@ final class RoutineTests: AppTestCase {
 
     func testLargestTextSizeKeepsEveryButtonInReach() {
         launch(day: 0, resetsStore: true, usesLargestText: true)
-        finishLevelCheck()
+        finishOnboarding()
         XCTAssertTrue(app.buttons["Learn This Word"].isHittable)
         XCTAssertTrue(app.buttons["Skip"].isHittable)
         takeScreenshot("Largest text")
@@ -82,7 +84,7 @@ final class RoutineTests: AppTestCase {
 
     func testRemovingAWordAndDeletingData() {
         launch(day: 0, resetsStore: true)
-        finishLevelCheck()
+        finishOnboarding()
         tap("Learn This Word")
         tap("Close")
 
@@ -96,26 +98,13 @@ final class RoutineTests: AppTestCase {
         tap("Today")
         tap("Settings")
         takeScreenshot("Settings")
-        app.swipeUp()
+        scroll(to: "Delete My Data")
         tap("Delete My Data")
         tap("Delete Everything")
         XCTAssertTrue(app.buttons["Find My Level"].waitForExistence(timeout: 5))
     }
 
     // MARK: - Steps
-
-    private func learnFiveWords(takesScreenshots: Bool = false) {
-        for _ in 1...5 {
-            tap("Learn This Word")
-        }
-        for recall in 1...10 {
-            XCTAssertTrue(app.buttons["Show Word"].waitForExistence(timeout: 5))
-            if recall == 1, takesScreenshots { takeScreenshot("Practice") }
-            tap("Show Word")
-            if recall == 1, takesScreenshots { takeScreenshot("Practice back", delay: 0.6) }
-            tap("Got It")
-        }
-    }
 
     /// Forgets the first word, which has to come back at the end.
     private func reviewWords(count: Int, takesScreenshots: Bool = false) {

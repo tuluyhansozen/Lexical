@@ -14,15 +14,20 @@ struct PremiumView: View {
                 Text("Learn more words with Premium")
                     .font(.serifTitle)
                     .accessibilityAddTraits(.isHeader)
-                PremiumBenefit(
+                IconRow(
                     title: "Every word family",
                     detail: "Open them all, not just one a week.",
                     systemImage: "point.3.connected.trianglepath.dotted"
                 )
-                PremiumBenefit(
+                IconRow(
                     title: "Up to \(Limits.premiumNewWordsChoices.max() ?? 0) new words a day",
                     detail: "Choose the number that fits your time.",
                     systemImage: "sparkles"
+                )
+                IconRow(
+                    title: "A new article every day",
+                    detail: "Instead of one a week. Earlier ones stay open.",
+                    systemImage: "book"
                 )
                 Text("If you stop, you keep every word you've added.")
                     .foregroundStyle(Color(.softInk))

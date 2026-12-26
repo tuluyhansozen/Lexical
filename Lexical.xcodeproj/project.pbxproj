@@ -10,6 +10,7 @@
 		1E0C00000000000000000020 /* LexicalCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1E0C00000000000000000201 /* LexicalCore.framework */; };
 		1E0C00000000000000000021 /* LexicalCore.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 1E0C00000000000000000201 /* LexicalCore.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		1E0C00000000000000000022 /* LexicalCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1E0C00000000000000000201 /* LexicalCore.framework */; };
+		1E0C00000000000000000040 /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = 1E0C00000000000000000042 /* Auth */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -67,6 +68,7 @@
 		1E0C00000000000000000012 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		1E0C00000000000000000013 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		1E0C00000000000000000014 /* Premium.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Premium.storekit; sourceTree = "<group>"; };
+		1E0C00000000000000000015 /* Lexical.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Lexical.entitlements; sourceTree = "<group>"; };
 		1E0C00000000000000000501 /* LexicalTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LexicalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -104,6 +106,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1E0C00000000000000000020 /* LexicalCore.framework in Frameworks */,
+				1E0C00000000000000000040 /* Auth in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -188,6 +191,7 @@
 				1E0C00000000000000000012 /* Debug.xcconfig */,
 				1E0C00000000000000000013 /* Release.xcconfig */,
 				1E0C00000000000000000014 /* Premium.storekit */,
+				1E0C00000000000000000015 /* Lexical.entitlements */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -213,6 +217,9 @@
 				1E0C00000000000000000102 /* Lexical */,
 			);
 			name = Lexical;
+			packageProductDependencies = (
+				1E0C00000000000000000042 /* Auth */,
+			);
 			productName = Lexical;
 			productReference = 1E0C00000000000000000101 /* Lexical.app */;
 			productType = "com.apple.product-type.application";
@@ -327,6 +334,9 @@
 			);
 			mainGroup = 1E0C00000000000000000002;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				1E0C00000000000000000041 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1E0C00000000000000000003 /* Products */;
 			projectDirPath = "";
@@ -460,6 +470,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "$(APP_ENTITLEMENTS)";
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_NAME)";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -481,6 +492,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "$(APP_ENTITLEMENTS)";
 				ENABLE_PREVIEWS = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "$(APP_NAME)";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -637,6 +649,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		1E0C00000000000000000041 /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/supabase/supabase-swift.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.56.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1E0C00000000000000000042 /* Auth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 1E0C00000000000000000041 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Auth;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 1E0C00000000000000000001 /* Project object */;
 }

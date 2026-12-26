@@ -12,13 +12,20 @@ struct PremiumTests {
 
     private let store: SKTestSession
 
-    init() throws {
+    init() async throws {
         let project = URL(filePath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         store = try SKTestSession(contentsOf: project.appending(path: "Config/Premium.storekit"))
         store.resetToDefaultState()
-        store.clearTransactions()
         store.disableDialogs = true
+        // Clearing takes a moment and doesn't always work at the first try. With
+        // nothing to clear it could still remove this test's own purchase.
+        let premium = Premium()
+        try await wait {
+            await premium.refresh()
+            if premium.isActive { store.clearTransactions() }
+            return !premium.isActive
+        }
     }
 
     @Test(arguments: [PremiumTests.yearly, PremiumTests.monthly])
