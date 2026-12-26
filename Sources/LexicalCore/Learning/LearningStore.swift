@@ -15,6 +15,7 @@ public final class LearningStore {
     public var isPremium = false
 
     var profile: LearnerProfile?
+    /// Only words that are in the catalog. See `load()`.
     var entries: [Int: WordEntry] = [:]
     var reviews: [ReviewRecord] = []
     /// Newest first, like `articles`.
@@ -82,8 +83,10 @@ public final class LearningStore {
     }
 
     public func deleteAllData() throws {
+        // Includes the words that are no longer in the catalog.
+        let savedEntries = try context.fetch(FetchDescriptor<WordEntry>())
         try save {
-            entries.values.forEach(context.delete)
+            savedEntries.forEach(context.delete)
             reviews.forEach(context.delete)
             savedArticles.forEach(context.delete)
             if let profile { context.delete(profile) }
@@ -258,10 +261,14 @@ public final class LearningStore {
         }
     }
 
+    /// A word that an update took out of the catalog can't be shown, so it must
+    /// not count as due either. Its progress stays saved in case it returns.
     private func load() throws {
         profile = try context.fetch(FetchDescriptor<LearnerProfile>()).first
         entries = try Dictionary(
-            context.fetch(FetchDescriptor<WordEntry>()).map { ($0.wordID, $0) },
+            context.fetch(FetchDescriptor<WordEntry>())
+                .filter { catalog[$0.wordID] != nil }
+                .map { ($0.wordID, $0) },
             uniquingKeysWith: { first, _ in first }
         )
         reviews = try context.fetch(FetchDescriptor<ReviewRecord>(sortBy: [SortDescriptor(\.reviewedAt)]))

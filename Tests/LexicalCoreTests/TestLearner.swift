@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 final class TestLearner {
     private(set) var store: LearningStore
-    private let catalog: WordCatalog
+    private var catalog: WordCatalog
     private let url: URL
     private let clock: Clock
 
@@ -30,8 +30,10 @@ final class TestLearner {
 
     var now: Date { clock.now }
 
-    /// Closes the app and opens it again with the same file.
-    func restart() throws {
+    /// Closes the app and opens it again with the same file. An update can
+    /// bring a new word list.
+    func restart(updatingTo newCatalog: WordCatalog? = nil) throws {
+        if let newCatalog { catalog = newCatalog }
         store = try Self.open(catalog, url, clock)
     }
 

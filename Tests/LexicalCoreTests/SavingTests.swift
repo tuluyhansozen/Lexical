@@ -55,6 +55,36 @@ struct SavingTests {
         #expect(learner.store.reviews.isEmpty)
     }
 
+    @Test func removedWordsTakeUpNoReviews() throws {
+        let learner = try TestLearner()
+        try learner.store.setMinutesPerDay(30)
+        for _ in 1...8 {
+            for _ in 1...5 { try learner.learnNewWord() }
+            learner.skip(days: 1)
+        }
+        // 5 minutes fit 37 reviews, as many as there are removed words.
+        try learner.store.setMinutesPerDay(5)
+        try learner.restart(updatingTo: .withoutTheFirst37Words)
+        #expect(Set(learner.store.todaysReviews.map(\.id)) == [38, 39, 40])
+        #expect(learner.store.count(of: .learning) == 3)
+        #expect(learner.store.dueTomorrow == 0)
+        #expect(learner.store.newWords.count == 5)
+
+        // Their progress is still there if they return.
+        try learner.restart(updatingTo: .test())
+        #expect(learner.store.count(of: .learning) == 40)
+    }
+
+    @Test func deletingRemovesTheProgressOfRemovedWordsToo() throws {
+        let learner = try TestLearner()
+        try learner.learnNewWord()
+        try learner.restart(updatingTo: .withoutTheFirst37Words)
+        try learner.store.deleteAllData()
+
+        try learner.restart(updatingTo: .test())
+        #expect(learner.store.entries.isEmpty)
+    }
+
     @Test func aNewLearnerHasNoProfile() throws {
         let learner = try TestLearner(levelRank: nil)
         #expect(!learner.store.hasLearner)
@@ -83,4 +113,8 @@ struct SavingTests {
         #expect(added == 24 * 5)
         #expect(learner.store.count(of: .learning) + learner.store.count(of: .known) == added)
     }
+}
+
+private extension WordCatalog {
+    static let withoutTheFirst37Words = WordCatalog(words: (38...200).map { .test(id: $0) })
 }
