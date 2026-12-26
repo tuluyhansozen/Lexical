@@ -10,9 +10,9 @@ struct ReviewCard: View {
 
     var body: some View {
         if store.asksForTyping(word) {
-            TypingCard(word: word, onAnswer: answer)
+            TypingCard(word: word, example: example, onAnswer: answer)
         } else {
-            RecallCard(word: word, example: word.examples.first) {
+            RecallCard(word: word, example: example) {
                 if store.isDue(word), store.status(of: word) != .alreadyKnown {
                     RatingButtons(word: word, onRate: answer)
                 } else {
@@ -20,6 +20,10 @@ struct ReviewCard: View {
                 }
             }
         }
+    }
+
+    private var example: Example? {
+        store.example(for: word)
     }
 
     private func answer(_ rating: Rating) {

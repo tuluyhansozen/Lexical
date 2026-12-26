@@ -95,6 +95,27 @@ struct ReviewingTests {
         for (first, second) in zip(asked, asked.dropFirst()) { #expect(first != second) }
     }
 
+    @Test func examplesTakeTurnsForRecallingAndForTyping() throws {
+        let learner = try TestLearner()
+        let word = try #require(learner.store.newWords.first)
+        try learner.store.add(word)
+        #expect(learner.store.example(for: word) == word.examples[0])
+        try learner.store.recordPractice(word, recalled: true)
+        #expect(learner.store.example(for: word) == word.examples[1])
+        try learner.practice(word)
+
+        var shown: [Example?] = []
+        for _ in 1...8 {
+            learner.skip(days: try daysToNextReview(of: word, learner))
+            shown.append(learner.store.example(for: word))
+            try learner.review(word, .good)
+        }
+        for reviews in [stride(from: 0, to: 8, by: 2), stride(from: 1, to: 8, by: 2)] {
+            let examples = reviews.map { shown[$0] }
+            #expect(zip(examples, examples.dropFirst()).allSatisfy { $0 != $1 })
+        }
+    }
+
     @Test func reviewsAreCappedByTheDailyTimeAndSpreadOut() throws {
         let learner = try TestLearner()
         try learner.store.setMinutesPerDay(5)

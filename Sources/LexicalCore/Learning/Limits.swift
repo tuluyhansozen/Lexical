@@ -17,12 +17,6 @@ public enum Limits {
     /// With fewer, articles would soon repeat themselves.
     public static let fewestInterests = 3
 
-    /// The level that articles are written at, by the rank of the words that
-    /// the learner is offered.
-    static let articleLevels: [(highestRank: Int, level: String)] = [
-        (4_500, "B1"), (8_000, "B2"), (14_000, "C1"), (.max, "C2")
-    ]
-
     /// Reviews a day that each new word a day leads to after a year, from a
     /// simulation with the app's scheduler.
     static let reviewsPerDailyNewWord = 7

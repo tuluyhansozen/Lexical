@@ -4,47 +4,11 @@
 <array>
 	<dict>
 		<key>id</key>
-		<string>wiktionary</string>
-		<key>title</key>
-		<string>Wiktionary</string>
-		<key>notice</key>
-		<string>Definitions, pronunciations (IPA), parts of speech, and synonyms are derived from Wiktionary (https://en.wiktionary.org), by Wiktionary contributors, extracted with wiktextract and published by Kaikki.org (Tatu Ylonen). Changes: entries were selected, trimmed, and normalized. The derived word data is available under the same license.</string>
-		<key>license</key>
-		<string>Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)</string>
-		<key>licenseURL</key>
-		<string>https://creativecommons.org/licenses/by-sa/4.0/</string>
-	</dict>
-	<dict>
-		<key>id</key>
-		<string>tatoeba</string>
-		<key>title</key>
-		<string>Tatoeba</string>
-		<key>notice</key>
-		<string>Some example sentences come from the Tatoeba Project (https://tatoeba.org), by Tatoeba contributors. Changes: whitespace normalized and target words located.</string>
-		<key>license</key>
-		<string>Creative Commons Attribution 2.0 France (CC BY 2.0 FR)</string>
-		<key>licenseURL</key>
-		<string>https://creativecommons.org/licenses/by/2.0/fr/</string>
-	</dict>
-	<dict>
-		<key>id</key>
-		<string>norvig</string>
-		<key>title</key>
-		<string>Word frequency data</string>
-		<key>notice</key>
-		<string>Word frequency ranks are derived from the single-word counts published by Peter Norvig (https://norvig.com/ngrams/), computed from the Google Web Trillion Word Corpus.</string>
-		<key>license</key>
-		<string>As published at norvig.com/ngrams</string>
-		<key>licenseURL</key>
-		<string>https://norvig.com/ngrams/</string>
-	</dict>
-	<dict>
-		<key>id</key>
 		<string>cefr-j</string>
 		<key>title</key>
 		<string>CEFR-J Wordlist</string>
 		<key>notice</key>
-		<string>Articles are kept at the learner’s level with the CEFR-J Wordlist Version 1.5, compiled by Yukio Tono, Tokyo University of Foreign Studies, retrieved from http://www.cefr-j.org/download.html.</string>
+		<string>The levels of the words, and of the words in articles, come from the CEFR-J Wordlist Version 1.5, compiled by Yukio Tono, Tokyo University of Foreign Studies, retrieved from http://www.cefr-j.org/download.html.</string>
 		<key>license</key>
 		<string>Free to use with this credit</string>
 		<key>licenseURL</key>
@@ -56,7 +20,41 @@
 		<key>title</key>
 		<string>Octanove Vocabulary Profile</string>
 		<key>notice</key>
-		<string>Articles at the levels C1 and C2 also use the Octanove Vocabulary Profile C1/C2 Version 1.0 by Octanove Labs. Changes: combined with the CEFR-J Wordlist into one list by level, which is available under the same license.</string>
+		<string>The levels C1 and C2 come from the Octanove Vocabulary Profile C1/C2 Version 1.0 by Octanove Labs. Changes: words were selected, and combined with the CEFR-J Wordlist into one list by level, which is available under the same license.</string>
+		<key>license</key>
+		<string>Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)</string>
+		<key>licenseURL</key>
+		<string>https://creativecommons.org/licenses/by-sa/4.0/</string>
+	</dict>
+	<dict>
+		<key>id</key>
+		<string>cmudict</string>
+		<key>title</key>
+		<string>CMU Pronouncing Dictionary</string>
+		<key>notice</key>
+		<string>Pronunciations are based on the CMU Pronouncing Dictionary. Changes: words were selected, written in phonetic symbols and corrected by hand.
+
+Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer. The contents of this file are deemed to be source code.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY CARNEGIE MELLON UNIVERSITY ``AS IS'' AND ANY EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL CARNEGIE MELLON UNIVERSITY NOR ITS EMPLOYEES BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.</string>
+		<key>license</key>
+		<string>BSD 2-Clause License</string>
+		<key>licenseURL</key>
+		<string>https://github.com/cmusphinx/cmudict/blob/master/LICENSE</string>
+	</dict>
+	<dict>
+		<key>id</key>
+		<string>wordfreq</string>
+		<key>title</key>
+		<string>wordfreq</string>
+		<key>notice</key>
+		<string>The order of the words within a level follows how common they are according to wordfreq by Robyn Speer. Changes: only the order is used.</string>
 		<key>license</key>
 		<string>Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)</string>
 		<key>licenseURL</key>

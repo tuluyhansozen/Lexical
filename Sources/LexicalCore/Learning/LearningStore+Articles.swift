@@ -27,10 +27,9 @@ extension LearningStore {
         Set((profile?.interestValues ?? []).compactMap(Interest.init(rawValue:)))
     }
 
-    /// The level that the next article is written at.
+    /// The level that the next article is written at: that of the words on offer.
     public var articleLevel: String {
-        let rank = levelRank ?? 0
-        return Limits.articleLevels.first { rank <= $0.highestRank }?.level ?? "C2"
+        catalog.level(atRank: levelRank ?? 0) ?? "B1"
     }
 
     /// When the next article can be written, or nil if that is now.
