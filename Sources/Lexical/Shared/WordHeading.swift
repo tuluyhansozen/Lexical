@@ -1,7 +1,7 @@
 import LexicalCore
 import SwiftUI
 
-/// The word with its pronunciation and a button that reads it aloud.
+/// The word with its kind, its pronunciation and a button that reads it aloud.
 struct WordHeading: View {
     @Environment(Speaker.self) private var speaker
     let word: Word
@@ -13,9 +13,9 @@ struct WordHeading: View {
                     .font(.largeSerifTitle)
                     .foregroundStyle(Color(.ink))
                     .accessibilityAddTraits(.isHeader)
-                Text(word.pronunciation)
+                Text("\(Text(word.type.rawValue).italic())  \(word.pronunciation)")
                     .foregroundStyle(Color(.softInk))
-                    .accessibilityHidden(true)
+                    .accessibilityLabel(word.type.rawValue)
             }
             Spacer()
             Button("Listen", systemImage: "speaker.wave.2.fill") {

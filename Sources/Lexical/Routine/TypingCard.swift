@@ -5,8 +5,11 @@ import SwiftUI
 struct TypingCard: View {
     @Environment(Speaker.self) private var speaker
     let word: Word
+    let example: Example?
     let onAnswer: (Rating) -> Void
     @State private var typed = ""
+    /// A word that fits as well, but isn't the one to learn.
+    @State private var similarWord: String?
     @State private var result: TypedAnswer?
     @FocusState private var isFieldFocused: Bool
 
@@ -14,7 +17,7 @@ struct TypingCard: View {
         CardScreen {
             VStack(alignment: .leading, spacing: 20) {
                 WordMeaning(word: word)
-                if let example = word.examples.first {
+                if let example {
                     ExampleText(example: example, hidesWord: result == nil)
                 }
                 Divider()
@@ -28,6 +31,10 @@ struct TypingCard: View {
                         .submitLabel(.done)
                         .focused($isFieldFocused)
                         .onSubmit(check)
+                    if let similarWord {
+                        Text("“\(similarWord)” fits too. Which other word do you know?")
+                            .foregroundStyle(Color(.softInk))
+                    }
                 }
             }
             .cardSurface()
@@ -47,6 +54,12 @@ struct TypingCard: View {
 
     private func check() {
         guard !typed.isEmpty else { return }
+        guard !word.isSimilar(to: typed) else {
+            similarWord = typed
+            typed = ""
+            isFieldFocused = true
+            return
+        }
         show(TypedAnswer(typed, for: word))
     }
 

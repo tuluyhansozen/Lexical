@@ -5,15 +5,20 @@ import Testing
 struct WordCatalogTests {
     @Test func builtInWordsAreComplete() throws {
         let words = try WordCatalog.builtIn().words
-        #expect(words.count > 1_900)
+        #expect(words.count >= 2_000)
         #expect(Set(words.map(\.id)).count == words.count)
         #expect(Set(words.map(\.text)).count == words.count)
 
+        let levels = words.map(\.level)
+        #expect(Set(levels) == ["B1", "B2", "C1", "C2"])
+        #expect(levels == levels.sorted(), "Harder levels come later")
+
         for word in words {
-            #expect(["A2", "B1", "B2", "C1", "C2"].contains(word.level), "\(word.text)")
-            #expect(!word.pronunciation.isEmpty, "\(word.text)")
+            #expect(word.pronunciation.count > 2, "\(word.text)")
             #expect(!word.meaning.isEmpty, "\(word.text)")
-            #expect(!word.examples.isEmpty, "\(word.text)")
+            #expect(!word.meaning.lowercased().split(separator: " ").contains(Substring(word.text)), "\(word.text)")
+            #expect(!word.isSimilar(to: word.text), "\(word.text)")
+            #expect(word.examples.count == 2, "\(word.text)")
             for example in word.examples {
                 #expect(example.parts.word.lowercased() == word.text.lowercased(), "\(example.text)")
             }
@@ -57,6 +62,27 @@ struct WordCatalogTests {
         let catalog = WordCatalog.test(count: 8, families: [used, .test(id: 2, wordIDs: [2, 3, 7])])
         let ids = catalog.suggestions(from: 10, excluding: [], usedFamilies: [used], limit: 3).map(\.id)
         #expect(ids == [2, 4, 5])
+    }
+
+    @Test func levelIsThatOfTheWordsOnOffer() {
+        let words: [Word] = [.test(id: 1, level: "B1"), .test(id: 2, level: "B2"), .test(id: 3, level: "C1")]
+        let catalog = WordCatalog(words: words)
+        #expect(catalog.level(atRank: 0) == "B1")
+        #expect(catalog.level(atRank: 11) == "B2")
+        #expect(catalog.level(atRank: 30) == "C1")
+        #expect(catalog.level(atRank: 99) == "C1")
+    }
+
+    @Test func meaningChoicesAreOfTheSameKindAndNotSimilar() {
+        let word = Word.test(id: 1, similar: ["word2"])
+        let others: [Word] = [
+            .test(id: 2),
+            .test(id: 3, type: .verb),
+            .test(id: 4, similar: ["word1"]),
+            .test(id: 5),
+            .test(id: 6)
+        ]
+        #expect(WordCatalog(words: [word] + others).meaningChoices(for: word).map(\.id) == [1, 5, 6])
     }
 
     @Test func levelStaysInsideTheList() {

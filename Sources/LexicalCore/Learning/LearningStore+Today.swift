@@ -86,6 +86,16 @@ extension LearningStore {
         return days(from: lastReviewedAt, to: dueAt) >= Limits.typingGapDays && entry.reviewCount.isMultiple(of: 2)
     }
 
+    /// The example to show with a card. The examples take turns, so that the
+    /// learner remembers the word and not one sentence.
+    public func example(for word: Word) -> Example? {
+        guard let entry = entries[word.id], !word.examples.isEmpty else { return word.examples.first }
+        // Every second review is typed. The turn shifts after each pair of
+        // reviews, or typing would always come with the same example.
+        let turn = entry.needsPractice ? entry.practiceCount : entry.reviewCount + entry.reviewCount / 2
+        return word.examples[turn % word.examples.count]
+    }
+
     public var minutesPerDay: Int {
         profile?.minutesPerDay ?? Limits.defaultMinutesPerDay
     }

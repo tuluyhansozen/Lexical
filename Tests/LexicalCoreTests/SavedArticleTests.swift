@@ -30,11 +30,6 @@ struct SavedArticleTests {
         #expect(Set(late).isSubset(of: chosen))
     }
 
-    @Test(arguments: [(10, "B1"), (5_000, "B2"), (9_000, "C1"), (60_000, "C2")])
-    func theLevelFollowsTheWordsOnOffer(rank: Int, level: String) throws {
-        #expect(try TestLearner(levelRank: rank).store.articleLevel == level)
-    }
-
     @Test func onlyTheNewestArticleIsOpenWithoutPremium() throws {
         let learner = try TestLearner()
         let first = try receiveArticle(learner, wordIDs: [1])

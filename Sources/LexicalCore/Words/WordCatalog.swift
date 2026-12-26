@@ -1,6 +1,6 @@
 import Foundation
 
-/// The built-in word list, ordered from the most to the least common word.
+/// The built-in word list, ordered from the easiest to the hardest word.
 public struct WordCatalog: Sendable {
     public let words: [Word]
     /// Every word belongs to one family at most.
@@ -46,6 +46,11 @@ public struct WordCatalog: Sendable {
 
     public subscript(id: Int) -> Word? {
         wordsByID[id]
+    }
+
+    /// The level of the words that are offered from this rank on.
+    func level(atRank rank: Int) -> String? {
+        (words.first { $0.rank >= rank } ?? words.last)?.level
     }
 
     /// Finds a word by its exact spelling, British or American.
