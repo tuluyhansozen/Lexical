@@ -56,7 +56,9 @@ final class RoutineTests: AppTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
         field.tap()
         field.typeText("wrong")
-        XCTAssertEqual(field.value as? String, "wrong")
+        // On a slow machine the letters show up one after the other.
+        let isTyped = expectation(for: NSPredicate(format: "value == 'wrong'"), evaluatedWith: field)
+        wait(for: [isTyped], timeout: 10)
         takeScreenshot("Typing")
         tap("Check")
         XCTAssertTrue(app.staticTexts["This one comes back in a moment"].waitForExistence(timeout: 5))

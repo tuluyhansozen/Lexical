@@ -72,6 +72,7 @@ jobs:
         if: ${{ matrix.tests == 'LexicalTests' }}
         run: |
           for TRY in $(seq 15); do
+            sleep 20
             perl -e 'alarm 240; exec @ARGV' \
               xcodebuild -project Lexical.xcodeproj -scheme Lexical \
               -destination "platform=iOS Simulator,id=$SIM_ID" \
